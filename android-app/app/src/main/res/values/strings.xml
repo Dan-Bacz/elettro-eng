@@ -63,6 +63,8 @@
     <string name="nav_more">More</string>
     <string name="nav_my_jobs">My Jobs</string>
     <string name="nav_material_usage">Material Usage</string>
+    <string name="nav_completed_deliveries">Completed Deliveries</string>
+    <string name="nav_rider_account_settings">Account Settings</string>
 
     <!-- Admin navigation -->
     <string name="drawer_dashboard">Dashboard</string>

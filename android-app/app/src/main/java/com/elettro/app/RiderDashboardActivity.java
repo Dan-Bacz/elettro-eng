@@ -142,14 +142,15 @@ public class RiderDashboardActivity extends AppCompatActivity {
             int id = item.getItemId();
             drawerLayout.closeDrawer(GravityCompat.START);
             if (id == R.id.nav_home) { showSection("home"); return true; }
-            if (id == R.id.nav_deliveries) {
+            if (id == R.id.nav_deliveries || id == R.id.nav_completed_deliveries || id == R.id.nav_profile) {
+                String route = "/rider/deliveries";
+                if (id == R.id.nav_completed_deliveries) route = "/rider/completed-deliveries";
+                else if (id == R.id.nav_profile) route = "/rider/account-settings";
                 android.content.Intent intent = new android.content.Intent(this, WebViewActivity.class);
-                intent.putExtra(WebViewActivity.EXTRA_ROUTE, "/rider/deliveries");
+                intent.putExtra(WebViewActivity.EXTRA_ROUTE, route);
                 startActivity(intent);
                 return true;
             }
-            if (id == R.id.nav_notifications) { showSection("notifications"); return true; }
-            if (id == R.id.nav_profile) { showSection("profile"); return true; }
             if (id == R.id.nav_logout) { logout(); return true; }
             return false;
         });

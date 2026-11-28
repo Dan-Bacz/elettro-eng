@@ -3,14 +3,14 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
-import { GearIcon, GridIcon, LogoutIcon, PackageIcon, UserIcon } from './icons'
+import { useState } from 'react'
+import { GearIcon, GridIcon, LogoutIcon, PackageIcon } from './icons'
 
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: GridIcon, href: '/rider/dashboard' },
   { key: 'deliveries', label: 'My Deliveries', icon: PackageIcon, href: '/rider/deliveries' },
-  { key: 'profile', label: 'Profile', icon: UserIcon, href: '/rider/dashboard#profile' },
-  { key: 'settings', label: 'Settings', icon: GearIcon, href: '/rider/dashboard#settings' },
+  { key: 'completed', label: 'Completed Deliveries', icon: PackageIcon, href: '/rider/completed-deliveries' },
+  { key: 'settings', label: 'Account Settings', icon: GearIcon, href: '/rider/account-settings' },
 ]
 
 type Props = { collapsed: boolean; onToggle: () => void; mobileOpen: boolean; onClose: () => void }
@@ -19,16 +19,6 @@ export default function RiderSidebar({ collapsed, onToggle, mobileOpen, onClose 
   const pathname = usePathname()
   const router = useRouter()
   const [loggingOut, setLoggingOut] = useState(false)
-  const [hash, setHash] = useState('')
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const sync = () => setHash(window.location.hash.replace('#', ''))
-      sync()
-      window.addEventListener('hashchange', sync)
-      return () => window.removeEventListener('hashchange', sync)
-    }
-  }, [])
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -48,7 +38,7 @@ export default function RiderSidebar({ collapsed, onToggle, mobileOpen, onClose 
       </div>
       {collapsed && <div className="flex justify-center border-b border-white/10 py-2"><button onClick={onToggle} title="Expand sidebar" className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 hover:bg-white/10 hover:text-white">›</button></div>}
       <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-3">
-        {NAV_ITEMS.map((item) => { const active = pathname === '/rider/dashboard' && (item.key === 'dashboard' ? !hash || hash === 'dashboard' : hash === item.key); return <Link key={item.key} href={item.href} onClick={onClose} title={collapsed ? item.label : undefined} className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${active ? 'bg-yellow-400 text-black shadow-md shadow-yellow-400/20' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}><span className="flex h-5 w-5 shrink-0 items-center justify-center"><item.icon className="h-[18px] w-[18px]" /></span>{!collapsed && <span className="truncate">{item.label}</span>}</Link> })}
+        {NAV_ITEMS.map((item) => { const active = pathname === item.href; return <Link key={item.key} href={item.href} aria-current={active ? 'page' : undefined} onClick={onClose} title={collapsed ? item.label : undefined} className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${active ? 'bg-yellow-400 text-black shadow-md shadow-yellow-400/20' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}><span className="flex h-5 w-5 shrink-0 items-center justify-center"><item.icon className="h-[18px] w-[18px]" /></span>{!collapsed && <span className="truncate">{item.label}</span>}</Link> })}
       </nav>
       <div className="border-t border-white/10 p-3"><button onClick={handleLogout} disabled={loggingOut} title={collapsed ? 'Logout' : undefined} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-400 transition hover:bg-red-500/10 hover:text-red-400"><span className="flex h-5 w-5 shrink-0 items-center justify-center"><LogoutIcon className="h-[18px] w-[18px]" /></span>{!collapsed && <span className="truncate">{loggingOut ? 'Signing out…' : 'Logout'}</span>}</button></div>
     </aside>
