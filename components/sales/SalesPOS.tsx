@@ -22,6 +22,11 @@ export default function SalesPOS() {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
+  const catalogRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (catalogRef.current) catalogRef.current.scrollTop = 0
+  }, [query, category])
 
   const load = useCallback(async () => {
     try {
@@ -112,7 +117,60 @@ export default function SalesPOS() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_410px]">
         <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="border-b border-slate-100 p-5 sm:p-6"><div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><div className="text-[10px] font-black uppercase tracking-[0.2em] text-yellow-600">Product catalogue</div><h2 className="mt-1 text-xl font-black tracking-tight text-slate-900">Choose products</h2><p className="mt-1 text-xs font-medium text-slate-500">Only stock received by Sales is shown at the counter.</p></div><div className="rounded-full bg-slate-100 px-3 py-1.5 text-[10px] font-black text-slate-500">{filtered.length} available</div></div><div className="relative mt-5"><SearchIcon className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-slate-400" /><input ref={searchRef} autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={handleScan} placeholder="Scan barcode or search name, SKU, or category" className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3.5 pl-11 pr-4 text-xs font-bold text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-yellow-400 focus:bg-white focus:ring-4 focus:ring-yellow-100" /></div><div className="mt-4 flex gap-2 overflow-x-auto pb-1">{categories.map((item) => <button key={item} type="button" onClick={() => setCategory(item)} className={`whitespace-nowrap rounded-full px-4 py-2 text-[11px] font-black transition ${category === item ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>{item === 'ALL' ? 'All products' : item}</button>)}</div></div>
-          <div className="bg-slate-50/70 p-5 sm:p-6">{loading ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-slate-200/70" />)}</div> : filtered.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center"><PackageIcon className="mx-auto h-10 w-10 text-slate-300" /><p className="mt-3 text-sm font-black text-slate-700">No products ready at the counter</p><p className="mt-1 text-xs font-medium text-slate-400">Try another search or request stock from Warehouse.</p><Link href="/sales/requests" className="mt-4 inline-block rounded-lg bg-yellow-100 px-3 py-2 text-xs font-black text-yellow-800 hover:bg-yellow-200">Request stock</Link></div> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{filtered.map((item) => <button key={item.id} type="button" onClick={() => add(item)} disabled={!item.availableQuantity || item.sellPrice == null} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-yellow-400 hover:shadow-lg hover:shadow-yellow-100/60 disabled:cursor-not-allowed disabled:opacity-50"><div className="p-4"><div className="mb-2 text-[9px] font-black uppercase tracking-wider text-slate-500">{item.category || 'Product'}</div><div className="truncate text-sm font-black text-slate-900">{item.name}</div><div className="mt-1 flex items-center justify-between gap-2"><span className="truncate font-mono text-[10px] text-slate-400">{item.sku || 'No SKU'}</span><span className="shrink-0 text-sm font-black text-yellow-700">{item.sellPrice != null ? money(Number(item.sellPrice)) : 'No price'}</span></div><div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3"><span className={`text-[10px] font-black ${item.availableQuantity > 0 ? 'text-emerald-600' : 'text-red-500'}`}>{item.availableQuantity > 0 ? `${item.availableQuantity} ${item.unit || 'pcs'} ready` : 'Out of stock'}</span><span className="rounded-lg bg-slate-900 px-2.5 py-1.5 text-[10px] font-black text-white transition group-hover:bg-yellow-400 group-hover:text-slate-950">Add</span></div></div></button>)}</div>}</div>
+          <div className="bg-slate-50/70 p-3 sm:p-5">
+            {loading ? (
+              <div className="grid auto-rows-[13rem] grid-cols-2 gap-4 lg:grid-cols-3">
+                {[1, 2, 3, 4, 5, 6].map(item => <div key={item} className="animate-pulse rounded-2xl bg-slate-200/70" />)}
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center">
+                <PackageIcon className="mx-auto h-10 w-10 text-slate-300" />
+                <p className="mt-3 text-sm font-black text-slate-700">No products ready at the counter</p>
+                <p className="mt-1 text-xs text-slate-600">Try another search or request stock from Warehouse.</p>
+                <Link href="/sales/requests" className="mt-4 inline-block rounded-lg bg-yellow-100 px-3 py-2 text-xs font-bold text-yellow-800 hover:bg-yellow-200">Request stock</Link>
+              </div>
+            ) : (
+              <>
+                <div
+                  ref={catalogRef}
+                  role="region"
+                  aria-label="Sales stock products"
+                  tabIndex={filtered.length > 6 ? 0 : undefined}
+                  className="max-h-[41rem] overflow-y-auto overscroll-y-contain [scrollbar-gutter:stable] lg:max-h-[27rem]"
+                >
+                  <div className="grid auto-rows-[13rem] grid-cols-2 gap-4 pr-1 lg:grid-cols-3">
+                    {filtered.map(item => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => add(item)}
+                        disabled={!item.availableQuantity || item.sellPrice == null}
+                        aria-label={`Add ${item.name} to cart`}
+                        className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-left transition hover:border-yellow-400 focus-visible:outline-2 focus-visible:outline-yellow-600 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <div className="relative flex h-24 w-full shrink-0 items-center justify-center bg-slate-100">
+                          <PackageIcon aria-hidden="true" className="h-9 w-9 text-slate-400" />
+                          {item.imageUrl && <img key={item.imageUrl} src={item.imageUrl} alt="" loading="lazy" decoding="async" onError={event => { event.currentTarget.style.display = 'none' }} className="absolute inset-0 h-full w-full bg-slate-100 object-contain p-2" />}
+                        </div>
+                        <div className="flex min-h-0 w-full flex-1 flex-col justify-between gap-1 p-2.5">
+                          <div className="min-w-0">
+                            <p title={item.name} className="truncate text-sm font-bold text-slate-900">{item.name}</p>
+                            <p className="mt-0.5 truncate font-mono text-[10px] text-slate-600">{item.sku || item.category || 'Product'}</p>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-0.5 text-[11px] font-bold">
+                            <span className="text-slate-900">{item.sellPrice != null ? money(Number(item.sellPrice)) : 'No price'}</span>
+                            <span className={item.availableQuantity > 0 ? 'text-emerald-800' : 'text-red-700'}>{item.availableQuantity > 0 ? `${item.availableQuantity} ${item.unit || 'pcs'}` : 'Out of stock'}</span>
+                          </div>
+                          <span className="self-start rounded bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white group-hover:bg-yellow-400 group-hover:text-slate-950">Add</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {filtered.length > 6 && <p className="mt-2 text-xs text-slate-600">Scroll for more products</p>}
+              </>
+            )}
+          </div>
         </section>
 
         <form onSubmit={completeSale} className="sticky top-4 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60">
