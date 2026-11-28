@@ -1,8 +1,10 @@
 'use client'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { usePathname, useRouter } from 'next/navigation'
 import EmptyState from '../../../../components/admin/EmptyState'
 import type { InventoryItemObj } from '../../../../components/admin/types'
+import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sales/DepartmentReportPrint'
 
 type StockStatus = 'IN' | 'LOW' | 'OUT'
 type SortKey = 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'stock-asc' | 'stock-desc'
@@ -10,11 +12,22 @@ type ReleaseRecord = {
   id: string
   receiptNumber: string
   createdAt: string
+  notes?: string | null
+  receivedBySalesAt?: string | null
   releasedBy?: { name: string } | null
   salesRecipient?: { name: string } | null
   request: { reference: string; source: string; requester?: { name: string; role: string } | null; order?: { clientName: string } | null }
-  items: { quantity: number; requestItem: { inventoryItem: { name: string; unit: string | null } } }[]
+  items: { quantity: number; unit?: string | null; stockBefore: number; stockAfter: number; requestItem: { inventoryItem: { name: string; sku?: string | null; unit: string | null } } }[]
 }
+
+type InventoryPrint = { title: string; note: string; headers: string[]; rows: string[][]; details?: [string, string][] }
+const reportDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })
+const releaseDate = (value: string) => reportDate.format(new Date(value))
+const releaseSource = (release: ReleaseRecord) => release.request.source === 'TECHNICIAN' ? 'Technician request' : 'Sales request'
+const releaseRecipient = (release: ReleaseRecord) => release.request.source === 'TECHNICIAN'
+  ? release.request.requester?.name || 'Technician'
+  : release.salesRecipient?.name || release.request.requester?.name || 'Sales department'
+const releaseQuantity = (item: ReleaseRecord['items'][number]) => `${item.quantity} ${item.unit || item.requestItem.inventoryItem.unit || 'pcs'}`
 
 const BASE_CATEGORIES = [
   'Lighting',
@@ -53,6 +66,32 @@ export default function AdminInventoryPage() {
   const [category, setCategory] = useState('ALL')
   const [stockFilter, setStockFilter] = useState<StockStatus | 'ALL'>('ALL')
   const [sort, setSort] = useState<SortKey>('newest')
+  const [showAllReleases, setShowAllReleases] = useState(false)
+  const [preparingPrint, setPreparingPrint] = useState(false)
+  const [printTarget, setPrintTarget] = useState<(InventoryPrint & { preparer: string }) | null>(null)
+  const printDocument = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const clearPrint = () => setPrintTarget(null)
+    window.addEventListener('afterprint', clearPrint)
+    return () => window.removeEventListener('afterprint', clearPrint)
+  }, [])
+
+  async function printReport(report: InventoryPrint) {
+    setPreparingPrint(true)
+    let preparer = 'Administration'
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store' })
+      if (response.ok) preparer = (await response.json()).user?.name || preparer
+    } catch { /* Use the department name if the account is unavailable. */ }
+    try {
+      flushSync(() => setPrintTarget({ ...report, preparer }))
+      await printDocument.current?.querySelector('img')?.decode().catch(() => {})
+      window.print()
+    } finally {
+      setPreparingPrint(false)
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -178,8 +217,71 @@ export default function AdminInventoryPage() {
   const selectClass =
     'rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400'
 
+  function printHandovers() {
+    void printReport({
+      title: 'Warehouse Handover Register',
+      note: `${releases.length} releases · Technician and Sales requests`,
+      headers: ['Receipt / Request', 'Recipient', 'Released materials', 'Released by', 'Released on'],
+      rows: releases.map(release => [
+        `${release.receiptNumber}\n${release.request.reference}`,
+        `${releaseRecipient(release)}\n${releaseSource(release)}`,
+        release.items.map(item => `${item.requestItem.inventoryItem.name} · ${releaseQuantity(item)}`).join('\n'),
+        release.releasedBy?.name || 'Warehouse staff',
+        releaseDate(release.createdAt),
+      ]),
+    })
+  }
+
+  function printHandover(release: ReleaseRecord) {
+    void printReport({
+      title: 'Warehouse Handover',
+      note: release.receiptNumber,
+      details: [
+        ['Request', release.request.reference],
+        ['Source', releaseSource(release)],
+        ['Recipient', releaseRecipient(release)],
+        ['Released by', release.releasedBy?.name || 'Warehouse staff'],
+        ['Released on', releaseDate(release.createdAt)],
+        ...(release.receivedBySalesAt ? [['Sales acknowledged', releaseDate(release.receivedBySalesAt)] as [string, string]] : []),
+        ...(release.notes ? [['Notes', release.notes] as [string, string]] : []),
+      ],
+      headers: ['Material', 'SKU', 'Released quantity', 'Stock before', 'Stock after'],
+      rows: release.items.map(item => [
+        item.requestItem.inventoryItem.name,
+        item.requestItem.inventoryItem.sku || '—',
+        releaseQuantity(item),
+        String(item.stockBefore),
+        String(item.stockAfter),
+      ]),
+    })
+  }
+
+  function printStock() {
+    void printReport({
+      title: 'Warehouse Stock List',
+      note: [
+        `${visible.length} ${visible.length === 1 ? 'item' : 'items'}`,
+        SORT_OPTIONS.find(option => option.value === sort)?.label,
+        category === 'ALL' ? '' : category,
+        stockFilter === 'ALL' ? '' : statusBadge[stockFilter].label,
+        query.trim() ? `Search: ${query.trim()}` : '',
+      ].filter(Boolean).join(' · '),
+      headers: ['Product / Material', 'SKU', 'Category', 'On hand', 'Status', 'Unit selling price'],
+      rows: visible.map(item => [
+        [item.name, [item.brand, item.model, item.size].filter(Boolean).join(' · ')].filter(Boolean).join('\n'),
+        item.sku || '—',
+        item.category || '—',
+        `${item.quantity} ${item.unit || 'pcs'}`,
+        statusBadge[stockOf(item)].label,
+        item.sellPrice == null ? '—' : money(item.sellPrice),
+      ]),
+    })
+  }
+
   return (
-    <div className="space-y-5">
+    <div className={printTarget ? 'department-report-page' : undefined}>
+      <DepartmentReportStyles />
+      <div className="reports-print-hidden space-y-5">
       {!isInventoryListPage && <>
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-[#122b35] to-[#08727f] p-6 text-white shadow-[0_28px_60px_-30px_rgba(15,23,42,0.8)] sm:p-8">
         <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-cyan-300/20 blur-3xl" />
@@ -221,9 +323,33 @@ export default function AdminInventoryPage() {
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-5 py-4">
           <div><p className="text-[10px] font-black uppercase tracking-[0.16em] text-cyan-700">Warehouse handovers</p><h2 className="mt-1 text-lg font-black text-slate-900">Released materials</h2><p className="mt-1 text-xs text-slate-500">Materials released for Technician and Sales requests.</p></div>
-          <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-emerald-700">{releases.length} releases</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-emerald-700">{releases.length} releases</span>
+            <button type="button" onClick={printHandovers} disabled={loading || preparingPrint || !releases.length} className="rounded-lg bg-cyan-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{preparingPrint ? 'Preparing…' : 'Print handover list'}</button>
+          </div>
         </div>
-        {releases.length === 0 ? <div className="px-5 py-10 text-center text-xs text-slate-400">No technician or sales material releases recorded yet.</div> : <div className="divide-y divide-slate-100">{releases.slice(0, 12).map((release) => { const quantity = release.items.reduce((sum, item) => sum + Number(item.quantity || 0), 0); const source = release.request.source === 'TECHNICIAN' ? 'Technician request' : 'Sales request'; const recipient = release.request.source === 'TECHNICIAN' ? release.request.requester?.name || 'Technician' : release.salesRecipient?.name || release.request.order?.clientName || 'Sales department'; return <article key={release.id} className="flex flex-col gap-3 px-5 py-4 transition hover:bg-cyan-50/30 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="font-mono text-xs font-black text-slate-900">{release.receiptNumber}</span><span className={`rounded-full px-2.5 py-1 text-[9px] font-black uppercase ${release.request.source === 'TECHNICIAN' ? 'bg-violet-100 text-violet-700' : 'bg-cyan-100 text-cyan-700'}`}>{source}</span><span className="text-[10px] text-slate-400">{new Date(release.createdAt).toLocaleString()}</span></div><p className="mt-1 text-xs font-bold text-slate-700">{recipient} <span className="font-normal text-slate-400">· Request {release.request.reference}</span></p><p className="mt-1 truncate text-[10px] text-slate-500">{release.items.map((item) => `${item.quantity} ${item.requestItem.inventoryItem.unit || 'pcs'} ${item.requestItem.inventoryItem.name}`).join(' · ')}</p></div><div className="text-left sm:text-right"><div className="text-[9px] font-black uppercase tracking-wider text-slate-400">Released quantity</div><div className="text-xl font-black text-slate-900">{quantity}</div><div className="text-[10px] text-slate-400">By {release.releasedBy?.name || 'Warehouse staff'}</div></div></article> })}</div>}
+        {loadError && <p role="alert" className="p-5 text-sm text-red-800">{loadError}</p>}
+        {!loadError && (loading ? <p className="p-5 text-sm text-slate-600">Loading handovers…</p>
+          : !releases.length ? <p className="p-5 text-sm text-slate-600">No technician or sales material releases recorded yet.</p>
+          : <div className="divide-y divide-slate-100">
+            {(showAllReleases ? releases : releases.slice(0, 12)).map(release => (
+              <article key={release.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-4 hover:bg-cyan-50/30">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-2">
+                    <p className="font-mono text-xs font-bold text-slate-900">{release.receiptNumber}</p>
+                    <p className="text-xs text-slate-600">{releaseSource(release)} · {releaseDate(release.createdAt)}</p>
+                  </div>
+                  <p className="mt-1 break-words text-sm font-semibold text-slate-800">{releaseRecipient(release)} <span className="text-xs font-normal text-slate-600">· Request {release.request.reference}</span></p>
+                  <p className="mt-1 break-words text-xs text-slate-600">{release.items.map(item => `${releaseQuantity(item)} ${item.requestItem.inventoryItem.name}`).join(' · ')}</p>
+                  <p className="mt-1 text-xs text-slate-600">Released by {release.releasedBy?.name || 'Warehouse staff'}</p>
+                </div>
+                <button type="button" disabled={preparingPrint} onClick={() => printHandover(release)} aria-label={`Print handover ${release.receiptNumber}`} className="rounded-lg border border-cyan-200 bg-white px-3 py-2 text-xs font-bold text-cyan-900 hover:bg-cyan-50 disabled:opacity-50">Print handover</button>
+              </article>
+            ))}
+            {releases.length > 12 && <div className="px-5 py-3">
+              <button type="button" onClick={() => setShowAllReleases(value => !value)} className="text-sm font-bold text-cyan-800 hover:underline">{showAllReleases ? 'Show recent handovers' : 'Show all handovers'}</button>
+            </div>}
+          </div>)}
       </section>
       </>}
 
@@ -249,7 +375,7 @@ export default function AdminInventoryPage() {
             className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400"
           />
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <select value={category} onChange={(e) => setCategory(e.target.value)} className={selectClass}>
             <option value="ALL">All Categories</option>
             {categories.map((c) => (
@@ -271,6 +397,7 @@ export default function AdminInventoryPage() {
               </option>
             ))}
           </select>
+          <button type="button" disabled={loading || preparingPrint || !visible.length || !!loadError} onClick={printStock} className="rounded-lg bg-cyan-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{preparingPrint ? 'Preparing…' : 'Print stock list'}</button>
         </div>
       </div>
 
@@ -422,7 +549,25 @@ export default function AdminInventoryPage() {
         )}
       </div>
       </>}
-
+      </div>
+      {printTarget && (
+        <section ref={printDocument} className="hidden print:block">
+          <DepartmentReportPrint title={printTarget.title} officerLabel="Prepared by" preparedBy={{ name: printTarget.preparer, role: 'ADMIN' }} period={{ startDate: '', endDate: '' }} filterNote={printTarget.note} />
+          {!!printTarget.details?.length && (
+            <dl className="department-print-meta mt-4">
+              {printTarget.details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="whitespace-pre-wrap">{value}</dd></div>)}
+            </dl>
+          )}
+          <div className="report-table mt-5">
+            <table>
+              <thead><tr>{printTarget.headers.map(header => <th key={header} scope="col">{header}</th>)}</tr></thead>
+              <tbody>{printTarget.rows.map((row, index) => (
+                <tr key={index}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell.split('\n').map((line, lineIndex) => <span key={lineIndex} className="block">{line}</span>)}</td>)}</tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   )
 }
