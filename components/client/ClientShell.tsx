@@ -7,6 +7,7 @@ import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
 import { GearIcon } from "../admin/icons"
 import ClientSupportWidget from "./ClientSupportWidget"
+import ClientNotificationBell from "./ClientNotificationBell"
 
 type ClientShellProps = {
   user: { name: string; email: string; profileImageUrl?: string | null }
@@ -116,14 +117,17 @@ export default function ClientShell({ user, children }: ClientShellProps) {
       </aside>
       <div className={`flex min-h-screen flex-col transition-all duration-200 ${collapsed ? "md:ml-[68px]" : "md:ml-[260px]"}`}>
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-800 bg-[#0b0f10] px-4 text-white sm:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button type="button" onClick={() => setMobileOpen(true)} aria-label="Open navigation menu" className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-gray-200 hover:bg-white/10 md:hidden">☰</button>
-            <div>
-              <p className="text-sm font-bold">Client Dashboard</p>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold">Client Dashboard</p>
               <p className="hidden text-[11px] text-gray-400 sm:block">ELETTRO Engineering Enterprises</p>
             </div>
           </div>
-          <Link href="/" className="rounded-lg px-3 py-2 text-xs font-semibold text-gray-300 transition-colors hover:bg-white/10 hover:text-white">Visit website</Link>
+          <div className="ml-2 flex shrink-0 items-center gap-1 sm:gap-3">
+            <ClientNotificationBell />
+            <Link href="/" className="rounded-lg px-3 py-2 text-xs font-semibold text-gray-300 transition-colors hover:bg-white/10 hover:text-white">Visit website</Link>
+          </div>
         </header>
         <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">{children}</main>
         <footer className="border-t border-slate-200 py-4 text-center text-[11px] font-medium text-slate-400">© {new Date().getFullYear()} ELETTRO Engineering Enterprises — Client Portal</footer>

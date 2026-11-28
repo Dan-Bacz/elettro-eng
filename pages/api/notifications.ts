@@ -32,7 +32,29 @@ export default async function handler(req: any, res: any) {
 
     if (!account || account.status !== 'ACTIVE') return res.status(401).json({ error: 'Invalid session' })
 
+    const clientActivity = account.role === 'CLIENT' && req.query.scope === 'client-activity'
+    const ownNotifications = clientActivity
+      ? { userId, type: { in: ['BOOKING', 'ORDER', 'ORDER_DELIVERED', 'DELIVERY_UPDATE'] } }
+      : { userId }
+
     if (req.method === 'GET') {
+      res.setHeader('Cache-Control', 'private, no-store')
+      if (clientActivity) {
+        const cursor = typeof req.query.cursor === 'string' ? req.query.cursor : undefined
+        const pageSize = 25
+        const [rows, unread] = await Promise.all([
+          prisma.notification.findMany({
+            where: ownNotifications,
+            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+            take: pageSize + 1,
+          }),
+          prisma.notification.count({ where: { ...ownNotifications, read: false } }),
+        ])
+        const notifications = rows.slice(0, pageSize)
+        return res.json({ notifications, unread, nextCursor: rows.length > pageSize ? notifications.at(-1)?.id : null })
+      }
+
       const queryRole = String(req.query.role || '').toUpperCase()
       const canViewAll = queryRole === 'ALL' && account.role === 'ADMIN'
 
@@ -61,13 +83,13 @@ export default async function handler(req: any, res: any) {
       const { id, markAll } = req.body || {}
       if (id) {
         const notification = await prisma.notification.updateMany({
-          where: { id: String(id), userId },
+          where: { ...ownNotifications, id: String(id) },
           data: { read: true }
         })
         return res.json({ ok: true, updated: notification.count })
       }
       if (markAll) {
-        const updated = await prisma.notification.updateMany({ where: { userId }, data: { read: true } })
+        const updated = await prisma.notification.updateMany({ where: ownNotifications, data: { read: true } })
         return res.json({ ok: true, updated: updated.count })
       }
       return res.status(400).json({ error: 'Notification id or markAll is required' })
