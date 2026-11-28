@@ -3,7 +3,7 @@ import { getSalesStock } from '../../../lib/sales-stock'
 import { sendOrderSubmittedNotification } from '../../../lib/email'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { calculateShipping } from '../../../lib/shipping'
-import { canStartSikatPayTest, isSikatPayTestMode, orderAmountCentavos, startSikatPayTest, validSikatPayTestAmount } from '../../../lib/sikatpay-test'
+import { canStartSikatPayLive, canStartSikatPayTest, isSikatPayLiveMode, isSikatPayTestMode, orderAmountCentavos, startSikatPayTest, validSikatPayAmount } from '../../../lib/sikatpay-test'
 import { SIKATPAY_TEST_PENDING } from '../../../lib/sikatpay-test-status'
 
 const prisma = new PrismaClient()
@@ -114,9 +114,10 @@ export default async function handler(req: any, res: any) {
   }
 
   const testPayment = paymentMethod === 'GCASH' && (rawMethod === 'GCASH_TEST' || isSikatPayTestMode())
+  const livePayment = paymentMethod === 'GCASH' && !testPayment && isSikatPayLiveMode()
   if (paymentMethod === 'GCASH' && (testPayment
     ? !canStartSikatPayTest()
-    : !process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NAME || !process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NUMBER)) {
+    : livePayment ? !canStartSikatPayLive() : !process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NAME || !process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NUMBER)) {
     return res.status(503).json({ error: 'GCash payment is not configured yet. Please choose cash or try again later.' })
   }
 
@@ -175,8 +176,8 @@ export default async function handler(req: any, res: any) {
         })
       }
 
-      if (testPayment && !validSikatPayTestAmount(orderAmountCentavos({ total: round2(total), shipping }))) {
-        return { error: 'GCash test payments support totals from PHP 20 to PHP 50,000.' }
+      if ((testPayment || livePayment) && !validSikatPayAmount(orderAmountCentavos({ total: round2(total), shipping }))) {
+        return { error: 'SikatPay supports totals from PHP 20 to PHP 50,000.' }
       }
 
       const created = await tx.order.create({

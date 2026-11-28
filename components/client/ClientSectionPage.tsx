@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react"
 import ClientBookingsTable, { bookingLabels, type ClientBooking as Booking } from "@/components/client/ClientBookingsTable"
 import { watchOrderUpdates } from "@/lib/order-refresh"
 
-import ClientOrdersTable, { orderLabels, type ClientOrder as Order } from "@/components/client/ClientOrdersTable"
+import ClientOrdersTable, { orderLabels, type ClientOrder as Order, type ClientOrderAction } from "@/components/client/ClientOrdersTable"
 
 type DashboardResult = {
   counts: { bookings: number; pendingBookings: number; activeBookings: number; orders: number; awaitingOrders: number }
@@ -68,13 +68,17 @@ export default function ClientSectionPage({ section }: { section: "bookings" | "
     return matchesQuery && (filter === "ALL" || item.status === filter)
   }), [data?.orders, filter, query])
 
-  async function updateOrder(orderId: string, action: "submit-payment" | "confirm-received", reference?: string) {
+  async function updateOrder(orderId: string, action: ClientOrderAction, reference?: string) {
     setBusyId(orderId)
     setActionError(null)
     try {
       const response = await fetch("/api/client/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId, action, ...(action === "submit-payment" ? { paymentReference: reference || "" } : {}) }) })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || "Could not update the order.")
+      if (action === "start-live-payment" && result.checkoutUrl) {
+        window.location.assign(result.checkoutUrl)
+        return
+      }
       await load()
     } catch (reason) {
       setActionError({ orderId, message: reason instanceof Error ? reason.message : "Could not update the order." })

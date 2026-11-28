@@ -1,8 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { prisma } from '../../../lib/prisma'
-import { startSikatPayTest } from '../../../lib/sikatpay-test'
-import { isSikatPayTestOrder, SIKATPAY_TEST_PAID } from '../../../lib/sikatpay-test-status'
+import { canStartSikatPayLive, isSikatPayLiveMode, orderAmountCentavos, startSikatPayLive, startSikatPayTest, validSikatPayAmount } from '../../../lib/sikatpay-test'
+import { isSikatPayTestOrder, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID } from '../../../lib/sikatpay-test-status'
 
 function orderReference(id: string) {
   return `ORD-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
@@ -48,7 +48,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
+    if (action === 'start-live-payment') {
+      if (order.paymentMethod !== 'GCASH' || order.status !== 'APPROVED' || !order.shippingConfirmed ||
+          !['UNPAID', SIKATPAY_LIVE_PENDING].includes(order.paymentStatus)) {
+        return res.status(409).json({ error: 'Live checkout is available for confirmed, unpaid GCash orders.' })
+      }
+      if (!canStartSikatPayLive()) return res.status(503).json({ error: 'Live GCash checkout is unavailable.' })
+      if (!validSikatPayAmount(orderAmountCentavos(order))) {
+        return res.status(400).json({ error: 'SikatPay supports totals from PHP 20 to PHP 50,000.' })
+      }
+      try {
+        return res.status(200).json(await startSikatPayLive(order))
+      } catch {
+        return res.status(502).json({ error: 'Could not open live GCash checkout. Please try again.' })
+      }
+    }
+
     if (action === 'submit-payment') {
+      if (isSikatPayLiveMode() && order.paymentStatus !== 'SUBMITTED') {
+        return res.status(409).json({ error: 'Use SikatPay checkout for this order.' })
+      }
       if (!process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NAME || !process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NUMBER) {
         return res.status(503).json({ error: 'GCash payment is not configured yet. Please contact ELETTRO.' })
       }

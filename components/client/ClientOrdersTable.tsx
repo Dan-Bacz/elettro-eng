@@ -7,6 +7,8 @@ import { formatPeso } from "./store/storeUtils"
 import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
 
 export type ClientOrder = {
+  sikatPayLive?: boolean
+  sikatPayLiveAvailable?: boolean
   id: string
   reference: string
   status: string
@@ -57,12 +59,14 @@ function OrderStatus({ order }: { order: ClientOrder }) {
 const date = (value: string) => new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "Asia/Manila" }).format(new Date(value))
 const money = (amount: number) => formatPeso(amount, 2)
 
+export type ClientOrderAction = "submit-payment" | "confirm-received" | "start-live-payment"
+
 export default function ClientOrdersTable({ orders, emptyMessage, busyId, actionError, onUpdate, onRatingSaved }: {
   orders: ClientOrder[]
   emptyMessage: string
   busyId: string | null
   actionError: { orderId: string; message: string } | null
-  onUpdate: (orderId: string, action: "submit-payment" | "confirm-received", reference?: string) => Promise<void>
+  onUpdate: (orderId: string, action: ClientOrderAction, reference?: string) => Promise<void>
   onRatingSaved: () => Promise<void>
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -119,7 +123,7 @@ function OrderDetails({ order, busy, actionError, onUpdate, onClose, onRatingSav
   order: ClientOrder
   busy: boolean
   actionError: string
-  onUpdate: (orderId: string, action: "submit-payment" | "confirm-received", reference?: string) => Promise<void>
+  onUpdate: (orderId: string, action: ClientOrderAction, reference?: string) => Promise<void>
   onClose: () => void
   onRatingSaved: () => Promise<void>
 }) {
@@ -167,7 +171,12 @@ function OrderDetails({ order, busy, actionError, onUpdate, onClose, onRatingSav
           <h3 className="font-bold text-slate-900">Payment</h3>
           <p>{order.paymentMethod.replaceAll("_", " ")} · {order.paymentStatus.replaceAll("_", " ")}</p>
           {order.paymentReference && <p className="break-words"><strong>Reference:</strong> {order.paymentReference}</p>}
-          {showPayment && <form onSubmit={event => { event.preventDefault(); void onUpdate(order.id, "submit-payment", reference.trim()) }} className="space-y-2">
+          {showPayment && order.sikatPayLive && (
+            <button type="button" disabled={busy || !order.sikatPayLiveAvailable} onClick={() => void onUpdate(order.id, "start-live-payment")} className="rounded-lg bg-cyan-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+              {busy ? "Opening checkout…" : order.sikatPayLiveAvailable ? "Pay with SikatPay" : "Checkout unavailable"}
+            </button>
+          )}
+          {showPayment && !order.sikatPayLive && <form onSubmit={event => { event.preventDefault(); void onUpdate(order.id, "submit-payment", reference.trim()) }} className="space-y-2">
             <label className="block text-xs font-semibold">GCash transaction reference
               <input value={reference} onChange={event => setReference(event.target.value)} required className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-normal" />
             </label>

@@ -75,7 +75,9 @@ export default function CheckoutModal() {
   })
   const [gcashTestMode, setGcashTestMode] = useState(false)
   const [gcashTestAvailable, setGcashTestAvailable] = useState(false)
-  const gcashAvailable = gcashTestMode ? gcashTestAvailable : MANUAL_GCASH_CONFIGURED
+  const [gcashLiveMode, setGcashLiveMode] = useState(false)
+  const [gcashLiveAvailable, setGcashLiveAvailable] = useState(false)
+  const gcashAvailable = gcashTestMode ? gcashTestAvailable : gcashLiveMode ? gcashLiveAvailable : MANUAL_GCASH_CONFIGURED
   const [paymentMethod, setPaymentMethod] = useState("CASH_ON_DELIVERY")
   const [fulfillmentMethod, setFulfillmentMethod] = useState<"DELIVERY" | "PICKUP">("DELIVERY")
   const [errors, setErrors] = useState<Partial<Record<FormField, string>>>({})
@@ -143,6 +145,8 @@ export default function CheckoutModal() {
         if (!active || !data?.user) return
         setGcashTestMode(data.sikatPayTestMode === true)
         setGcashTestAvailable(data.sikatPayTestAvailable === true)
+        setGcashLiveMode(data.sikatPayLiveMode === true)
+        setGcashLiveAvailable(data.sikatPayLiveAvailable === true)
         setForm((current) => ({
           ...current,
           clientName: data.user.name || current.clientName,
@@ -508,14 +512,14 @@ export default function CheckoutModal() {
                             {active && <CheckIcon className="h-4 w-4 shrink-0 text-teal-700" />}
                           </span>
                           <span className="mt-1 block text-xs leading-5 text-slate-600">
-                            {gcash && !gcashAvailable ? "Currently unavailable" : gcash && gcashTestMode ? "Simulate payment with SikatPay." : method.hint}
+                            {gcash && !gcashAvailable ? "Currently unavailable" : gcash && gcashTestMode ? "Simulate payment with SikatPay." : gcash && gcashLiveMode ? "Pay securely with SikatPay after order confirmation." : method.hint}
                           </span>
                         </button>
                       )
                     })}
                   </div>
                   <p className="mt-3 text-xs leading-5 text-slate-600">
-                    {testCheckout ? "Continue to SikatPay after saving your test order. The simulation will not move real money." : PAYMENT_METHODS.find((method) => method.id === paymentMethod)?.note}
+                    {testCheckout ? "Continue to SikatPay after saving your test order. The simulation will not move real money." : paymentMethod === "GCASH" && gcashLiveMode ? "After confirmation, open your order and pay through SikatPay." : PAYMENT_METHODS.find((method) => method.id === paymentMethod)?.note}
                   </p>
                 </section>
               </fieldset>

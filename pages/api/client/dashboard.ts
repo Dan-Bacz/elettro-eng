@@ -1,7 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { prisma } from '../../../lib/prisma'
-import { isSikatPayTestOrder } from '../../../lib/sikatpay-test-status'
+import { isSikatPayTestOrder, SIKATPAY_LIVE_PENDING } from '../../../lib/sikatpay-test-status'
+import { canStartSikatPayLive, isSikatPayLiveMode } from '../../../lib/sikatpay-test'
 
 function reference(prefix: 'ELT' | 'ORD', id: string) {
   return `${prefix}-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
@@ -102,6 +103,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       orders: orders.map(({ proofOfDelivery, assignedRider, ...order }) => ({
         ...order,
         reference: reference('ORD', order.id),
+        sikatPayLive: order.paymentMethod === 'GCASH' && (order.paymentStatus === SIKATPAY_LIVE_PENDING ||
+          (order.paymentStatus === 'UNPAID' && isSikatPayLiveMode())),
+        sikatPayLiveAvailable: order.paymentMethod === 'GCASH' && canStartSikatPayLive(),
         rateableRider: order.fulfillmentMethod === 'DELIVERY' && order.deliveryStatus === 'DELIVERED' &&
           ['DELIVERED', 'COMPLETED'].includes(order.status) && !isSikatPayTestOrder(order.paymentStatus)
           ? proofOfDelivery?.rider ?? assignedRider

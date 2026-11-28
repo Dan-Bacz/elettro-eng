@@ -1,8 +1,9 @@
 import { prisma } from './prisma'
-import { SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from './sikatpay-test-status'
+import { SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from './sikatpay-test-status'
 
 const apiUrl = 'https://payment.sikatpinoy.net/api/v1/payments'
 const merchantOrderPrefix = 'ELETTRO-TEST-'
+const liveOrderPrefix = 'ELETTRO-LIVE-'
 const minAmount = 2_000
 const maxAmount = 5_000_000
 
@@ -17,34 +18,68 @@ export function canStartSikatPayTest() {
     Boolean(process.env.SIKATPAY_WEBHOOK_SECRET?.trim())
 }
 
+export function isSikatPayLiveMode() {
+  return process.env.SIKATPAY_MODE?.trim().toLowerCase() === 'live'
+}
+
+export function canStartSikatPayLive() {
+  const key = process.env.SIKATPAY_API_KEY?.trim() ?? ''
+  return isSikatPayLiveMode() && /^mk_[a-f0-9]{48}$/i.test(key) &&
+    process.env.SIKATPAY_API_URL?.trim() === apiUrl && Boolean(process.env.SIKATPAY_WEBHOOK_SECRET?.trim())
+}
+
 export function orderAmountCentavos(order: { total: number; shipping: number }) {
   return Math.round((order.total + order.shipping) * 100)
 }
 
-export function validSikatPayTestAmount(amount: number) {
+export function validSikatPayAmount(amount: number) {
   return Number.isSafeInteger(amount) && amount >= minAmount && amount <= maxAmount
 }
 
-export function sikatPayOrderId(reference: string | null | undefined) {
-  if (!reference?.startsWith(merchantOrderPrefix)) return null
-  const id = reference.slice(merchantOrderPrefix.length)
+export function sikatPayOrderId(reference: string | null | undefined, live = false) {
+  const prefix = live ? liveOrderPrefix : merchantOrderPrefix
+  if (!reference?.startsWith(prefix)) return null
+  const id = reference.slice(prefix.length)
   return /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ? id : null
 }
 
-export async function startSikatPayTest(order: {
+type PaymentOrder = {
   id: string
   clientId: string
   total: number
   shipping: number
   sikatPayPaymentId: string | null
-}) {
+}
+
+export function startSikatPayTest(order: PaymentOrder) {
+  return startPayment(order, false)
+}
+
+export async function startSikatPayLive(order: PaymentOrder & { paymentStatus: string }) {
+  if (!canStartSikatPayLive()) throw new Error('Live GCash checkout is unavailable.')
+  if (!validSikatPayAmount(orderAmountCentavos(order))) throw new Error('SikatPay supports totals from PHP 20 to PHP 50,000.')
+  // Claim the order before creating a payable link so cancellation and manual payment cannot race it.
+  const claim = await prisma.order.updateMany({
+    where: {
+      id: order.id, clientId: order.clientId, status: 'APPROVED', paymentMethod: 'GCASH', shippingConfirmed: true,
+      paymentStatus: order.paymentStatus, total: order.total, shipping: order.shipping,
+    },
+    data: { paymentStatus: SIKATPAY_LIVE_PENDING },
+  })
+  if (claim.count !== 1) throw new Error('The order changed. Refresh and try again.')
+  return startPayment(order, true)
+}
+
+async function startPayment(order: PaymentOrder, live: boolean) {
   const key = process.env.SIKATPAY_API_KEY?.trim()
-  if (!key || !canStartSikatPayTest()) throw new Error('GCash test checkout is unavailable.')
+  if (!key || !(live ? canStartSikatPayLive() : canStartSikatPayTest())) throw new Error('SikatPay checkout is unavailable.')
+  const pendingStatus = live ? SIKATPAY_LIVE_PENDING : SIKATPAY_TEST_PENDING
+  const paidStatus = live ? 'PAID' : SIKATPAY_TEST_PAID
 
   const amount = orderAmountCentavos(order)
-  if (!validSikatPayTestAmount(amount)) throw new Error('GCash test payments support totals from PHP 20 to PHP 50,000.')
+  if (!validSikatPayAmount(amount)) throw new Error('SikatPay supports totals from PHP 20 to PHP 50,000.')
 
-  const reference = merchantOrderPrefix + order.id
+  const reference = (live ? liveOrderPrefix : merchantOrderPrefix) + order.id
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://elettro-eng-one.vercel.app'
   const successUrl = new URL('/client/dashboard#orders', appUrl)
   successUrl.searchParams.set('sikatpay', order.id)
@@ -58,7 +93,7 @@ export async function startSikatPayTest(order: {
     body: JSON.stringify({
       amount,
       order_id: reference,
-      description: `Elettro test order ${order.id.slice(0, 8).toUpperCase()}`,
+      description: `Elettro ${live ? '' : 'test '}order ${order.id.slice(0, 8).toUpperCase()}`,
       success_url: successUrl.href,
       cancel_url: cancelUrl.href,
     }),
@@ -70,24 +105,26 @@ export async function startSikatPayTest(order: {
     const lookup = await fetch(`${apiUrl}/${encodeURIComponent(id)}`, { headers, redirect: 'error', signal: AbortSignal.timeout(5_000) })
     const payment = lookup.ok ? await lookup.json() : null
     if (
-      payment?.id === id && payment.livemode === false && payment.status === 'paid' &&
+      payment?.id === id && payment.livemode === live && payment.status === 'paid' &&
       payment.order_id === reference && payment.amount === amount && payment.currency === 'PHP'
     ) {
-      await prisma.order.updateMany({
-        where: { id: order.id, clientId: order.clientId, paymentStatus: SIKATPAY_TEST_PENDING, sikatPayPaymentId: id },
-        data: { paymentStatus: SIKATPAY_TEST_PAID },
+      const matched = await prisma.order.updateMany({
+        where: { id: order.id, clientId: order.clientId, paymentStatus: pendingStatus, sikatPayPaymentId: id, total: order.total, shipping: order.shipping, ...(live ? { status: 'APPROVED', paymentMethod: 'GCASH', shippingConfirmed: true } : {}) },
+        data: { paymentStatus: paidStatus, ...(live ? { paymentReference: id } : {}) },
       })
-      return { checkoutUrl: null, paymentStatus: SIKATPAY_TEST_PAID }
+      if (matched.count) return { checkoutUrl: null, paymentStatus: paidStatus }
+      const current = await prisma.order.findFirst({ where: { id: order.id, clientId: order.clientId }, select: { paymentStatus: true } })
+      if (current?.paymentStatus === paidStatus) return { checkoutUrl: null, paymentStatus: paidStatus }
     }
   }
 
-  if (!response.ok) throw new Error('Could not open GCash test checkout. Try again from your orders.')
+  if (!response.ok) throw new Error('Could not open SikatPay checkout. Try again from your orders.')
   const payment = await response.json()
   if (
     typeof payment.id !== 'string' || !/^[a-z0-9_-]{1,128}$/i.test(payment.id) ||
-    (payment.livemode !== undefined && payment.livemode !== false) || payment.status !== 'pending' || payment.amount !== amount ||
+    (payment.livemode !== undefined && payment.livemode !== live) || payment.status !== 'pending' || payment.amount !== amount ||
     payment.currency !== 'PHP' || payment.order_id !== reference || typeof payment.checkout_url !== 'string'
-  ) throw new Error('SikatPay returned an invalid test payment.')
+  ) throw new Error('SikatPay returned an invalid payment.')
 
   const checkout = new URL(payment.checkout_url)
   if (checkout.origin !== new URL(apiUrl).origin || checkout.pathname !== '/pay' || checkout.searchParams.get('id') !== payment.id) {
@@ -95,9 +132,13 @@ export async function startSikatPayTest(order: {
   }
 
   const updated = await prisma.order.updateMany({
-    where: { id: order.id, clientId: order.clientId, paymentStatus: SIKATPAY_TEST_PENDING },
+    where: { id: order.id, clientId: order.clientId, paymentStatus: pendingStatus, total: order.total, shipping: order.shipping, ...(live ? { status: 'APPROVED', paymentMethod: 'GCASH', shippingConfirmed: true } : {}) },
     data: { sikatPayPaymentId: payment.id },
   })
-  if (!updated.count) return { checkoutUrl: null, paymentStatus: SIKATPAY_TEST_PAID }
-  return { checkoutUrl: checkout.href, paymentStatus: SIKATPAY_TEST_PENDING }
+  if (!updated.count) {
+    const current = await prisma.order.findFirst({ where: { id: order.id, clientId: order.clientId }, select: { paymentStatus: true } })
+    if (current?.paymentStatus === paidStatus) return { checkoutUrl: null, paymentStatus: paidStatus }
+    throw new Error('The order changed. Refresh and try again.')
+  }
+  return { checkoutUrl: checkout.href, paymentStatus: pendingStatus }
 }

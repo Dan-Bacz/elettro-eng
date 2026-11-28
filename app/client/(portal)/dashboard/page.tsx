@@ -11,6 +11,8 @@ import ClientBookingsTable, { bookingLabels as BOOKING_STATUS_LABELS, type Clien
 import StaffRatingForm, { type StaffRating } from "@/components/client/StaffRatingForm"
 
 type Order = {
+  sikatPayLive?: boolean
+  sikatPayLiveAvailable?: boolean
   rateableRider?: { id: string; name: string } | null
   staffRatings?: StaffRating[]
   id: string
@@ -220,7 +222,7 @@ export default function ClientDashboardPage() {
     if (response.ok) await loadDashboard()
   }
 
-  async function updateClientOrder(orderId: string, action: "submit-payment" | "confirm-received" | "start-test-payment") {
+  async function updateClientOrder(orderId: string, action: "submit-payment" | "confirm-received" | "start-test-payment" | "start-live-payment") {
     setBusyOrderId(orderId)
     setError("")
     try {
@@ -235,7 +237,7 @@ export default function ClientDashboardPage() {
       })
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || "Could not update your order.")
-      if (action === "start-test-payment" && result.checkoutUrl) {
+      if ((action === "start-test-payment" || action === "start-live-payment") && result.checkoutUrl) {
         window.location.assign(result.checkoutUrl)
         return
       }
@@ -439,7 +441,12 @@ export default function ClientDashboardPage() {
                   {order.paymentMethod === "GCASH" && order.paymentStatus !== "PAID" && order.status === "APPROVED" && order.shippingConfirmed && (
                     <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
                       <h4 className="text-sm font-bold text-blue-900">Pay with GCash</h4>
-                      {gcashAccountName && gcashAccountNumber ? (
+                      {order.sikatPayLive ? (
+                        <>
+                          <p className="mt-2 text-sm">Pay <strong>{formatMoney(order.total + order.shipping)}</strong> through SikatPay. Your order updates after payment is confirmed.</p>
+                          <button type="button" disabled={busyOrderId === order.id || !order.sikatPayLiveAvailable} onClick={() => void updateClientOrder(order.id, "start-live-payment")} className="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{busyOrderId === order.id ? "Opening checkout…" : order.sikatPayLiveAvailable ? "Pay with SikatPay" : "Checkout unavailable"}</button>
+                        </>
+                      ) : gcashAccountName && gcashAccountNumber ? (
                         <>
                           <p className="mt-2 text-sm text-blue-900">Send <strong>{formatMoney(order.total + order.shipping)}</strong> to <strong>{gcashAccountName}</strong> at <strong>{gcashAccountNumber}</strong>.</p>
                           {["UNPAID", "SUBMITTED"].includes(order.paymentStatus) ? (

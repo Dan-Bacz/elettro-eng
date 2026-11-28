@@ -1,4 +1,4 @@
-import { isSikatPayTestOrder } from '../../lib/sikatpay-test-status'
+import { isSikatPayTestOrder, SIKATPAY_LIVE_PENDING } from '../../lib/sikatpay-test-status'
 import { PrismaClient } from '@prisma/client'
 import { randomUUID } from 'crypto'
 import jwt from 'jsonwebtoken'
@@ -182,6 +182,10 @@ export default async function handler(req: any, res: any) {
 
       if (status === 'CANCELLED' && order.warehouseRequest?.releases.length) {
         return res.status(409).json({ error: 'An order with released warehouse items cannot be cancelled without an authorized return workflow.' })
+      }
+
+      if (status === 'CANCELLED' && order.paymentStatus === SIKATPAY_LIVE_PENDING) {
+        return res.status(409).json({ error: 'Resolve the pending SikatPay checkout before cancelling this order.' })
       }
 
       if (status === 'CANCELLED' && order.paymentMethod === 'GCASH' && order.paymentStatus === 'PAID') {

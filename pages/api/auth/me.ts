@@ -1,4 +1,4 @@
-import { canStartSikatPayTest, isSikatPayTestMode } from '../../../lib/sikatpay-test'
+import { canStartSikatPayLive, canStartSikatPayTest, isSikatPayLiveMode, isSikatPayTestMode } from '../../../lib/sikatpay-test'
 import { PrismaClient } from '@prisma/client'
 import jwt from 'jsonwebtoken'
 import { getJwtSecret, getTokenFromRequest } from '../../../lib/auth'
@@ -25,6 +25,8 @@ export default async function handler(req, res) {
       ok: true,
       sikatPayTestMode: isSikatPayTestMode(),
       sikatPayTestAvailable: canStartSikatPayTest(),
+      sikatPayLiveMode: isSikatPayLiveMode(),
+      sikatPayLiveAvailable: canStartSikatPayLive(),
       user: {
         id: user.id,
         email: user.email,
