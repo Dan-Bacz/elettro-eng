@@ -681,6 +681,19 @@ model DeliveryHistory {
   @@index([orderId, createdAt])
 }
 
+model SikatPayCheckout {
+  id          String   @id @default(uuid())
+  clientId    String
+  payload     Json
+  amount      Int
+  paymentId   String?
+  state       String   @default("PENDING")
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([state, expiresAt])
+}
+
 model SikatPayWebhookEvent {
   id             String   @id
   paymentId      String

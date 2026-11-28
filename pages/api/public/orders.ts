@@ -3,7 +3,8 @@ import { getSalesStock } from '../../../lib/sales-stock'
 import { sendOrderSubmittedNotification } from '../../../lib/email'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { calculateShipping } from '../../../lib/shipping'
-import { canStartSikatPayLive, canStartSikatPayTest, isSikatPayLiveMode, isSikatPayTestMode, orderAmountCentavos, startSikatPayLive, startSikatPayTest, validSikatPayAmount } from '../../../lib/sikatpay-test'
+import { canStartSikatPayLive, canStartSikatPayTest, isSikatPayLiveMode, isSikatPayTestMode, orderAmountCentavos, startSikatPayCheckout, startSikatPayTest, validSikatPayAmount } from '../../../lib/sikatpay-test'
+import type { CheckoutPayload } from '../../../lib/sikatpay-checkout'
 import { SIKATPAY_TEST_PENDING } from '../../../lib/sikatpay-test-status'
 
 const prisma = new PrismaClient()
@@ -156,7 +157,7 @@ export default async function handler(req: any, res: any) {
       const stock = await getSalesStock(tx)
       const stockById = new Map(stock.map((item) => [item.id, item]))
       let total = 0
-      const orderItems: Prisma.OrderItemUncheckedCreateWithoutOrderInput[] = []
+      const orderItems: CheckoutPayload['items'] = []
       for (const { inventoryItemId, quantity } of grouped.values()) {
         const item = stockById.get(inventoryItemId)
         if (!item || item.availableQuantity <= 0 || Number(item.sellPrice) <= 0) {
@@ -180,8 +181,7 @@ export default async function handler(req: any, res: any) {
         return { error: 'SikatPay supports totals from PHP 20 to PHP 50,000.' }
       }
 
-      const created = await tx.order.create({
-        data: {
+      const orderData: CheckoutPayload['order'] = {
           clientId: client.id,
           clientName: cleanName,
           email: cleanEmail,
@@ -201,8 +201,20 @@ export default async function handler(req: any, res: any) {
           shipping,
           status: 'PENDING',
           total: round2(total),
-          items: { create: orderItems },
-        },
+      }
+      if (livePayment) {
+        const draft = await tx.sikatPayCheckout.create({
+          data: {
+            clientId: client.id, expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+            amount: orderAmountCentavos({ total: round2(total), shipping }),
+            payload: { order: orderData, items: orderItems } as unknown as Prisma.InputJsonValue,
+          },
+          select: { id: true },
+        })
+        return { draft, total }
+      }
+      const created = await tx.order.create({
+        data: { ...orderData, items: { create: orderItems } },
       })
 
       const reference = `ORD-${created.id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
@@ -222,6 +234,24 @@ export default async function handler(req: any, res: any) {
 
     if ('error' in result) return res.status(409).json({ error: result.error })
 
+    if (result.draft) {
+      const { draft, total } = result
+      const payment = await startSikatPayCheckout({ id: draft.id, clientId: client.id, total: round2(total), shipping, sikatPayPaymentId: null })
+        .catch(() => null)
+      if (!payment?.checkoutUrl) {
+        await prisma.sikatPayCheckout.updateMany({
+          where: { id: draft.id, state: 'PENDING', paymentId: null }, data: { state: 'CANCELLED' },
+        })
+        return res.status(502).json({ error: 'Could not open GCash checkout. Your cart is intact. Try again.' })
+      }
+      return res.status(201).json({
+        ok: true, id: draft.id, reference: `ORD-${draft.id.replaceAll('-', '').slice(0, 8).toUpperCase()}`,
+        paymentMethod, paymentStatus: payment.paymentStatus, fulfillmentMethod, status: 'PENDING',
+        total: round2(total + shipping), subtotal: round2(total), shipping,
+        distanceKm: shippingEstimate.distanceKm, livePayment: true, checkoutUrl: payment.checkoutUrl,
+      })
+    }
+
     const { order, total, orderItems } = result
     const reference = `ORD-${order.id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
 
@@ -238,11 +268,6 @@ export default async function handler(req: any, res: any) {
         distanceKm: shippingEstimate.distanceKm, testPayment: true, checkoutUrl,
       })
     }
-
-    const liveCheckout = livePayment ? startSikatPayLive(order).catch(() => {
-      console.error('Could not open SikatPay live checkout for a saved order.', { orderId: order.id })
-      return null
-    }) : null
 
     // Notify the staff who handle Sales Stock orders.
     try {
@@ -271,14 +296,12 @@ export default async function handler(req: any, res: any) {
       total: total + shipping,
     })
 
-    const payment = await liveCheckout
     return res.status(201).json({
       ok: true,
       id: order.id,
       reference,
       paymentMethod,
-      paymentStatus: payment?.paymentStatus ?? paymentStatus,
-      ...(livePayment ? { livePayment: true, checkoutUrl: payment?.checkoutUrl ?? null } : {}),
+      paymentStatus,
       fulfillmentMethod,
       status: 'PENDING',
       total: round2(total + shipping),

@@ -1,4 +1,5 @@
 import { PrismaClient, WarehouseRequestSource, DeliveryStatus } from '@prisma/client'
+import { SIKATPAY_UNPLACED_STATUSES } from '../../lib/sikatpay-test-status'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireActiveRole } from '../../lib/department-auth'
 import { isFullyReceivedSale } from '../../lib/sales-metrics'
@@ -141,7 +142,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       const orders = await prisma.order.findMany({
-        where: hasDateFilter ? { createdAt: dateFilter } : undefined,
+        where: { ...(hasDateFilter ? { createdAt: dateFilter } : {}), paymentStatus: { notIn: SIKATPAY_UNPLACED_STATUSES } },
         orderBy: { createdAt: 'desc' },
         include: {
           items: true,
@@ -301,7 +302,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           select: { id: true, name: true, sku: true, category: true, quantity: true, reorderLevel: true, unit: true, buyPrice: true, sellPrice: true, updatedAt: true },
         }),
         prisma.order.findMany({
-          where: hasDateFilter ? { createdAt: dateFilter } : undefined,
+          where: { ...(hasDateFilter ? { createdAt: dateFilter } : {}), paymentStatus: { notIn: SIKATPAY_UNPLACED_STATUSES } },
           orderBy: { createdAt: 'desc' },
           include: { client: { select: { name: true, email: true } }, assignedRider: { select: { name: true } }, items: true, warehouseRequest: { select: { status: true } } },
         }),

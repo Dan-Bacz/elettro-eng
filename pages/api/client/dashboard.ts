@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
+import { SIKATPAY_CANCELLED_STATUSES } from '../../../lib/sikatpay-test-status'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { prisma } from '../../../lib/prisma'
 import { isSikatPayTestOrder, SIKATPAY_LIVE_PENDING } from '../../../lib/sikatpay-test-status'
@@ -33,7 +34,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         },
       }),
       prisma.order.findMany({
-        where: { clientId: client.id },
+        where: { clientId: client.id, paymentStatus: { notIn: SIKATPAY_CANCELLED_STATUSES } },
         orderBy: { createdAt: 'desc' },
         include: {
           items: { orderBy: { createdAt: 'asc' } },

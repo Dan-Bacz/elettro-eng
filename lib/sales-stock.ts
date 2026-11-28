@@ -1,7 +1,8 @@
 import type { Prisma } from '@prisma/client'
+import type { CheckoutPayload } from './sikatpay-checkout'
 
 export async function getSalesStock(tx: Prisma.TransactionClient) {
-  const [released, sold, ordered] = await Promise.all([
+  const [released, sold, ordered, drafts] = await Promise.all([
     tx.warehouseRelease.findMany({
       where: {
         receivedBySalesId: { not: null },
@@ -32,10 +33,19 @@ export async function getSalesStock(tx: Prisma.TransactionClient) {
       where: { order: { usesSalesStock: true, status: { not: 'CANCELLED' } } },
       _sum: { quantity: true },
     }),
+    tx.sikatPayCheckout.findMany({
+      where: { state: 'PENDING', expiresAt: { gt: new Date() } },
+      select: { payload: true },
+    }),
   ])
 
   const soldByItem = new Map(sold.map((row) => [row.inventoryItemId, row._sum.quantity || 0]))
   const orderedByItem = new Map(ordered.map((row) => [row.inventoryItemId, row._sum.quantity || 0]))
+  for (const draft of drafts) {
+    for (const item of (draft.payload as unknown as CheckoutPayload).items) {
+      orderedByItem.set(item.inventoryItemId, (orderedByItem.get(item.inventoryItemId) ?? 0) + item.quantity)
+    }
+  }
   const stock = new Map<string, {
     item: NonNullable<typeof released[number]['items'][number]['requestItem']['inventoryItem']>
     released: number

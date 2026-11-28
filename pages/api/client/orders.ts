@@ -3,6 +3,7 @@ import { requireVerifiedClient } from '../../../lib/client-auth'
 import { prisma } from '../../../lib/prisma'
 import { cancelSikatPayLive, canStartSikatPayLive, isSikatPayLiveMode, orderAmountCentavos, startSikatPayLive, startSikatPayTest, validSikatPayAmount } from '../../../lib/sikatpay-test'
 import { isSikatPayTestOrder, SIKATPAY_CANCELLED, SIKATPAY_CANCELLED_PAID, SIKATPAY_CANCEL_REQUESTED, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID } from '../../../lib/sikatpay-test-status'
+import type { CheckoutPayload } from '../../../lib/sikatpay-checkout'
 
 function orderReference(id: string) {
   return `ORD-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
@@ -19,6 +20,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const action = String(req.body?.action ?? '')
 
     if (!orderId) return res.status(400).json({ error: 'Order id is required' })
+
+    if (action === 'cancel-live-payment') {
+      const draft = await prisma.sikatPayCheckout.findFirst({ where: { id: orderId, clientId: client.id } })
+      if (draft) {
+        const cancelled = draft.state === 'PENDING' ? await prisma.sikatPayCheckout.updateMany({
+          where: { id: draft.id, clientId: client.id, state: 'PENDING' }, data: { state: 'CANCELLED' },
+        }) : null
+        const state = cancelled?.count ? 'CANCELLED' : await prisma.sikatPayCheckout.findUnique({
+          where: { id: draft.id }, select: { state: true },
+        }).then(current => current?.state)
+        if (state === 'COMPLETED') return res.json({ cancellation: 'paid', cartItems: [] })
+        if (state !== 'CANCELLED' && state !== 'REVIEW') return res.status(409).json({ error: 'The checkout changed. Try again.' })
+        const payload = draft.payload as unknown as CheckoutPayload
+        return res.json({
+          cancellation: state === 'REVIEW' ? 'refund-review' : 'cancelled',
+          cartItems: payload.items.map(({ inventoryItemId, ...item }) => ({ id: inventoryItemId, ...item })),
+        })
+      }
+    }
 
     const order = await prisma.order.findFirst({
       where: { id: orderId, clientId: client.id },

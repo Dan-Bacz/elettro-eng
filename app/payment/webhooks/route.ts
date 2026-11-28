@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { prisma } from '../../../lib/prisma'
+import { completeSikatPayCheckout } from '../../../lib/sikatpay-checkout'
 import { orderAmountCentavos, recordCancelledSikatPayPayment, sikatPayOrderId } from '../../../lib/sikatpay-test'
 import { SIKATPAY_CANCEL_REQUESTED, SIKATPAY_CANCELLED, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from '../../../lib/sikatpay-test-status'
 
@@ -94,6 +95,11 @@ export async function POST(request: Request) {
 
       if (count === 0) return true
       const live = event.livemode === true
+      const checkoutId = live && event.sample !== true ? sikatPayOrderId(payment.order_id, true, true) : null
+      if (checkoutId) {
+        await completeSikatPayCheckout(tx, checkoutId, payment.id, payment.amount)
+        return false
+      }
       const orderId = event.sample !== true ? sikatPayOrderId(payment.order_id, live) : null
       if (orderId) {
         const pending = live ? { in: [SIKATPAY_LIVE_PENDING, SIKATPAY_CANCEL_REQUESTED] } : SIKATPAY_TEST_PENDING
@@ -120,7 +126,7 @@ export async function POST(request: Request) {
       }
 
       return false
-    })
+    }, { isolationLevel: 'Serializable' })
     return Response.json({ ok: true, duplicate })
   } catch {
     console.error('Could not record SikatPay payment webhook.')

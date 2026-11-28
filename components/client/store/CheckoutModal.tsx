@@ -319,7 +319,7 @@ export default function CheckoutModal() {
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                 <CheckIcon className="w-8 h-8" />
               </div>
-              <h2 className="mt-4 text-2xl font-black text-gray-900">{confirmation.testPayment ? "Test order saved" : confirmation.livePayment ? "Order saved" : confirmation.fulfillmentMethod === "PICKUP" ? "Item Reserved Successfully" : "Order Placed Successfully"}</h2>
+              <h2 className="mt-4 text-2xl font-black text-gray-900">{confirmation.testPayment ? "Test order saved" : confirmation.livePayment ? "Continue to payment" : confirmation.fulfillmentMethod === "PICKUP" ? "Item Reserved Successfully" : "Order Placed Successfully"}</h2>
               <p className="mt-2 text-sm text-gray-500">
                 {confirmation.testPayment
                   ? "Continue to SikatPay to simulate a payment. No money will move and no products will be shipped."
@@ -359,7 +359,7 @@ export default function CheckoutModal() {
               </div>
 
               <p className="mt-5 text-xs leading-relaxed text-gray-500">
-                {confirmation.testPayment ? "Check the test payment status in your client dashboard." : confirmation.livePayment ? "Your payment status will update after SikatPay confirms it." : paymentMethod === "CASH_ON_DELIVERY"
+                {confirmation.testPayment ? "Check the test payment status in your client dashboard." : confirmation.livePayment ? "Your order will appear after SikatPay confirms payment." : paymentMethod === "CASH_ON_DELIVERY"
                 ? "Pay cash when your order is delivered. Follow the order status in your client dashboard."
                 : paymentMethod === "CASH_ON_PICKUP"
                   ? "Pay cash when you collect your order after it is marked ready for pickup."
@@ -533,7 +533,7 @@ export default function CheckoutModal() {
                     })}
                   </div>
                   <p className="mt-3 text-xs leading-5 text-slate-600">
-                    {testCheckout ? "Continue to SikatPay after saving your test order. The simulation will not move real money." : liveCheckout ? "Continue to SikatPay to pay after your order is saved." : PAYMENT_METHODS.find((method) => method.id === paymentMethod)?.note}
+                    {testCheckout ? "Continue to SikatPay after saving your test order. The simulation will not move real money." : liveCheckout ? "Your order is placed only after SikatPay confirms payment." : PAYMENT_METHODS.find((method) => method.id === paymentMethod)?.note}
                   </p>
                 </section>
               </fieldset>

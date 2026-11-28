@@ -5,6 +5,7 @@ import { SIKATPAY_CANCEL_REQUESTED, SIKATPAY_CANCELLED, SIKATPAY_CANCELLED_PAID,
 const apiUrl = 'https://payment.sikatpinoy.net/api/v1/payments'
 const merchantOrderPrefix = 'ELETTRO-TEST-'
 const liveOrderPrefix = 'ELETTRO-LIVE-'
+const checkoutPrefix = 'ELETTRO-CHECKOUT-'
 const minAmount = 2_000
 const maxAmount = 5_000_000
 const liveOrderGuard = { status: { in: [...SIKATPAY_LIVE_ORDER_STATUSES] }, paymentMethod: 'GCASH', shippingConfirmed: true }
@@ -38,8 +39,8 @@ export function validSikatPayAmount(amount: number) {
   return Number.isSafeInteger(amount) && amount >= minAmount && amount <= maxAmount
 }
 
-export function sikatPayOrderId(reference: string | null | undefined, live = false) {
-  const prefix = live ? liveOrderPrefix : merchantOrderPrefix
+export function sikatPayOrderId(reference: string | null | undefined, live = false, checkout = false) {
+  const prefix = checkout ? checkoutPrefix : live ? liveOrderPrefix : merchantOrderPrefix
   if (!reference?.startsWith(prefix)) return null
   const id = reference.slice(prefix.length)
   return /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ? id : null
@@ -55,6 +56,10 @@ type PaymentOrder = {
 
 export function startSikatPayTest(order: PaymentOrder) {
   return startPayment(order, false)
+}
+
+export function startSikatPayCheckout(order: PaymentOrder) {
+  return startPayment(order, true, true)
 }
 
 export async function startSikatPayLive(order: PaymentOrder & { paymentStatus: string }) {
@@ -74,7 +79,7 @@ export async function startSikatPayLive(order: PaymentOrder & { paymentStatus: s
   return startPayment(order, true)
 }
 
-async function startPayment(order: PaymentOrder, live: boolean) {
+async function startPayment(order: PaymentOrder, live: boolean, draft = false) {
   const key = process.env.SIKATPAY_API_KEY?.trim()
   if (!key || !(live ? canStartSikatPayLive() : canStartSikatPayTest())) throw new Error('SikatPay checkout is unavailable.')
   const pendingStatus = live ? SIKATPAY_LIVE_PENDING : SIKATPAY_TEST_PENDING
@@ -83,7 +88,7 @@ async function startPayment(order: PaymentOrder, live: boolean) {
   const amount = orderAmountCentavos(order)
   if (!validSikatPayAmount(amount)) throw new Error('SikatPay supports totals from PHP 20 to PHP 50,000.')
 
-  const reference = (live ? liveOrderPrefix : merchantOrderPrefix) + order.id
+  const reference = (draft ? checkoutPrefix : live ? liveOrderPrefix : merchantOrderPrefix) + order.id
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://elettro-eng-one.vercel.app'
   const successUrl = new URL('/client/dashboard#orders', appUrl)
   successUrl.searchParams.set('sikatpay', order.id)
@@ -104,7 +109,7 @@ async function startPayment(order: PaymentOrder, live: boolean) {
     }),
   })
 
-  if (response.status === 409 && order.sikatPayPaymentId) {
+  if (!draft && response.status === 409 && order.sikatPayPaymentId) {
     // Reconcile an existing payment with the gateway if its webhook was delayed.
     const id = order.sikatPayPaymentId
     const lookup = await fetch(`${apiUrl}/${encodeURIComponent(id)}`, { headers, redirect: 'error', signal: AbortSignal.timeout(5_000) })
@@ -139,6 +144,16 @@ async function startPayment(order: PaymentOrder, live: boolean) {
   const checkout = new URL(payment.checkout_url)
   if (checkout.origin !== new URL(apiUrl).origin || checkout.pathname !== '/pay' || checkout.searchParams.get('id') !== payment.id) {
     throw new Error('SikatPay returned an invalid checkout address.')
+  }
+
+  if (draft) {
+    const expiresAt = typeof payment.expires_at === 'string' ? new Date(payment.expires_at) : null
+    const linked = await prisma.sikatPayCheckout.updateMany({
+      where: { id: order.id, clientId: order.clientId, state: 'PENDING', amount },
+      data: { paymentId: payment.id, ...(expiresAt && Number.isFinite(expiresAt.getTime()) ? { expiresAt } : {}) },
+    })
+    if (linked.count !== 1) throw new Error('This checkout is no longer active.')
+    return { checkoutUrl: checkout.href, paymentStatus: pendingStatus }
   }
 
   const updated = await prisma.order.updateMany({

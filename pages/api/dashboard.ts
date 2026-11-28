@@ -1,4 +1,5 @@
 import { getSalesStock } from '../../lib/sales-stock'
+import { SIKATPAY_UNPLACED_STATUSES } from '../../lib/sikatpay-test-status'
 import { PrismaClient } from '@prisma/client'
 import { getSessionUser, getTokenFromRequest } from '../../lib/auth'
 
@@ -90,6 +91,7 @@ export default async function handler(req, res) {
       prisma.leaveRequest.findMany({ where: { status: 'APPROVED' }, select: { techId: true, fromDate: true, toDate: true } }),
       prisma.technicianActivity.findMany({ where: { createdAt: { gte: new Date(Date.now() - 6 * 86400000) } }, select: { createdAt: true } }),
       prisma.order.findMany({
+        where: { paymentStatus: { notIn: SIKATPAY_UNPLACED_STATUSES } },
         orderBy: { createdAt: 'desc' },
         include: {
           items: { orderBy: { createdAt: 'asc' } },

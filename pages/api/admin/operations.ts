@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client'
+import { SIKATPAY_UNPLACED_STATUSES } from '../../../lib/sikatpay-test-status'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireActiveRole } from '../../../lib/department-auth'
 
@@ -42,6 +43,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         },
       }),
       prisma.order.findMany({
+        where: { paymentStatus: { notIn: SIKATPAY_UNPLACED_STATUSES } },
         orderBy: { createdAt: 'desc' },
         take: 100,
         select: { id: true, clientName: true, status: true, total: true, createdAt: true, items: { select: { name: true, quantity: true } }, warehouseRequest: { select: { status: true } } },

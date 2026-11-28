@@ -1,4 +1,5 @@
 import { isSikatPayTestOrder, SIKATPAY_CANCEL_REQUESTED, SIKATPAY_LIVE_PENDING } from '../../lib/sikatpay-test-status'
+import { SIKATPAY_UNPLACED_STATUSES } from '../../lib/sikatpay-test-status'
 import { isSikatPayLiveMode } from '../../lib/sikatpay-test'
 import { PrismaClient } from '@prisma/client'
 import { randomUUID } from 'crypto'
@@ -70,6 +71,7 @@ export default async function handler(req: any, res: any) {
 
     if (req.method === 'GET') {
       const orders = await prisma.order.findMany({
+        where: { paymentStatus: { notIn: SIKATPAY_UNPLACED_STATUSES } },
         orderBy: { createdAt: 'desc' },
         include: {
           items: { orderBy: { createdAt: 'asc' } },
