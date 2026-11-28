@@ -7,18 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { formatDeliveryTime, riderDeliveryLabel } from "@/lib/rider-delivery-status"
 import { watchOrderUpdates } from "@/lib/order-refresh"
 
-type Booking = {
-  id: string
-  reference: string
-  title: string
-  description: string | null
-  status: string
-  startDate: string | null
-  createdAt: string
-  assignedTo: { id: string; name: string } | null
-  assignedTechnicians: { id: string; name: string }[]
-  latestUpdate: { message: string; createdAt: string } | null
-}
+import ClientBookingsTable, { bookingLabels as BOOKING_STATUS_LABELS, type ClientBooking as Booking } from "@/components/client/ClientBookingsTable"
 
 type Order = {
   id: string
@@ -68,14 +57,6 @@ type DashboardData = {
   notifications: Notification[]
 }
 
-const BOOKING_STATUS_LABELS: Record<string, string> = {
-  PENDING: "Under Review",
-  APPROVED: "Approved",
-  ASSIGNED: "Assigned",
-  IN_PROGRESS: "In Progress",
-  COMPLETED: "Completed",
-  CANCELLED: "Cancelled",
-}
 
 const ORDER_STATUS_LABELS: Record<string, string> = {
   PENDING: "New order",
@@ -111,10 +92,6 @@ function formatMoney(value: number) {
   return new Intl.NumberFormat(undefined, { style: "currency", currency: "PHP" }).format(Number(value) || 0)
 }
 
-function detailValue(description: string | null, key: string) {
-  const line = description?.split(/\r?\n/).find((entry) => entry.toLowerCase().startsWith(`${key.toLowerCase()}:`))
-  return line ? line.slice(line.indexOf(":") + 1).trim() : null
-}
 
 function statusStyle(status: string) {
   if (status === "COMPLETED") return "border-emerald-200 bg-emerald-50 text-emerald-800"
@@ -123,9 +100,6 @@ function statusStyle(status: string) {
   return "border-amber-200 bg-amber-50 text-amber-800"
 }
 
-function StatusPill({ status, labels }: { status: string; labels: Record<string, string> }) {
-  return <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-bold ${statusStyle(status)}`}>{labels[status] || status.replace(/_/g, " ")}</span>
-}
 
 function orderStatusLabel(order: Order) {
   if (order.paymentStatus === SIKATPAY_TEST_PAID) return "Test payment recorded"
@@ -139,43 +113,6 @@ function orderStatusLabel(order: Order) {
   return ORDER_STATUS_LABELS[order.status] || order.status.replace(/_/g, " ")
 }
 
-function BookingProgress({ booking }: { booking: Booking }) {
-  const stages = [
-    { status: "SUBMITTED", label: "Submitted" },
-    { status: "PENDING", label: "Under Review" },
-    { status: "APPROVED", label: "Approved" },
-    { status: "ASSIGNED", label: "Technician Assigned" },
-    { status: "IN_PROGRESS", label: "In Progress" },
-    { status: "COMPLETED", label: "Completed" },
-  ]
-
-  if (booking.status === "CANCELLED") {
-    return (
-      <div className="mt-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-sm">
-        <span className="font-bold text-red-800">Booking cancelled</span>
-        <span className="ml-2 text-red-700">The latest saved status is Cancelled.</span>
-      </div>
-    )
-  }
-
-  const activeIndex = Math.max(1, stages.findIndex((stage) => stage.status === booking.status))
-  return (
-    <ol className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      {stages.map((stage, index) => {
-        const complete = index < activeIndex
-        const current = index === activeIndex
-        return (
-          <li key={stage.status} className="flex items-start gap-2">
-            <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black ${complete ? "bg-yellow-400 text-black" : current ? "border-2 border-yellow-500 bg-yellow-50 text-yellow-800" : "border border-gray-300 bg-white text-gray-400"}`}>
-              {complete ? "✓" : index + 1}
-            </span>
-            <span className={`text-xs leading-4 ${current ? "font-bold text-gray-900" : complete ? "font-semibold text-gray-700" : "text-gray-400"}`}>{stage.label}</span>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
 
 function OrderProgress({ order }: { order: Order }) {
   if (order.status === "CANCELLED") {
@@ -418,49 +355,7 @@ export default function ClientDashboardPage() {
               </select>
             </div>
           </div>
-          <div className="divide-y divide-gray-100">
-            {filteredBookings.length === 0 ? (
-              <p className="px-6 py-10 text-center text-sm text-gray-500">{data.bookings.length ? "No bookings match your filters." : "You have not submitted any service bookings yet."}</p>
-            ) : filteredBookings.map((booking) => {
-              const offerings = detailValue(booking.description, "Selected offerings")
-              const location = detailValue(booking.description, "Location")
-              const preferredTime = detailValue(booking.description, "Preferred time")
-              return (
-                <details key={booking.id} id={`booking-${booking.id}`} className="group px-5 py-5 sm:px-6">
-                  <summary className="flex cursor-pointer list-none flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-yellow-800">{booking.reference}</span>
-                        <StatusPill status={booking.status} labels={BOOKING_STATUS_LABELS} />
-                      </div>
-                      <h3 className="mt-1 truncate font-bold text-gray-900">{booking.title}</h3>
-                      <p className="mt-1 text-xs text-gray-500">Submitted {formatDate(booking.createdAt)}{location ? ` · ${location}` : ""}</p>
-                    </div>
-                    <div className="flex items-center gap-4 text-sm text-gray-600">
-                      <span>{booking.startDate ? `Preferred: ${formatDate(booking.startDate)}${preferredTime ? `, ${preferredTime}` : ""}` : "Schedule pending"}</span>
-                      <span className="font-bold text-yellow-700 group-open:rotate-180">⌄</span>
-                    </div>
-                  </summary>
-                  <div className="mt-5 border-t border-gray-100 pt-4">
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                      <div><p className="text-[10px] font-bold uppercase tracking-wide text-gray-400">Booking reference</p><p className="mt-1 font-mono text-sm font-semibold text-gray-800">{booking.reference}</p></div>
-                      <div><p className="text-[10px] font-bold uppercase tracking-wide text-gray-400">Service</p><p className="mt-1 text-sm font-semibold text-gray-800">{booking.title}</p></div>
-                      <div><p className="text-[10px] font-bold uppercase tracking-wide text-gray-400">Selected offerings</p><p className="mt-1 text-sm text-gray-700">{offerings || "Not specified"}</p></div>
-                      <div><p className="text-[10px] font-bold uppercase tracking-wide text-gray-400">Preferred schedule</p><p className="mt-1 text-sm text-gray-700">{booking.startDate ? formatDate(booking.startDate) : "Not set"}{preferredTime ? ` · ${preferredTime}` : ""}</p></div>
-                      <div><p className="text-[10px] font-bold uppercase tracking-wide text-gray-400">Service location</p><p className="mt-1 text-sm text-gray-700">{location || "Not specified"}</p></div>
-                      <div><p className="text-[10px] font-bold uppercase tracking-wide text-gray-400">Assigned technician</p><p className="mt-1 text-sm text-gray-700">{booking.assignedTechnicians.length ? booking.assignedTechnicians.map((technician) => technician.name).join(", ") : "Not assigned"}</p></div>
-                    </div>
-                    <div className="mt-5 rounded-xl bg-gray-50 p-4">
-                      <p className="text-xs font-bold uppercase tracking-wide text-gray-600">Service progress · {BOOKING_STATUS_LABELS[booking.status] || booking.status}</p>
-                      <BookingProgress booking={booking} />
-                      {booking.latestUpdate && <p className="mt-4 border-t border-gray-200 pt-3 text-sm text-gray-700"><span className="font-bold">Latest update · {formatDate(booking.latestUpdate.createdAt, true)}:</span> {booking.latestUpdate.message}</p>}
-                    </div>
-                    {booking.description && <div className="mt-4"><p className="text-[10px] font-bold uppercase tracking-wide text-gray-400">Submitted details</p><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-gray-600">{booking.description}</p></div>}
-                  </div>
-                </details>
-              )
-            })}
-          </div>
+          <ClientBookingsTable bookings={filteredBookings} emptyMessage={data.bookings.length ? "No bookings match your filters." : "You have not submitted any service bookings yet."} />
         </section>
 
         <section id="orders" className="rounded-2xl border border-gray-200 bg-white shadow-sm">

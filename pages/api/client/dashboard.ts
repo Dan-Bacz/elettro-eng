@@ -26,7 +26,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             },
           },
           technicianActivities: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true } },
-          reports: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true } },
+          reports: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true, progress: true } },
         },
       }),
       prisma.order.findMany({
@@ -73,6 +73,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return ({
         ...clientBooking,
         reference: reference('ELT', booking.id),
+        progress: booking.status === 'COMPLETED' ? 100 : booking.reports[0]?.progress ?? null,
         assignedTechnicians: Array.from(new Map(
           [
             booking.assignedTo,
