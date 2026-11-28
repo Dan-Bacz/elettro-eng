@@ -1,8 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { prisma } from '../../../lib/prisma'
-import { canStartSikatPayLive, isSikatPayLiveMode, orderAmountCentavos, startSikatPayLive, startSikatPayTest, validSikatPayAmount } from '../../../lib/sikatpay-test'
-import { isSikatPayTestOrder, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID } from '../../../lib/sikatpay-test-status'
+import { cancelSikatPayLive, canStartSikatPayLive, isSikatPayLiveMode, orderAmountCentavos, startSikatPayLive, startSikatPayTest, validSikatPayAmount } from '../../../lib/sikatpay-test'
+import { isSikatPayTestOrder, SIKATPAY_CANCELLED, SIKATPAY_CANCEL_REQUESTED, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID } from '../../../lib/sikatpay-test-status'
 
 function orderReference(id: string) {
   return `ORD-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
@@ -32,10 +32,35 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         total: true,
         shipping: true,
         sikatPayPaymentId: true,
+        usesSalesStock: true,
       },
     })
 
     if (!order) return res.status(404).json({ error: 'Order not found' })
+
+    if (action === 'cancel-live-payment') {
+      if (order.paymentMethod !== 'GCASH' || !order.usesSalesStock) {
+        return res.status(409).json({ error: 'This order does not have a cancellable GCash checkout.' })
+      }
+      if (order.paymentStatus === SIKATPAY_CANCELLED) return res.json({ cancellation: 'cancelled' })
+      if (order.paymentStatus === 'PAID') return res.json({ cancellation: 'paid' })
+      if (order.paymentStatus === 'UNPAID' && !order.sikatPayPaymentId && isSikatPayLiveMode()) {
+        const cancelled = await prisma.order.updateMany({
+          where: { id: order.id, clientId: client.id, status: { in: [...SIKATPAY_LIVE_ORDER_STATUSES] }, paymentStatus: 'UNPAID', sikatPayPaymentId: null },
+          data: { status: 'CANCELLED', paymentStatus: SIKATPAY_CANCELLED },
+        })
+        if (cancelled.count) return res.json({ cancellation: 'cancelled' })
+        return res.status(409).json({ error: 'The order changed. Refresh and try again.' })
+      }
+      if (![SIKATPAY_LIVE_PENDING, SIKATPAY_CANCEL_REQUESTED].includes(order.paymentStatus)) {
+        return res.status(409).json({ error: 'This order does not have a cancellable GCash checkout.' })
+      }
+      try {
+        return res.json({ cancellation: await cancelSikatPayLive(order) })
+      } catch {
+        return res.status(502).json({ error: 'SikatPay payment status could not be verified. Check cancellation again from My Orders.' })
+      }
+    }
 
     if (isSikatPayTestOrder(order.paymentStatus)) {
       if (action !== 'start-test-payment') return res.status(409).json({ error: 'Use SikatPay test checkout for this order.' })

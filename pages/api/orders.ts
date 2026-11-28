@@ -1,4 +1,5 @@
-import { isSikatPayTestOrder, SIKATPAY_LIVE_PENDING } from '../../lib/sikatpay-test-status'
+import { isSikatPayTestOrder, SIKATPAY_CANCEL_REQUESTED, SIKATPAY_LIVE_PENDING } from '../../lib/sikatpay-test-status'
+import { isSikatPayLiveMode } from '../../lib/sikatpay-test'
 import { PrismaClient } from '@prisma/client'
 import { randomUUID } from 'crypto'
 import jwt from 'jsonwebtoken'
@@ -131,6 +132,15 @@ export default async function handler(req: any, res: any) {
       if (!order) return res.status(404).json({ error: 'Order not found' })
       if (isSikatPayTestOrder(order.paymentStatus)) {
         return res.status(409).json({ error: 'SikatPay test orders cannot be fulfilled or marked as real payments.' })
+      }
+      if (order.paymentStatus === SIKATPAY_CANCEL_REQUESTED) {
+        return res.status(409).json({ error: 'This order is on hold while SikatPay cancellation is being verified.' })
+      }
+      const unpaidGcash = order.paymentMethod === 'GCASH' && order.paymentStatus !== 'PAID'
+      if ((hasRiderId && riderId || status === 'SHIPPED' || status === 'READY_FOR_PICKUP' ||
+          (status === 'APPROVED' && (order.paymentStatus === SIKATPAY_LIVE_PENDING ||
+            (order.paymentStatus === 'UNPAID' && isSikatPayLiveMode())))) && unpaidGcash) {
+        return res.status(409).json({ error: 'Confirm the GCash payment before proceeding with this order.' })
       }
 
       let assignedRiderUser: { id: string; name: string; email: string; phone: string | null } | null = null
