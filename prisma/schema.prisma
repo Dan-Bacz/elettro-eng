@@ -46,6 +46,7 @@ model User {
   deliveryHistories       DeliveryHistory[]        @relation("DeliveryHistoryActor")
   salesReceivedReleases   WarehouseRelease[]       @relation("WarehouseReleaseSalesRecipient")
   salesCreated             SalesSale[]             @relation("SalesSaleCreator")
+  performanceRatings      StaffRating[]
 }
 
 model EmailVerificationToken {
@@ -101,6 +102,7 @@ model Booking {
   materialRequests     MaterialRequest[]
   warehouseRequests    WarehouseRequest[]
   materialUsages       ProjectMaterialUsage[]
+  staffRatings         StaffRating[]
   project              Project?
 }
 
@@ -352,12 +354,31 @@ model Order {
   updatedAt            DateTime          @updatedAt
   items                OrderItem[]
   warehouseRequest     WarehouseRequest?
+  staffRatings         StaffRating[]
 
   @@index([clientId])
   @@index([status])
   @@index([riderId])
   @@index([trackingNumber])
   @@index([deliveryStatus])
+}
+
+model StaffRating {
+  id        String   @id @default(uuid())
+  staffId   String
+  staff     User     @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  bookingId String?
+  booking    Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  orderId   String?
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  stars     Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([bookingId, staffId])
+  @@unique([orderId, staffId])
+  @@index([staffId, updatedAt])
 }
 
 model OrderItem {

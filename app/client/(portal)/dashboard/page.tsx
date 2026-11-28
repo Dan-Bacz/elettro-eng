@@ -8,8 +8,11 @@ import { formatDeliveryTime, riderDeliveryLabel } from "@/lib/rider-delivery-sta
 import { watchOrderUpdates } from "@/lib/order-refresh"
 
 import ClientBookingsTable, { bookingLabels as BOOKING_STATUS_LABELS, type ClientBooking as Booking } from "@/components/client/ClientBookingsTable"
+import StaffRatingForm, { type StaffRating } from "@/components/client/StaffRatingForm"
 
 type Order = {
+  rateableRider?: { id: string; name: string } | null
+  staffRatings?: StaffRating[]
   id: string
   reference: string
   status: string
@@ -355,7 +358,7 @@ export default function ClientDashboardPage() {
               </select>
             </div>
           </div>
-          <ClientBookingsTable bookings={filteredBookings} emptyMessage={data.bookings.length ? "No bookings match your filters." : "You have not submitted any service bookings yet."} />
+          <ClientBookingsTable bookings={filteredBookings} onRatingSaved={loadDashboard} emptyMessage={data.bookings.length ? "No bookings match your filters." : "You have not submitted any service bookings yet."} />
         </section>
 
         <section id="orders" className="rounded-2xl border border-gray-200 bg-white shadow-sm">
@@ -471,6 +474,7 @@ export default function ClientDashboardPage() {
                       {busyOrderId === order.id ? "Saving…" : order.status === "READY_FOR_PICKUP" ? "Confirm pickup received" : "Confirm order received"}
                     </button>
                   )}
+                  {order.rateableRider && <div className="mt-4"><StaffRatingForm kind="order" recordId={order.id} staff={order.rateableRider} rating={order.staffRatings?.find(rating => rating.staffId === order.rateableRider?.id)} onSaved={loadDashboard} /></div>}
                 </div>
               </details>
             ))}

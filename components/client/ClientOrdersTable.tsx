@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { formatDeliveryTime, riderDeliveryLabel } from "@/lib/rider-delivery-status"
 import { isSikatPayTestOrder } from "@/lib/sikatpay-test-status"
 import { formatPeso } from "./store/storeUtils"
+import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
 
 export type ClientOrder = {
   id: string
@@ -22,6 +23,8 @@ export type ClientOrder = {
   city?: string | null
   province?: string | null
   postalCode?: string | null
+  rateableRider?: { id: string; name: string } | null
+  staffRatings?: StaffRating[]
   total: number
   shipping: number
   shippingConfirmed: boolean
@@ -54,12 +57,13 @@ function OrderStatus({ order }: { order: ClientOrder }) {
 const date = (value: string) => new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: "Asia/Manila" }).format(new Date(value))
 const money = (amount: number) => formatPeso(amount, 2)
 
-export default function ClientOrdersTable({ orders, emptyMessage, busyId, actionError, onUpdate }: {
+export default function ClientOrdersTable({ orders, emptyMessage, busyId, actionError, onUpdate, onRatingSaved }: {
   orders: ClientOrder[]
   emptyMessage: string
   busyId: string | null
   actionError: { orderId: string; message: string } | null
   onUpdate: (orderId: string, action: "submit-payment" | "confirm-received", reference?: string) => Promise<void>
+  onRatingSaved: () => Promise<void>
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -104,19 +108,20 @@ export default function ClientOrdersTable({ orders, emptyMessage, busyId, action
       </div>
       <dialog ref={dialog} aria-labelledby="client-order-title" onClose={() => setSelectedId(null)} className="m-auto max-h-[88dvh] w-[calc(100%_-_1.5rem)] max-w-2xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-slate-950/65">
         {selected && (
-          <OrderDetails key={selected.id} order={selected} busy={busyId !== null} actionError={actionError?.orderId === selected.id ? actionError.message : ""} onUpdate={onUpdate} onClose={() => dialog.current?.close()} />
+          <OrderDetails key={selected.id} order={selected} busy={busyId !== null} actionError={actionError?.orderId === selected.id ? actionError.message : ""} onUpdate={onUpdate} onRatingSaved={onRatingSaved} onClose={() => dialog.current?.close()} />
         )}
       </dialog>
     </>
   )
 }
 
-function OrderDetails({ order, busy, actionError, onUpdate, onClose }: {
+function OrderDetails({ order, busy, actionError, onUpdate, onClose, onRatingSaved }: {
   order: ClientOrder
   busy: boolean
   actionError: string
   onUpdate: (orderId: string, action: "submit-payment" | "confirm-received", reference?: string) => Promise<void>
   onClose: () => void
+  onRatingSaved: () => Promise<void>
 }) {
   const [reference, setReference] = useState(order.paymentReference ?? "")
   const delivery = order.fulfillmentMethod === "DELIVERY"
@@ -170,6 +175,7 @@ function OrderDetails({ order, busy, actionError, onUpdate, onClose }: {
           </form>}
         </section>
         {["DELIVERED", "READY_FOR_PICKUP"].includes(order.status) && <button type="button" disabled={busy} onClick={() => void onUpdate(order.id, "confirm-received")} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{busy ? "Saving…" : order.status === "DELIVERED" ? "Confirm order received" : "Confirm pickup received"}</button>}
+        {order.rateableRider && <StaffRatingForm kind="order" recordId={order.id} staff={order.rateableRider} rating={order.staffRatings?.find(rating => rating.staffId === order.rateableRider?.id)} onSaved={onRatingSaved} />}
         {actionError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{actionError}</p>}
       </div>
     </>

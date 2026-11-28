@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { prisma } from '../../../lib/prisma'
+import { isSikatPayTestOrder } from '../../../lib/sikatpay-test-status'
 
 function reference(prefix: 'ELT' | 'ORD', id: string) {
   return `${prefix}-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
@@ -27,6 +28,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           },
           technicianActivities: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true } },
           reports: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true, progress: true } },
+          staffRatings: { select: { staffId: true, stars: true, comment: true } },
         },
       }),
       prisma.order.findMany({
@@ -34,6 +36,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         orderBy: { createdAt: 'desc' },
         include: {
           items: { orderBy: { createdAt: 'asc' } },
+          staffRatings: { select: { staffId: true, stars: true, comment: true } },
+          proofOfDelivery: { select: { rider: { select: { id: true, name: true } } } },
+          assignedRider: { select: { id: true, name: true } },
           warehouseRequest: {
             select: {
               reference: true,
@@ -94,7 +99,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null,
         })
       }),
-      orders: orders.map((order) => ({ ...order, reference: reference('ORD', order.id) })),
+      orders: orders.map(({ proofOfDelivery, assignedRider, ...order }) => ({
+        ...order,
+        reference: reference('ORD', order.id),
+        rateableRider: order.fulfillmentMethod === 'DELIVERY' && order.deliveryStatus === 'DELIVERED' &&
+          ['DELIVERED', 'COMPLETED'].includes(order.status) && !isSikatPayTestOrder(order.paymentStatus)
+          ? proofOfDelivery?.rider ?? assignedRider
+          : null,
+      })),
       notifications,
     })
   } catch (error) {

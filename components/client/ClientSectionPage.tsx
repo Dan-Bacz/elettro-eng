@@ -105,9 +105,9 @@ export default function ClientSectionPage({ section }: { section: "bookings" | "
 
         <section className="overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white shadow-[0_18px_45px_-30px_rgba(15,23,42,.55)]"><div className="flex flex-col gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6"><div><p className="text-[10px] font-black uppercase tracking-[0.16em] text-cyan-700">Personal records</p><h2 className="mt-1 text-xl font-black text-slate-900">{isBookings ? "Service timeline" : "Order history"}</h2></div><div className="flex flex-col gap-2 sm:flex-row"><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={isBookings ? "Search service or reference" : "Search product or reference"} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100" /><select value={filter} onChange={(event) => setFilter(event.target.value)} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-cyan-500"> <option value="ALL">All statuses</option>{Object.entries(isBookings ? bookingLabels : orderLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div></div>
           {isBookings ? (
-            <ClientBookingsTable bookings={bookings} emptyMessage={query || filter !== "ALL" ? "No bookings match your filters." : "Your service bookings will appear here."} />
+            <ClientBookingsTable bookings={bookings} onRatingSaved={load} emptyMessage={query || filter !== "ALL" ? "No bookings match your filters." : "Your service bookings will appear here."} />
           ) : (
-            <ClientOrdersTable orders={orders} busyId={busyId} actionError={actionError} onUpdate={updateOrder} emptyMessage={query || filter !== "ALL" ? "No orders match your filters." : "Your product orders will appear here."} />
+            <ClientOrdersTable orders={orders} busyId={busyId} actionError={actionError} onUpdate={updateOrder} onRatingSaved={load} emptyMessage={query || filter !== "ALL" ? "No orders match your filters." : "Your product orders will appear here."} />
           )}
         </section>
       </div>

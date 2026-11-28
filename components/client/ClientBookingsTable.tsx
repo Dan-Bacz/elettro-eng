@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
 
 export type ClientBooking = {
   id: string
@@ -13,6 +14,7 @@ export type ClientBooking = {
   assignedTechnicians: { id: string; name: string }[]
   latestUpdate: { message: string; createdAt: string } | null
   progress: number | null
+  staffRatings?: StaffRating[]
 }
 
 export const bookingLabels: Record<string, string> = {
@@ -39,7 +41,7 @@ function Progress({ booking }: { booking: ClientBooking }) {
   )
 }
 
-export default function ClientBookingsTable({ bookings, emptyMessage }: { bookings: ClientBooking[]; emptyMessage: string }) {
+export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSaved }: { bookings: ClientBooking[]; emptyMessage: string; onRatingSaved: () => Promise<void> }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const selected = bookings.find(booking => booking.id === selectedId)
@@ -105,6 +107,12 @@ export default function ClientBookingsTable({ bookings, emptyMessage }: { bookin
               {selected.latestUpdate && <p className="text-sm text-slate-600">{selected.latestUpdate.message} <time dateTime={selected.latestUpdate.createdAt}>{date(selected.latestUpdate.createdAt, true)}</time></p>}
             </section>
             {selected.description && <section><h3 className="text-sm font-bold">Submitted details</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{selected.description}</p></section>}
+            {selected.status === "COMPLETED" && selected.assignedTechnicians.length > 0 && (
+              <section className="space-y-2">
+                <h3 className="text-sm font-bold">Rate your technicians</h3>
+                {selected.assignedTechnicians.map(technician => <StaffRatingForm key={`${selected.id}-${technician.id}`} kind="booking" recordId={selected.id} staff={technician} rating={selected.staffRatings?.find(rating => rating.staffId === technician.id)} onSaved={onRatingSaved} />)}
+              </section>
+            )}
           </div>
         </>}
       </dialog>
