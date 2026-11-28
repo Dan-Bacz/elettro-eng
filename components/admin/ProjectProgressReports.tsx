@@ -23,7 +23,7 @@ function readWorkDetails(value?: string | null) {
   }
 }
 
-export default function ProjectProgressReports({ reports }: { reports: ReportObj[] }) {
+export default function ProjectProgressReports({ reports, forPrint = false }: { reports: ReportObj[]; forPrint?: boolean }) {
   const [selection, setSelection] = useState<{ reportId: string; index: number } | null>(null)
   const [failedPhoto, setFailedPhoto] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
@@ -44,7 +44,7 @@ export default function ProjectProgressReports({ reports }: { reports: ReportObj
   }
 
   return (
-    <section id="progress-reports" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white">
+    <section id={forPrint ? undefined : 'progress-reports'} className="project-reports scroll-mt-24 rounded-2xl border border-slate-200 bg-white">
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
         <h2 className="text-lg font-bold text-slate-950">Technician progress reports</h2>
         <span className="shrink-0 rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-900">{reports.length} {reports.length === 1 ? 'report' : 'reports'}</span>
@@ -67,8 +67,13 @@ export default function ProjectProgressReports({ reports }: { reports: ReportObj
               {!!images.length && (
                 <div>
                   <h4 className="mb-2 text-xs font-semibold text-slate-700">Attached photos</h4>
-                  <div className="grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-3">
-                    {images.map((image, photoIndex) => (
+                  <div className={forPrint ? 'project-print-photos' : 'grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-3'}>
+                    {images.map((image, photoIndex) => forPrint ? (
+                      <figure key={photoIndex}>
+                        <img src={image} alt={`Report photo ${photoIndex + 1} unavailable`} loading="eager" referrerPolicy="no-referrer" className="report-print-photo" />
+                        <figcaption>Photo {photoIndex + 1}</figcaption>
+                      </figure>
+                    ) : (
                       <button
                         key={photoIndex}
                         type="button"
@@ -104,7 +109,7 @@ export default function ProjectProgressReports({ reports }: { reports: ReportObj
           )
         })}
       </div>
-      <dialog
+      {!forPrint && <dialog
         ref={dialog}
         aria-labelledby="project-photo-title"
         onClose={() => setSelection(null)}
@@ -130,7 +135,7 @@ export default function ProjectProgressReports({ reports }: { reports: ReportObj
             </div>}
           </>
         )}
-      </dialog>
+      </dialog>}
     </section>
   )
 }

@@ -62,7 +62,7 @@ export function DepartmentReportStyles() {
           div:has(> div > main > .department-report-page) > aside,
           div:has(> main > .department-report-page) > :is(header, footer),
           .department-report-page .reports-print-hidden,
-          .department-report-page :is(img, svg):not(.sales-letterhead-logo) { display: none !important; }
+          .department-report-page :is(img, svg):not(.sales-letterhead-logo, .report-print-photo) { display: none !important; }
           div:has(> main > .department-report-page) { display: block !important; margin: 0 !important; min-height: 0 !important; }
           main:has(> .department-report-page) { padding: 0 !important; }
           .department-report-page { color: #111; font: 10pt/1.4 Arial, sans-serif; }

@@ -1,7 +1,8 @@
 'use client'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import StatusBadge from '../../../../../components/admin/StatusBadge'
 import ConfirmDialog from '../../../../../components/admin/ConfirmDialog'
 import { statusProgress, formatDate, formatDateTime } from '../../../../../components/admin/types'
@@ -9,6 +10,7 @@ import type { BookingObj, UserObj } from '../../../../../components/admin/types'
 import { formatPeso } from '@/components/client/store/storeUtils'
 import ProjectProgressReports from '@/components/admin/ProjectProgressReports'
 import MaterialUsageEvidence from '@/components/MaterialUsageEvidence'
+import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sales/DepartmentReportPrint'
 
 const STEPS = ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED']
 
@@ -23,6 +25,38 @@ export default function AdminProjectDetailPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [showDecline, setShowDecline] = useState(false)
+  const [preparedBy, setPreparedBy] = useState<string | null>(null)
+  const [preparingPrint, setPreparingPrint] = useState(false)
+  const [printWarning, setPrintWarning] = useState('')
+  const printDocument = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const clearPrint = () => setPreparedBy(null)
+    window.addEventListener('afterprint', clearPrint)
+    return () => window.removeEventListener('afterprint', clearPrint)
+  }, [])
+
+  async function printProject() {
+    setPreparingPrint(true)
+    setPrintWarning('')
+    let officer = 'Administration'
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store' })
+      if (response.ok) officer = (await response.json()).user?.name || officer
+    } catch { /* Use the department name when the account name is unavailable. */ }
+
+    try {
+      flushSync(() => setPreparedBy(officer))
+      const images = Array.from(printDocument.current?.querySelectorAll('img') ?? [])
+      const results = await Promise.allSettled(images.map(image => image.decode()))
+      if (results.some(result => result.status === 'rejected')) {
+        setPrintWarning('Some print images could not be loaded. Check the report photos before sharing the printout.')
+      }
+      window.print()
+    } finally {
+      setPreparingPrint(false)
+    }
+  }
 
   async function load() {
     try {
@@ -119,9 +153,31 @@ export default function AdminProjectDetailPage() {
   ]
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5">
+    <div className={preparedBy ? 'department-report-page project-details-print-page' : undefined}>
+      <DepartmentReportStyles />
+      <style jsx global>{`
+        @media print {
+          .project-details-print-page .project-print-document { margin: 0 !important; }
+          .project-print-document section { margin-top: 5mm; }
+          .project-print-document h2 { margin-bottom: 2mm; font-size: 12pt; font-weight: 700; break-after: avoid; }
+          .project-print-document .project-print-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 5mm; }
+          .project-print-document .project-print-meta > div { break-inside: avoid; overflow-wrap: anywhere; }
+          .project-print-document .project-print-meta dt { font-weight: 700; }
+          .project-print-document .project-reports { border: 0; }
+          .project-print-document .project-reports > div:first-child,
+          .project-print-document .project-reports article { padding: 2mm 0; }
+          .project-print-document .project-reports :is(header, h4, dt) { break-after: avoid; }
+          .project-print-document .project-reports :is(header, dl, span) { background: white; color: #111; }
+          .project-print-document .project-reports article > * + * { margin-top: 2mm; }
+          .project-print-photos figure { display: inline-block; width: 49%; margin: 0 1% 2mm 0; vertical-align: top; break-inside: avoid; }
+          .project-print-photos img { width: 100%; height: 52mm; object-fit: contain; }
+          .project-print-photos figcaption { text-align: center; font-size: 8pt; }
+        }
+      `}</style>
+      <div className="reports-print-hidden mx-auto max-w-7xl space-y-5">
       <Link href="/admin/projects" className="inline-block text-sm font-semibold text-cyan-800 hover:underline">← Back to projects</Link>
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+      {printWarning && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{printWarning}</p>}
       <header className="rounded-2xl bg-gradient-to-br from-slate-950 to-cyan-950 p-5 text-white sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -129,7 +185,10 @@ export default function AdminProjectDetailPage() {
             <h1 className="mt-1 break-words text-2xl font-bold tracking-tight sm:text-4xl">{booking.title}</h1>
             <div className="mt-3 flex flex-wrap items-center gap-2"><StatusBadge status={booking.status} /><span className="text-xs text-slate-300">Created {formatDate(booking.createdAt)}</span></div>
           </div>
-          {booking.status === 'APPROVED' && <button onClick={() => setShowDecline(true)} disabled={busy} className="rounded-lg border border-red-200/40 px-3 py-2 text-xs font-semibold text-red-100 hover:bg-red-500/20 disabled:opacity-50">Decline project</button>}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void printProject()} disabled={busy || preparingPrint} className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-50 disabled:opacity-50">{preparingPrint ? 'Preparing…' : 'Print project details'}</button>
+            {booking.status === 'APPROVED' && <button onClick={() => setShowDecline(true)} disabled={busy} className="rounded-lg border border-red-200/40 px-3 py-2 text-xs font-semibold text-red-100 hover:bg-red-500/20 disabled:opacity-50">Decline project</button>}
+          </div>
         </div>
         <div className="mt-5 border-t border-white/15 pt-4">
           <div className="flex items-center justify-between gap-4 text-sm font-semibold"><span>Project progress</span><span>{progress}%</span></div>
@@ -230,6 +289,47 @@ export default function AdminProjectDetailPage() {
         onConfirm={handleDecline}
         onCancel={() => setShowDecline(false)}
       />
+      </div>
+      {preparedBy && (
+        <section ref={printDocument} className="project-print-document hidden print:block">
+          <DepartmentReportPrint
+            title="Project Details Report"
+            officerLabel="Prepared by"
+            preparedBy={{ name: preparedBy, role: 'ADMIN' }}
+            period={{ startDate: '', endDate: '' }}
+            filterNote={`Project #${(booking.project?.id || booking.id).slice(0, 8).toUpperCase()}`}
+          />
+          <section>
+            <h2 className="break-words">{booking.title}</h2>
+            <dl className="project-print-meta">
+              {[...details, ['Status', booking.status.replaceAll('_', ' ')], ['Progress', `${progress}%`], ['Created', formatDate(booking.createdAt)], ['Project team', teamMembers.map(member => member.tech?.name || 'Technician').join(', ') || booking.assignedTo?.name || 'Unassigned']].map(([label, value]) => (
+                <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+              ))}
+            </dl>
+            {booking.description && <p className="mt-3 whitespace-pre-wrap break-words">{booking.description}</p>}
+          </section>
+          <ProjectProgressReports reports={reports} forPrint />
+          {!!materialUsages.length && <section>
+            <h2>Material usage</h2>
+            <div className="report-table"><table>
+              <thead><tr>{['Material', 'Quantity', 'Recorded by', 'Note'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+              <tbody>{materialUsages.map(usage => <tr key={usage.id}>
+                <td>{usage.inventoryItem?.name || usage.materialName || 'Material'}</td>
+                <td>{usage.quantity} {usage.unit || usage.inventoryItem?.unit || 'pcs'}</td>
+                <td>{usage.tech?.name || 'Technician'}<br />{formatDateTime(usage.createdAt)}</td>
+                <td>{usage.note || '—'}</td>
+              </tr>)}</tbody>
+            </table></div>
+          </section>}
+          {!!activity.length && <section>
+            <h2>Activity log</h2>
+            <div className="report-table"><table>
+              <thead><tr>{['Date', 'Technician', 'Activity'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+              <tbody>{activity.map(entry => <tr key={entry.id}><td>{formatDateTime(entry.createdAt)}</td><td>{entry.tech?.name || 'Technician'}</td><td>{entry.message}</td></tr>)}</tbody>
+            </table></div>
+          </section>}
+        </section>
+      )}
     </div>
   )
 }
