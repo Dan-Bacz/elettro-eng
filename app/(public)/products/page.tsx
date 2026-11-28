@@ -182,7 +182,7 @@ function ProductsShop() {
               Quality electrical materials and equipment for residential, commercial and industrial needs.
             </p>
 
-            <div className="mt-6 max-w-xl rounded-2xl border border-cyan-200/25 bg-white/[0.08] p-4 shadow-lg shadow-black/10 backdrop-blur-sm">
+            {!isClientPortal && <div className="mt-6 max-w-xl rounded-2xl border border-cyan-200/25 bg-white/[0.08] p-4 shadow-lg shadow-black/10 backdrop-blur-sm">
               <p className="text-sm font-bold leading-6 text-white">
                 Log in or sign up for a client account to order and check out products.
               </p>
@@ -194,7 +194,7 @@ function ProductsShop() {
                   Sign Up
                 </Link>
               </div>
-            </div>
+            </div>}
 
             {/* Search */}
             <form
