@@ -1,7 +1,9 @@
 'use client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sales/DepartmentReportPrint'
 import PageHeader from '../../../../components/admin/PageHeader'
 import SearchBar from '../../../../components/admin/SearchBar'
 import EmptyState from '../../../../components/admin/EmptyState'
@@ -15,6 +17,15 @@ export default function AdminClientsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const [preparingPrint, setPreparingPrint] = useState(false)
+  const [printTarget, setPrintTarget] = useState<{ rows: UserObj[]; counts: Record<string, number>; preparer: string; search: string } | null>(null)
+  const printDocument = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const clearPrint = () => setPrintTarget(null)
+    window.addEventListener('afterprint', clearPrint)
+    return () => window.removeEventListener('afterprint', clearPrint)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -60,9 +71,27 @@ export default function AdminClientsPage() {
     return 'Active'
   }
 
+  async function printClients() {
+    setPreparingPrint(true)
+    let preparer = 'Administration'
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store' })
+      if (response.ok) preparer = (await response.json()).user?.name || preparer
+    } catch { /* Use the department name if the account is unavailable. */ }
+    try {
+      flushSync(() => setPrintTarget({ rows: visible, counts: bookingCounts, preparer, search: query.trim() }))
+      await printDocument.current?.querySelector('img')?.decode().catch(() => {})
+      window.print()
+    } finally {
+      setPreparingPrint(false)
+    }
+  }
+
   return (
+    <div className={printTarget ? 'department-report-page' : undefined}>
+      <DepartmentReportStyles />
     <div
-      className="relative space-y-6 rounded-2xl bg-cover bg-center p-4 sm:p-6"
+      className="reports-print-hidden relative space-y-6 rounded-2xl bg-cover bg-center p-4 sm:p-6"
       style={{
         backgroundImage:
           "linear-gradient(rgba(247,248,250,0.88), rgba(247,248,250,0.88)), url('/bgweb.png')",
@@ -81,7 +110,10 @@ export default function AdminClientsPage() {
         subtitle={`${clients.length} registered clients`}
       /></div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><SearchBar value={query} onChange={setQuery} placeholder="Search by name, email, or phone…" /></div>
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="min-w-0 flex-1"><SearchBar value={query} onChange={setQuery} placeholder="Search by name, email, or phone…" /></div>
+        <button type="button" onClick={() => void printClients()} disabled={loading || preparingPrint || !!error || !visible.length} className="rounded-lg bg-cyan-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{preparingPrint ? 'Preparing…' : 'Print client list'}</button>
+      </div>
 
       {loading ? (
         <div className="space-y-2">{[...Array(4)].map((_, i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-slate-200/70" />)}</div>
@@ -142,6 +174,39 @@ export default function AdminClientsPage() {
             </tbody>
           </table>
         </div>
+      )}
+    </div>
+      {printTarget && (
+        <section ref={printDocument} className="hidden print:block">
+          <DepartmentReportPrint
+            title="Client Register"
+            officerLabel="Prepared by"
+            preparedBy={{ name: printTarget.preparer, role: 'ADMIN' }}
+            period={{ startDate: '', endDate: '' }}
+            filterNote={`${printTarget.rows.length} ${printTarget.rows.length === 1 ? 'client' : 'clients'}${printTarget.search ? ` · Search: ${printTarget.search}` : ''}`}
+          />
+          <div className="report-table mt-5">
+            <table>
+              <colgroup>
+                <col style={{ width: '22%' }} />
+                <col style={{ width: '36%' }} />
+                <col style={{ width: '17%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '15%' }} />
+              </colgroup>
+              <thead><tr>{['Client', 'Contact', 'Account status', 'Bookings', 'Joined'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+              <tbody>{printTarget.rows.map(client => (
+                <tr key={client.id}>
+                  <td>{client.name}</td>
+                  <td>{client.email || '—'}{client.phone && <><br />{client.phone}</>}</td>
+                  <td>{accountStatus(client)}</td>
+                  <td>{printTarget.counts[client.id] || 0}</td>
+                  <td>{formatDate(client.createdAt)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </section>
       )}
     </div>
   )
