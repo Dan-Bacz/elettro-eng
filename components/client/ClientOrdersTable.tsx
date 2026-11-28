@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { formatDeliveryTime, riderDeliveryLabel } from "@/lib/rider-delivery-status"
-import { isSikatPayTestOrder, SIKATPAY_LIVE_ORDER_STATUSES } from "@/lib/sikatpay-test-status"
+import { isSikatPayTestOrder, SIKATPAY_CANCELLED, SIKATPAY_CANCELLED_PAID, SIKATPAY_CANCEL_REQUESTED, SIKATPAY_LIVE_ORDER_STATUSES } from "@/lib/sikatpay-test-status"
 import { formatPeso } from "./store/storeUtils"
 import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
 
@@ -176,6 +176,9 @@ function OrderDetails({ order, busy, actionError, onUpdate, onClose, onRatingSav
             <button type="button" disabled={busy || !order.sikatPayLiveAvailable} onClick={() => void onUpdate(order.id, "start-live-payment")} className="rounded-lg bg-cyan-800 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
               {busy ? "Opening checkout…" : order.sikatPayLiveAvailable ? "Pay with SikatPay" : "Checkout unavailable"}
             </button>
+          )}
+          {((showPayment && order.sikatPayLive) || [SIKATPAY_CANCELLED, SIKATPAY_CANCEL_REQUESTED, SIKATPAY_CANCELLED_PAID].includes(order.paymentStatus)) && (
+            <a href={"/client/products?sikatpayCancelled=" + encodeURIComponent(order.id)} className="block text-xs font-bold text-slate-800 underline">{order.status === "CANCELLED" ? "Restore items to cart" : "Cancel and return to cart"}</a>
           )}
           {showPayment && !order.sikatPayLive && <form onSubmit={event => { event.preventDefault(); void onUpdate(order.id, "submit-payment", reference.trim()) }} className="space-y-2">
             <label className="block text-xs font-semibold">GCash transaction reference

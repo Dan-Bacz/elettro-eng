@@ -107,7 +107,7 @@ function statusStyle(status: string) {
 
 
 function orderStatusLabel(order: Order) {
-  if (order.paymentStatus === SIKATPAY_CANCEL_REQUESTED) return "Checkout cancellation pending"
+  if (order.paymentStatus === SIKATPAY_CANCEL_REQUESTED) return "Checkout cancelled"
   if (order.paymentStatus === SIKATPAY_TEST_PAID) return "Test payment recorded"
   if (order.paymentStatus === SIKATPAY_TEST_PENDING) return "Test payment pending"
   if (order.status !== "CANCELLED" && order.deliveryStatus === "CANCELLED") return "Delivery cancelled"
@@ -167,7 +167,6 @@ export default function ClientDashboardPage() {
   const [orderStatus, setOrderStatus] = useState("ALL")
   const [paymentReferences, setPaymentReferences] = useState<Record<string, string>>({})
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null)
-  const [cancellationNotice, setCancellationNotice] = useState("")
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -188,30 +187,8 @@ export default function ClientDashboardPage() {
   }, [router])
 
   useEffect(() => {
-    const url = new URL(window.location.href)
-    const cancelling = url.searchParams.get("sikatpayCancelled")
-    const returningFromTest = url.searchParams.has("sikatpay")
-    if (cancelling) {
-      async function cancelCheckout() {
-        try {
-          const response = await fetch("/api/client/orders", {
-            method: "PATCH", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ orderId: cancelling, action: "cancel-live-payment" }),
-          })
-          const result = await response.json()
-          setCancellationNotice(response.ok ? sikatPayCancellationMessage(result.cancellation) : result.error || "Could not verify cancellation.")
-        } catch {
-          setCancellationNotice("Could not verify cancellation. Open the order to check again.")
-        } finally {
-          url.searchParams.delete("sikatpayCancelled")
-          window.history.replaceState(window.history.state, "", url.href)
-          await loadDashboard()
-        }
-      }
-      void cancelCheckout()
-    } else {
-      void loadDashboard()
-    }
+    void loadDashboard()
+    const returningFromTest = new URLSearchParams(window.location.search).has("sikatpay")
     const stop = watchOrderUpdates(loadDashboard)
     const check = returningFromTest ? window.setTimeout(loadDashboard, 3_000) : undefined
     return () => {
@@ -246,7 +223,7 @@ export default function ClientDashboardPage() {
     if (response.ok) await loadDashboard()
   }
 
-  async function updateClientOrder(orderId: string, action: "submit-payment" | "confirm-received" | "start-test-payment" | "start-live-payment" | "cancel-live-payment") {
+  async function updateClientOrder(orderId: string, action: "submit-payment" | "confirm-received" | "start-test-payment" | "start-live-payment") {
     setBusyOrderId(orderId)
     setError("")
     try {
@@ -265,7 +242,6 @@ export default function ClientDashboardPage() {
         window.location.assign(result.checkoutUrl)
         return
       }
-      if (action === "cancel-live-payment") setCancellationNotice(sikatPayCancellationMessage(result.cancellation))
       await loadDashboard()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not update your order.")
@@ -342,7 +318,6 @@ export default function ClientDashboardPage() {
             </div>
           </div>
         </section>
-        {cancellationNotice && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{cancellationNotice}</p>}
         {error && (
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             <span>{error}</span>
@@ -466,7 +441,7 @@ export default function ClientDashboardPage() {
                   )}
                   {order.paymentStatus === SIKATPAY_CANCEL_REQUESTED && <div className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
                     <p>{sikatPayCancellationMessage("pending")}</p>
-                    <button type="button" disabled={busyOrderId === order.id} onClick={() => void updateClientOrder(order.id, "cancel-live-payment")} className="mt-2 font-bold underline">Check cancellation</button>
+                    <a href={"/client/products?sikatpayCancelled=" + encodeURIComponent(order.id)} className="mt-2 inline-block font-bold underline">Restore items to cart</a>
                   </div>}
                   {order.paymentMethod === "GCASH" && !isSikatPayTestOrder(order.paymentStatus) && !["PAID", SIKATPAY_CANCEL_REQUESTED].includes(order.paymentStatus) && order.shippingConfirmed &&
                     (order.sikatPayLive ? SIKATPAY_LIVE_ORDER_STATUSES.some(status => status === order.status) : order.status === "APPROVED") && (
@@ -476,7 +451,7 @@ export default function ClientDashboardPage() {
                         <>
                           <p className="mt-2 text-sm">Pay <strong>{formatMoney(order.total + order.shipping)}</strong> through SikatPay. Your order updates after payment is confirmed.</p>
                           <button type="button" disabled={busyOrderId === order.id || !order.sikatPayLiveAvailable} onClick={() => void updateClientOrder(order.id, "start-live-payment")} className="mt-3 rounded-lg bg-blue-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{busyOrderId === order.id ? "Opening checkout…" : order.sikatPayLiveAvailable ? "Pay with SikatPay" : "Checkout unavailable"}</button>
-                          <button type="button" disabled={busyOrderId === order.id} onClick={() => void updateClientOrder(order.id, "cancel-live-payment")} className="ml-3 text-xs font-bold underline">Cancel checkout</button>
+                          <a href={"/client/products?sikatpayCancelled=" + encodeURIComponent(order.id)} className="ml-3 text-xs font-bold underline">Cancel and return to cart</a>
                         </>
                       ) : gcashAccountName && gcashAccountNumber ? (
                         <>

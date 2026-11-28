@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import type { CartItem } from "./storeUtils"
+import { sikatPayCancellationMessage } from "@/lib/sikatpay-test-status"
 
 const CART_STORAGE_KEY = "elettro_cart_v1"
 
@@ -20,6 +21,7 @@ type CartContextValue = {
   checkoutOpen: boolean
   openCheckout: () => void
   closeCheckout: () => void
+  checkoutReturnMessage: string
 }
 
 const CartContext = createContext<CartContextValue | null>(null)
@@ -29,6 +31,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [hydrated, setHydrated] = useState(false)
+  const [checkoutReturnMessage, setCheckoutReturnMessage] = useState("")
 
   // Load once from localStorage (guest persistence).
   useEffect(() => {
@@ -59,6 +62,47 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       // storage may be unavailable (private mode); cart keeps working in-memory
     }
   }, [items, hydrated])
+
+  useEffect(() => {
+    if (!hydrated) return
+    const url = new URL(window.location.href)
+    if (url.pathname !== "/client/products") return
+    const orderId = url.searchParams.get("sikatpayCancelled")
+    if (!orderId) return
+    const controller = new AbortController()
+    async function restoreCart() {
+      try {
+        const response = await fetch("/api/client/orders", {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId, action: "cancel-live-payment" }),
+          signal: controller.signal,
+        })
+        const result = await response.json()
+        if (controller.signal.aborted) return
+        if (!response.ok) throw new Error(result.error || "Could not cancel checkout.")
+        setCheckoutReturnMessage(sikatPayCancellationMessage(result.cancellation))
+        if (result.cancellation !== "paid") {
+          const restored: CartItem[] = result.cartItems ?? []
+          setItems(current => {
+            const merged = new Map(current.map(item => [item.id, item]))
+            for (const item of restored) {
+              const existing = merged.get(item.id)
+              merged.set(item.id, existing ? { ...existing, quantity: Math.max(existing.quantity, item.quantity) } : item)
+            }
+            return [...merged.values()]
+          })
+        }
+        url.searchParams.delete("sikatpayCancelled")
+        window.history.replaceState(window.history.state, "", url.href)
+      } catch (error) {
+        if (controller.signal.aborted) return
+        setCheckoutReturnMessage(error instanceof Error ? error.message : "Could not restore your cart.")
+      }
+      setDrawerOpen(true)
+    }
+    void restoreCart()
+    return () => controller.abort()
+  }, [hydrated])
 
   const addItem = useCallback((item: Omit<CartItem, "quantity">, quantity = 1) => {
     const qty = Math.max(1, Math.floor(Number(quantity) || 1))
@@ -123,8 +167,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       checkoutOpen,
       openCheckout,
       closeCheckout,
+      checkoutReturnMessage,
     }),
-    [items, count, subtotal, addItem, removeItem, setQuantity, refreshStock, clear, drawerOpen, openCart, closeCart, checkoutOpen, openCheckout, closeCheckout]
+    [items, count, subtotal, addItem, removeItem, setQuantity, refreshStock, clear, drawerOpen, openCart, closeCart, checkoutOpen, openCheckout, closeCheckout, checkoutReturnMessage]
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

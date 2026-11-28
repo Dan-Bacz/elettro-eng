@@ -9,7 +9,7 @@ import { formatPeso } from "./storeUtils"
 
 export default function CartDrawer() {
   const router = useRouter()
-  const { items, count, subtotal, drawerOpen, closeCart, removeItem, setQuantity, refreshStock, openCheckout } = useCart()
+  const { items, count, subtotal, drawerOpen, closeCart, removeItem, setQuantity, refreshStock, openCheckout, checkoutReturnMessage } = useCart()
   const [checkingSession, setCheckingSession] = useState(false)
 
   useEffect(() => {
@@ -75,6 +75,7 @@ export default function CartDrawer() {
           drawerOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
+        {checkoutReturnMessage && <p role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">{checkoutReturnMessage}</p>}
         <header className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
           <h2 className="flex items-center gap-2 text-base font-black text-gray-900">
             <span className="flex items-center justify-center rounded-lg bg-yellow-400 p-1.5 text-black">

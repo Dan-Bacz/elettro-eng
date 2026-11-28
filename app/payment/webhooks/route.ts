@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { prisma } from '../../../lib/prisma'
-import { orderAmountCentavos, sikatPayOrderId } from '../../../lib/sikatpay-test'
-import { SIKATPAY_CANCEL_REQUESTED, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from '../../../lib/sikatpay-test-status'
+import { orderAmountCentavos, recordCancelledSikatPayPayment, sikatPayOrderId } from '../../../lib/sikatpay-test'
+import { SIKATPAY_CANCEL_REQUESTED, SIKATPAY_CANCELLED, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from '../../../lib/sikatpay-test-status'
 
 export const runtime = 'nodejs'
 
@@ -99,18 +99,23 @@ export async function POST(request: Request) {
         const pending = live ? { in: [SIKATPAY_LIVE_PENDING, SIKATPAY_CANCEL_REQUESTED] } : SIKATPAY_TEST_PENDING
         const eligibility = { paymentStatus: pending, ...(live ? { status: { in: [...SIKATPAY_LIVE_ORDER_STATUSES] }, paymentMethod: 'GCASH', shippingConfirmed: true } : {}) }
         const order = await tx.order.findFirst({
-          where: { id: orderId, ...eligibility },
-          select: { id: true, total: true, shipping: true, sikatPayPaymentId: true },
+          where: live ? { id: orderId, OR: [eligibility, { status: 'CANCELLED', paymentMethod: 'GCASH', paymentStatus: { in: [SIKATPAY_CANCEL_REQUESTED, SIKATPAY_CANCELLED] } }] } : { id: orderId, ...eligibility },
+          select: { id: true, status: true, total: true, shipping: true, sikatPayPaymentId: true },
         })
         if (order && orderAmountCentavos(order) === payment.amount) {
           if (order.sikatPayPaymentId !== payment.id) {
             // Roll back the event log so a webhook arriving before checkout is saved can be retried.
             throw new Error('Payment ID has not been linked to this order.')
           }
-          await tx.order.updateMany({
+          if (live && order.status === 'CANCELLED') {
+            await recordCancelledSikatPayPayment(tx, order.id, payment.id)
+            return false
+          }
+          const updated = await tx.order.updateMany({
             where: { id: order.id, ...eligibility, sikatPayPaymentId: payment.id, total: order.total, shipping: order.shipping },
             data: live ? { paymentStatus: 'PAID', paymentReference: payment.id } : { paymentStatus: SIKATPAY_TEST_PAID },
           })
+          if (live && !updated.count) await recordCancelledSikatPayPayment(tx, order.id, payment.id)
         }
       }
 

@@ -145,6 +145,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (order.riderId !== user.id) {
         return res.status(403).json({ error: 'Forbidden: You are not assigned to this delivery' })
       }
+      if (order.paymentMethod === 'GCASH' && order.paymentStatus !== 'PAID') {
+        return res.status(409).json({ error: 'Confirm GCash payment before proceeding with delivery.' })
+      }
       if ([OrderStatus.CANCELLED, OrderStatus.COMPLETED, OrderStatus.DELIVERED].some(status => status === order.status)) {
         return res.status(409).json({ error: 'This order is closed.' })
       }
@@ -248,6 +251,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       if (order.deliveryStatus !== DeliveryStatus.IN_TRANSIT || order.status === OrderStatus.CANCELLED) {
         return res.status(409).json({ error: 'Only an in-transit delivery can be completed.' })
+      }
+      if (order.paymentMethod === 'GCASH' && order.paymentStatus !== 'PAID') {
+        return res.status(409).json({ error: 'Confirm GCash payment before completing delivery.' })
       }
 
       // Upload photo proof to Cloudinary

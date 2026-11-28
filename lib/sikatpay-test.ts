@@ -1,5 +1,6 @@
 import { prisma } from './prisma'
-import { SIKATPAY_CANCEL_REQUESTED, SIKATPAY_CANCELLED, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from './sikatpay-test-status'
+import type { Prisma } from '@prisma/client'
+import { SIKATPAY_CANCEL_REQUESTED, SIKATPAY_CANCELLED, SIKATPAY_CANCELLED_PAID, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from './sikatpay-test-status'
 
 const apiUrl = 'https://payment.sikatpinoy.net/api/v1/payments'
 const merchantOrderPrefix = 'ELETTRO-TEST-'
@@ -86,7 +87,7 @@ async function startPayment(order: PaymentOrder, live: boolean) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://elettro-eng-one.vercel.app'
   const successUrl = new URL('/client/dashboard#orders', appUrl)
   successUrl.searchParams.set('sikatpay', order.id)
-  const cancelUrl = new URL('/client/dashboard#orders', appUrl)
+  const cancelUrl = new URL(live ? '/client/products' : '/client/dashboard#orders', appUrl)
   if (live) cancelUrl.searchParams.set('sikatpayCancelled', order.id)
   const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
   const response = await fetch(apiUrl, {
@@ -152,40 +153,61 @@ async function startPayment(order: PaymentOrder, live: boolean) {
   return { checkoutUrl: checkout.href, paymentStatus: pendingStatus }
 }
 
+export async function recordCancelledSikatPayPayment(tx: Prisma.TransactionClient, orderId: string, paymentId: string) {
+  const updated = await tx.order.updateMany({
+    where: { id: orderId, status: 'CANCELLED', paymentStatus: { in: [SIKATPAY_CANCEL_REQUESTED, SIKATPAY_CANCELLED] }, sikatPayPaymentId: paymentId },
+    data: { paymentStatus: SIKATPAY_CANCELLED_PAID, paymentReference: paymentId },
+  })
+  if (!updated.count) return
+  const staff = await tx.user.findMany({ where: { role: { in: ['ADMIN', 'SALES'] }, status: 'ACTIVE' }, select: { id: true, role: true } })
+  if (staff.length) await tx.notification.createMany({
+    data: staff.map(user => ({
+      userId: user.id, type: 'ORDER', title: 'Cancelled GCash payment needs review',
+      message: `SikatPay received payment for cancelled order ORD-${orderId.replaceAll('-', '').slice(0, 8).toUpperCase()}. Review it for a refund.`,
+      link: user.role === 'SALES' ? '/sales/orders' : '/admin/sales/orders',
+    })),
+  })
+}
+
 export async function cancelSikatPayLive(order: PaymentOrder) {
   const id = order.sikatPayPaymentId
   const key = process.env.SIKATPAY_API_KEY?.trim()
-  if (!id || !key || !canStartSikatPayLive()) throw new Error('Payment status is unavailable.')
   const where = {
     id: order.id, clientId: order.clientId, ...liveOrderGuard, usesSalesStock: true,
+    status: { in: [...SIKATPAY_LIVE_ORDER_STATUSES, 'CANCELLED' as const] },
     paymentStatus: { in: [SIKATPAY_LIVE_PENDING, SIKATPAY_CANCEL_REQUESTED] },
     sikatPayPaymentId: id, total: order.total, shipping: order.shipping,
   }
-  const claimed = await prisma.order.updateMany({ where, data: { paymentStatus: SIKATPAY_CANCEL_REQUESTED } })
+  const claimed = await prisma.order.updateMany({ where, data: { status: 'CANCELLED', paymentStatus: SIKATPAY_CANCEL_REQUESTED } })
   if (!claimed.count) {
     const current = await prisma.order.findFirst({ where: { id: order.id, clientId: order.clientId }, select: { paymentStatus: true } })
     if (current?.paymentStatus === 'PAID') return 'paid'
     if (current?.paymentStatus === SIKATPAY_CANCELLED) return 'cancelled'
+    if (current?.paymentStatus === SIKATPAY_CANCELLED_PAID) return 'refund-review'
     throw new Error('The order changed. Refresh and try again.')
   }
-  const response = await fetch(`${apiUrl}/${encodeURIComponent(id)}`, {
+  if (!id || !key || !canStartSikatPayLive()) return 'cancelled'
+  const payment = await fetch(`${apiUrl}/${encodeURIComponent(id)}`, {
     headers: { Authorization: `Bearer ${key}` }, redirect: 'error', signal: AbortSignal.timeout(5_000),
-  })
-  const payment = response.ok ? await response.json() : null
+  }).then(response => response.ok ? response.json() : null).catch(() => null)
   if (payment?.id !== id || payment.livemode !== true || payment.order_id !== liveOrderPrefix + order.id ||
       payment.amount !== orderAmountCentavos(order) || payment.currency !== 'PHP') {
-    throw new Error('Could not verify the payment status.')
+    return 'cancelled'
   }
-  if (payment.status !== 'expired' && payment.status !== 'paid') return 'pending'
+  if (payment.status === 'paid') {
+    await prisma.$transaction(tx => recordCancelledSikatPayPayment(tx, order.id, id))
+    return 'refund-review'
+  }
+  if (payment.status !== 'expired') return 'cancelled'
 
-  const paid = payment.status === 'paid'
   const updated = await prisma.order.updateMany({
     where: { ...where, paymentStatus: SIKATPAY_CANCEL_REQUESTED },
-    data: paid ? { paymentStatus: 'PAID', paymentReference: id } : { paymentStatus: SIKATPAY_CANCELLED, status: 'CANCELLED' },
+    data: { paymentStatus: SIKATPAY_CANCELLED },
   })
-  if (updated.count) return paid ? 'paid' : 'cancelled'
+  if (updated.count) return 'cancelled'
   const current = await prisma.order.findFirst({ where: { id: order.id, clientId: order.clientId }, select: { paymentStatus: true } })
   if (current?.paymentStatus === 'PAID') return 'paid'
   if (current?.paymentStatus === SIKATPAY_CANCELLED) return 'cancelled'
+  if (current?.paymentStatus === SIKATPAY_CANCELLED_PAID) return 'refund-review'
   throw new Error('The order changed. Refresh and try again.')
 }
