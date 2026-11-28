@@ -5,6 +5,7 @@ import type { FormEvent } from 'react'
 import StatusBadge from './StatusBadge'
 import TechnicianMaterialRequestForm from './TechnicianMaterialRequestForm'
 import AccountSettings from '../departments/AccountSettings'
+import WorkerRatings from '../departments/WorkerRatings'
 import { formatDate, formatDateTime } from './types'
 
 type Props = { section: string; data: any; onRefresh: () => Promise<void> }
@@ -104,11 +105,14 @@ export default function TechnicianSectionPage({ section, data, onRefresh }: Prop
       {section === 'inventory' && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{inventory.map((item: any) => <div key={item.id} className={`${card} flex gap-3`}><div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100">{item.imageUrl && <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />}</div><div className="min-w-0"><h2 className="truncate text-sm font-black text-slate-900">{item.name}</h2><p className="mt-1 text-xs text-slate-500">{item.category || 'General'} · {item.quantity} {item.unit || 'pcs'}</p><p className={`mt-2 text-[11px] font-bold ${item.quantity <= (item.reorderLevel || 10) ? 'text-red-600' : 'text-emerald-600'}`}>{item.quantity <= (item.reorderLevel || 10) ? 'Low stock' : 'Available'}</p></div></div>)}{inventory.length === 0 && <div className={`${card} sm:col-span-2 xl:col-span-3`}><p className="text-sm text-slate-400">No inventory items available.</p></div>}</div>}
 
       {section === 'settings' && (
-        <AccountSettings
-          department="Technician"
-          initialProfile={{ name: data.tech.name, email: data.tech.email, profileImageUrl: data.tech.profileImageUrl, phone: null, address: null }}
-          onSaved={onRefresh}
-        />
+        <>
+          <AccountSettings
+            department="Technician"
+            initialProfile={{ name: data.tech.name, email: data.tech.email, profileImageUrl: data.tech.profileImageUrl, phone: null, address: null }}
+            onSaved={onRefresh}
+          />
+          <div className="mx-auto max-w-5xl"><WorkerRatings /></div>
+        </>
       )}
 
       {section === 'reports' && <div className="space-y-3">{reports.map((report: any) => <div key={report.id} className={card}><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black text-slate-900">{report.booking.title}</h2><span className="rounded-full bg-yellow-100 px-2.5 py-1 text-[11px] font-black text-yellow-700">{report.progress ?? 0}%</span></div><p className="mt-3 text-sm text-slate-600">{report.content}</p><p className="mt-2 text-[11px] text-slate-400">{formatDateTime(report.createdAt)}</p></div>)}{reports.length === 0 && <div className={card}><p className="text-sm text-slate-400">No progress reports submitted yet.</p></div>}</div>}
