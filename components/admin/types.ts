@@ -77,6 +77,7 @@ export type ReportObj = {
   issues?: string | null
   nextWork?: string | null
   photoUrls?: string | null
+  photoLinks?: string[]
   createdAt: string
 }
 
