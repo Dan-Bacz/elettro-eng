@@ -48,7 +48,7 @@ export default function AdminSidebar({ collapsed, onToggle }: { collapsed: boole
   return (
     <aside
       className={`fixed inset-y-0 left-0 z-40 flex h-full flex-col border-r border-[#2a3138] bg-[#0b0f10] text-gray-300 transition-all duration-300 ${
-        collapsed ? 'w-[68px]' : 'w-[260px]'
+        collapsed ? 'w-[68px]' : 'w-[68px] md:w-[260px]'
       }`}
     >
       {/* Brand */}
@@ -59,7 +59,7 @@ export default function AdminSidebar({ collapsed, onToggle }: { collapsed: boole
           <>
             <div className="flex items-center gap-2">
               <Image src="/logo-elettro.jpg" alt="Elettro Engineering Enterprises" width={36} height={36} className="h-9 w-9 rounded-lg object-cover" />
-              <div>
+              <div className="hidden md:block">
                 <div className="text-sm font-black leading-tight text-white tracking-wide">ELETTRO</div>
                 <div className="text-[9px] uppercase tracking-[0.2em] text-gray-500 font-semibold">Engineering Admin</div>
               </div>
@@ -67,7 +67,7 @@ export default function AdminSidebar({ collapsed, onToggle }: { collapsed: boole
             <button
               onClick={onToggle}
               title="Collapse sidebar"
-              className="flex h-7 w-7 items-center justify-center rounded-md text-gray-400 hover:bg-white/10 hover:text-white transition-colors"
+              className="hidden h-7 w-7 items-center justify-center rounded-md text-gray-400 hover:bg-white/10 hover:text-white transition-colors md:flex"
             >
               ‹
             </button>
@@ -77,7 +77,7 @@ export default function AdminSidebar({ collapsed, onToggle }: { collapsed: boole
 
       {/* Collapse toggle (icons only mode) */}
       {collapsed && (
-        <div className="flex justify-center py-2 border-b border-white/10">
+        <div className="hidden justify-center border-b border-white/10 py-2 md:flex">
           <button
             onClick={onToggle}
             title="Expand sidebar"
@@ -96,7 +96,8 @@ export default function AdminSidebar({ collapsed, onToggle }: { collapsed: boole
             <Link
               key={item.key}
               href={item.href}
-              title={collapsed ? item.label : undefined}
+              title={item.label}
+              aria-label={item.label}
               className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
                 active ? 'bg-yellow-400 text-black shadow-md shadow-yellow-400/20' : 'text-gray-400 hover:bg-white/5 hover:text-white'
               }`}
@@ -104,7 +105,7 @@ export default function AdminSidebar({ collapsed, onToggle }: { collapsed: boole
               <span className="flex h-5 w-5 shrink-0 items-center justify-center">
                 {<item.icon className="h-[18px] w-[18px]" />}
               </span>
-              {!collapsed && <span className="truncate">{item.label}</span>}
+              {!collapsed && <span className="hidden truncate md:inline">{item.label}</span>}
             </Link>
           )
         })}
@@ -115,13 +116,14 @@ export default function AdminSidebar({ collapsed, onToggle }: { collapsed: boole
         <button
           onClick={handleLogout}
           disabled={loggingOut}
-          title={collapsed ? 'Logout' : undefined}
+          title="Logout"
+          aria-label="Logout"
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-400 hover:bg-red-500/10 hover:text-red-400 transition-colors"
         >
           <span className="flex h-5 w-5 shrink-0 items-center justify-center">
             <LogoutIcon className="h-[18px] w-[18px]" />
           </span>
-          {!collapsed && <span className="truncate">{loggingOut ? 'Signing out…' : 'Logout'}</span>}
+          {!collapsed && <span className="hidden truncate md:inline">{loggingOut ? 'Signing out…' : 'Logout'}</span>}
         </button>
       </div>
     </aside>

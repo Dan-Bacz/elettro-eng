@@ -1,13 +1,15 @@
 'use client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import FilterBar from '../../../../components/admin/FilterBar'
 import StatusBadge from '../../../../components/admin/StatusBadge'
 import EmptyState from '../../../../components/admin/EmptyState'
 import type { BookingObj } from '../../../../components/admin/types'
 import { formatDate } from '../../../../components/admin/types'
 import BookingAvailabilityCalendar from '../../../../components/admin/BookingAvailabilityCalendar'
+import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sales/DepartmentReportPrint'
 
 type Filter = 'PENDING' | 'ALL'
 
@@ -19,6 +21,8 @@ const FILTERS: { value: Filter; label: string }[] = [
 ]
 
 const BOOKINGS_LIST_STATUSES = ['PENDING']
+const bookingReference = (id: string) => `ELT-${id.replaceAll('-', '').slice(0, 8).toUpperCase()}`
+
 function readRequestDetails(description?: string | null) {
   const details: Record<string, string> = {}
   const notes: string[] = []
@@ -64,6 +68,15 @@ export default function AdminBookingsPage() {
   const [totalBookings, setTotalBookings] = useState(0)
   const [statusCounts, setStatusCounts] = useState<Record<string, number>>({})
   const [availabilityOpen, setAvailabilityOpen] = useState(false)
+  const [preparingPrint, setPreparingPrint] = useState(false)
+  const [printTarget, setPrintTarget] = useState<{ rows: BookingObj[]; preparer: string; filters: string } | null>(null)
+  const printDocument = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const clearPrint = () => setPrintTarget(null)
+    window.addEventListener('afterprint', clearPrint)
+    return () => window.removeEventListener('afterprint', clearPrint)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -95,27 +108,31 @@ export default function AdminBookingsPage() {
   const visible = bookings.filter((b) => {
     const matchesFilter = filter === 'ALL' || b.status === filter
     const q = query.trim().toLowerCase()
-    const matchesQuery = !q || (b.title || '').toLowerCase().includes(q) || (b.client?.name || '').toLowerCase().includes(q)
+    const matchesQuery = [b.title, b.client?.name, bookingReference(b.id)].some(value => (value || '').toLowerCase().includes(q))
     return matchesFilter && matchesQuery
   })
 
+  async function printBookings() {
+    const filters = [`${visible.length} ${visible.length === 1 ? 'booking' : 'bookings'}`, filter === 'PENDING' ? 'Under review' : '', query.trim() ? `Search: ${query.trim()}` : ''].filter(Boolean).join(' · ')
+    setPreparingPrint(true)
+    let preparer = 'Administration'
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store' })
+      if (response.ok) preparer = (await response.json()).user?.name || preparer
+    } catch { /* Use the department name if the account is unavailable. */ }
+    try {
+      flushSync(() => setPrintTarget({ rows: visible, preparer, filters }))
+      await printDocument.current?.querySelector('img')?.decode().catch(() => {})
+      window.print()
+    } finally {
+      setPreparingPrint(false)
+    }
+  }
+
   return (
-    <div className="space-y-5">
-      <div className="hidden flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-yellow-300 bg-yellow-100 text-slate-900">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <rect x="4" y="5" width="16" height="15" rx="2" />
-              <path d="M8 3v4M16 3v4M4 10h16M8 14h3M8 17h6" />
-            </svg>
-          </div>
-          <div>
-            <h1 className="text-xl font-black text-slate-900">Bookings</h1>
-            <p className="mt-0.5 text-xs text-slate-500">Review client requests and manage the booking lifecycle.</p>
-          </div>
-        </div>
-        <div className="text-sm font-semibold text-slate-500"><span className="text-lg font-black text-slate-900">{totalBookings}</span> bookings</div>
-      </div>
+    <div className={printTarget ? 'department-report-page' : undefined}>
+      <DepartmentReportStyles />
+      <div className="reports-print-hidden min-w-0 space-y-5">
 
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-[#172c3c] to-[#08727f] p-6 text-white shadow-[0_28px_60px_-30px_rgba(15,23,42,0.85)] sm:p-8">
         <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-yellow-300/20 blur-3xl" />
@@ -129,11 +146,10 @@ export default function AdminBookingsPage() {
 
       {availabilityOpen && <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 p-4 sm:p-8"><div className="mx-auto max-w-4xl rounded-[2rem] bg-slate-100 p-4 shadow-2xl sm:p-6"><div className="mb-4 flex items-center justify-between gap-3"><div><p className="text-[10px] font-black uppercase tracking-[.18em] text-cyan-700">Admin schedule controls</p><h2 className="mt-1 text-xl font-black text-slate-950">Fully booked dates</h2></div><button type="button" onClick={() => setAvailabilityOpen(false)} aria-label="Close fully booked dates" className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-xl font-bold text-slate-500 hover:bg-slate-50">×</button></div><BookingAvailabilityCalendar /></div></div>}
 
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <section aria-label="Client booking requests" className="min-w-0 space-y-4">
+      <section aria-label="Client booking requests" className="min-w-0 space-y-4">
           <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
             <label className="relative block min-w-0 flex-1">
-              <span className="sr-only">Search bookings by client or service</span>
+              <span className="sr-only">Search bookings by reference, client, or service</span>
               <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="10.8" cy="10.8" r="6.8" />
                 <path d="m16 16 4.5 4.5" />
@@ -141,33 +157,29 @@ export default function AdminBookingsPage() {
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search by client or service..."
+                placeholder="Search reference, client, or service"
                 className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-10 text-sm text-slate-800 placeholder:text-slate-400 shadow-sm outline-none transition focus:border-yellow-400 focus:ring-2 focus:ring-yellow-100"
               />
               {query && (
                 <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-lg leading-none text-slate-400 hover:text-slate-700">×</button>
               )}
             </label>
-            <div className="max-w-full overflow-x-auto pb-1 sm:pb-0">
-              <div className="w-max">
-                <FilterBar options={FILTERS} value={filter} onChange={(value) => setFilter(value as Filter)} />
-              </div>
-            </div>
+            <FilterBar options={FILTERS} value={filter} onChange={(value) => setFilter(value as Filter)} />
           </div>
 
-          <div className="flex items-end justify-between rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-4 shadow-sm">
             <div>
               <h2 className="text-sm font-black text-slate-900">Incoming Requests</h2>
               <p className="mt-0.5 text-xs text-slate-500">Client-submitted bookings awaiting review</p>
             </div>
-            <span className="tabular-nums text-xs font-bold text-slate-500">{loading ? '—' : `${visible.length} shown`}</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="tabular-nums text-xs font-bold text-slate-500">{loading ? '—' : `${visible.length} shown`}</span>
+              <button type="button" disabled={loading || preparingPrint || !visible.length} onClick={() => void printBookings()} className="rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-bold text-cyan-900 hover:bg-cyan-100 disabled:opacity-50">
+                {preparingPrint ? 'Preparing…' : 'Print bookings list'}
+              </button>
+            </div>
           </div>
 
-          <div className="hidden rounded-xl bg-slate-900 px-5 py-2.5 text-[10px] font-black uppercase tracking-[0.14em] text-slate-300 sm:grid sm:grid-cols-[minmax(0,1.6fr)_minmax(150px,1fr)_auto] sm:items-center sm:gap-3">
-            <span>Booking / service</span>
-            <span>Client</span>
-            <span className="text-right">Status / action</span>
-          </div>
 
           {loading ? (
             <div className="space-y-3" aria-label="Loading bookings">
@@ -182,53 +194,80 @@ export default function AdminBookingsPage() {
               message={bookings.length === 0 ? 'Client booking requests will appear here when submitted.' : 'Try another client name or service.'}
             />
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-100">
-              {visible.map((booking) => {
-                const details = readRequestDetails(booking.description)
-                return (
-                  <article key={booking.id} className="group bg-white transition-colors hover:bg-yellow-50/30">
-                    <div className="grid gap-3 border-l-4 border-yellow-400 px-4 py-4 sm:grid-cols-[minmax(0,1.6fr)_minmax(150px,1fr)_auto] sm:items-center sm:px-5">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Service</p>
-                          <h3 className="mt-0.5 break-words text-base font-extrabold text-slate-900">{booking.title}</h3>
-                        </div>
-                        <StatusBadge status={booking.status} />
-                      </div>
-
-                      <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                        <span className="text-sm font-bold text-slate-800">{booking.client?.name || 'Client'}</span>
-                        <span className="text-xs text-slate-400">Booking #{booking.id}</span>
-                      </div>
-
-                      <div className="hidden mt-3 grid gap-x-5 gap-y-2 text-xs text-slate-600 sm:grid-cols-2">
-                        <div className="flex min-w-0 gap-2">
-                          <span className="shrink-0 text-slate-400">Date</span>
-                          <span className="font-medium">{details.preferredDate || formatDate(booking.startDate || booking.createdAt)}</span>
-                          {details.preferredTime && <span className="font-medium">· {details.preferredTime}</span>}
-                        </div>
-                        {details.location && <div className="min-w-0 break-words"><span className="mr-2 text-slate-400">Location</span><span className="font-medium">{details.location}</span></div>}
-                        {details.offerings && <div className="min-w-0 break-words sm:col-span-2"><span className="mr-2 text-slate-400">Selected offering</span><span className="font-medium">{details.offerings}</span></div>}
-                        {booking.assignedTo && <div className="min-w-0"><span className="mr-2 text-slate-400">Technician</span><span className="font-medium">{booking.assignedTo.name}</span></div>}
-                      </div>
-
-                      {details.notes && <p className="hidden mt-3 line-clamp-2 whitespace-pre-line break-words text-xs leading-relaxed text-slate-500">{details.notes}</p>}
-
-                      <div className="mt-0 flex items-center justify-between gap-3 border-0 pt-0">
-                        <span className="text-[11px] text-slate-400">Submitted {formatDate(booking.createdAt)}</span>
-                        <Link href={`/admin/bookings/${booking.id}`} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-yellow-400 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-yellow-300 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2">
-                          View Details <span aria-hidden="true">→</span>
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
-                )
-              })}
+            <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+              <table className="w-full table-fixed text-left text-sm">
+                <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
+                  <tr>
+                    <th scope="col" className="px-3 py-3 lg:w-[30%] lg:px-4">Booking</th>
+                    <th scope="col" className="hidden w-[22%] px-3 py-3 lg:table-cell">Client</th>
+                    <th scope="col" className="hidden w-[20%] px-3 py-3 lg:table-cell">Preferred schedule</th>
+                    <th scope="col" className="hidden w-[14%] px-3 py-3 lg:table-cell">Status</th>
+                    <th scope="col" className="w-[5.5rem] px-2 py-3 text-right lg:w-[14%] lg:px-3">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {visible.map(booking => {
+                    const details = readRequestDetails(booking.description)
+                    const preferredDate = details.preferredDate || (booking.startDate ? formatDate(booking.startDate) : 'Not set')
+                    return (
+                      <tr key={booking.id} className="align-top hover:bg-slate-50">
+                        <th scope="row" className="px-3 py-3 font-normal lg:px-4">
+                          <span className="block text-xs font-semibold text-cyan-800">{bookingReference(booking.id)}</span>
+                          <span className="mt-1 block font-bold text-slate-900 [overflow-wrap:anywhere]">{booking.title}</span>
+                          <span className="mt-1 block text-xs text-slate-600">Submitted {formatDate(booking.createdAt)}</span>
+                          <span className="mt-2 block text-xs text-slate-700 [overflow-wrap:anywhere] lg:hidden">{booking.client?.name || 'Client'} · {preferredDate}{details.preferredTime ? ` · ${details.preferredTime}` : ''}</span>
+                          <span className="mt-2 inline-block lg:hidden"><StatusBadge status={booking.status} /></span>
+                        </th>
+                        <td className="hidden px-3 py-3 text-slate-700 [overflow-wrap:anywhere] lg:table-cell">{booking.client?.name || 'Client'}</td>
+                        <td className="hidden px-3 py-3 text-slate-700 [overflow-wrap:anywhere] lg:table-cell">{preferredDate}{details.preferredTime && <span className="block text-xs">{details.preferredTime}</span>}</td>
+                        <td className="hidden px-3 py-3 lg:table-cell"><StatusBadge status={booking.status} /></td>
+                        <td className="px-2 py-3 text-right lg:px-3">
+                          <Link href={`/admin/bookings/${booking.id}`} aria-label={`View details for ${bookingReference(booking.id)}`} className="inline-flex rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-bold text-cyan-900 hover:bg-cyan-100">View<span className="ml-1 hidden xl:inline">details</span></Link>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
-        </section>
-
+      </section>
       </div>
+      {printTarget && (
+        <section ref={printDocument} className="hidden print:block">
+          <DepartmentReportPrint
+            title="Bookings Register"
+            officerLabel="Prepared by"
+            preparedBy={{ name: printTarget.preparer, role: 'ADMIN' }}
+            period={{ startDate: '', endDate: '' }}
+            filterNote={printTarget.filters}
+          />
+          <div className="report-table mt-5">
+            <table>
+              <colgroup>
+                <col style={{ width: '33%' }} />
+                <col style={{ width: '20%' }} />
+                <col style={{ width: '14%' }} />
+                <col style={{ width: '19%' }} />
+                <col style={{ width: '14%' }} />
+              </colgroup>
+              <thead><tr>{['Booking / Service', 'Client', 'Submitted', 'Preferred schedule', 'Status'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+              <tbody>{printTarget.rows.map(booking => {
+                const details = readRequestDetails(booking.description)
+                return (
+                  <tr key={booking.id}>
+                    <td><strong>{booking.title}</strong><br />{bookingReference(booking.id)}{details.location && <><br />{details.location}</>}</td>
+                    <td>{booking.client?.name || 'Client'}</td>
+                    <td>{formatDate(booking.createdAt)}</td>
+                    <td>{details.preferredDate || (booking.startDate ? formatDate(booking.startDate) : 'Not set')}{details.preferredTime && <><br />{details.preferredTime}</>}</td>
+                    <td>{booking.status === 'PENDING' ? 'Under review' : booking.status.replaceAll('_', ' ')}</td>
+                  </tr>
+                )
+              })}</tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   )
 }

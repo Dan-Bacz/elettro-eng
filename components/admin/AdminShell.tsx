@@ -46,11 +46,10 @@ export default function AdminShell({ user, children }: AdminShellProps) {
     <div className="min-h-screen bg-slate-100">
       <AdminSidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       <div
-        className="flex min-h-screen flex-col transition-all duration-300"
-        style={{ marginLeft: collapsed ? 68 : 260 }}
+        className={`ml-[68px] flex min-h-screen min-w-0 flex-col transition-all duration-300 ${collapsed ? '' : 'md:ml-[260px]'}`}
       >
         <AdminHeader user={user} unreadCount={unread} onRefreshNotifications={refreshUnread} />
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="min-w-0 flex-1 px-3 py-6 sm:px-6 lg:px-8">{children}</main>
         <footer className="border-t border-slate-200 py-4 px-6 text-center text-[11px] font-medium text-slate-400">
           © {new Date().getFullYear()} ELETTRO Engineering Enterprises — Admin Panel
         </footer>
