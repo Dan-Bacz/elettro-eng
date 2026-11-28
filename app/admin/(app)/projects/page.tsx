@@ -2,6 +2,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sales/DepartmentReportPrint'
 import PageHeader from '../../../../components/admin/PageHeader'
 import SearchBar from '../../../../components/admin/SearchBar'
 import EmptyState from '../../../../components/admin/EmptyState'
@@ -108,7 +110,16 @@ export default function AdminProjectsPage() {
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<ProjectRow | null>(null)
+  const [printTarget, setPrintTarget] = useState<{ rows: ProjectRow[]; preparedBy: string; filters: string } | null>(null)
+  const [preparingPrint, setPreparingPrint] = useState(false)
+  const printDocument = useRef<HTMLElement>(null)
   const menuRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const clearPrint = () => setPrintTarget(null)
+    window.addEventListener('afterprint', clearPrint)
+    return () => window.removeEventListener('afterprint', clearPrint)
+  }, [])
 
   const load = useCallback(async () => {
     try {
@@ -174,6 +185,32 @@ export default function AdminProjectsPage() {
   const safePage = Math.min(page, totalPages)
   const pageRows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
 
+  async function printProjects() {
+    const rows = filtered
+    const filters = [
+      `${rows.length} ${rows.length === 1 ? 'project' : 'projects'}`,
+      filter === 'ALL' ? 'All statuses' : STATUS_LABEL[filter],
+      query.trim() ? `Search: ${query.trim()}` : '',
+    ].filter(Boolean).join(' · ')
+    setPreparingPrint(true)
+    let preparedBy = 'Administration'
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store' })
+      if (response.ok) {
+        const { user } = await response.json()
+        if (user?.name) preparedBy = user.name
+      }
+    } catch { /* The department name is used if the account name is unavailable. */ }
+
+    try {
+      flushSync(() => setPrintTarget({ rows, preparedBy, filters }))
+      await printDocument.current?.querySelector('img')?.decode().catch(() => {})
+      window.print()
+    } finally {
+      setPreparingPrint(false)
+    }
+  }
+
   useEffect(() => {
     setPage(1)
   }, [query, filter])
@@ -224,7 +261,9 @@ export default function AdminProjectsPage() {
   }, [projects, counts])
 
   return (
-    <div className="space-y-6">
+    <div className={printTarget ? 'department-report-page' : undefined}>
+      <DepartmentReportStyles />
+      <div className="reports-print-hidden space-y-6">
       <PageHeader
         icon={<HammerIcon className="h-5 w-5" />}
         title="Projects"
@@ -331,6 +370,14 @@ export default function AdminProjectsPage() {
           </select>
           <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">▾</span>
         </div>
+        <button
+          type="button"
+          onClick={() => void printProjects()}
+          disabled={loading || preparingPrint || !filtered.length}
+          className="w-full shrink-0 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50 sm:w-auto"
+        >
+          {preparingPrint ? 'Preparing…' : 'Print project list'}
+        </button>
         <button
           onClick={() => router.push('/admin/bookings')}
           title="Projects are created when an admin approves a booking"
@@ -554,6 +601,51 @@ export default function AdminProjectsPage() {
           setConfirmDelete(null)
         }}
       />
+      </div>
+      {printTarget && (
+        <section ref={printDocument} className="hidden print:block">
+          <DepartmentReportPrint
+            title="Project Register"
+            officerLabel="Prepared by"
+            preparedBy={{ name: printTarget.preparedBy, role: 'ADMIN' }}
+            period={{ startDate: '', endDate: '' }}
+            filterNote={printTarget.filters}
+          />
+          <div className="report-table mt-5">
+            <table>
+              <colgroup>
+                <col style={{ width: '24%' }} />
+                <col style={{ width: '16%' }} />
+                <col style={{ width: '18%' }} />
+                <col style={{ width: '13%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '19%' }} />
+              </colgroup>
+              <thead>
+                <tr>{['Project', 'Client', 'Technicians', 'Status', 'Progress', 'Schedule'].map(label => (
+                  <th key={label} scope="col">{label}</th>
+                ))}</tr>
+              </thead>
+              <tbody>
+                {printTarget.rows.map(project => {
+                  const start = project.startDate || project.booking?.startDate
+                  const end = project.endDate || project.booking?.endDate
+                  return (
+                    <tr key={project.id}>
+                      <td><strong>{project.title}</strong><br />#{project.id.slice(0, 8).toUpperCase()}</td>
+                      <td>{project.booking?.client?.name || '—'}</td>
+                      <td>{project.assignments?.map(assignment => assignment.tech?.name || 'Technician').join(', ') || 'Unassigned'}</td>
+                      <td>{STATUS_LABEL[project.status] || project.status}</td>
+                      <td>{projectProgress(project)}%</td>
+                      <td>{start ? <>Starts {formatDate(start)}</> : null}{start && end && <br />}{end ? <>Ends {formatDate(end)}</> : null}{!start && !end && '—'}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   )
 }

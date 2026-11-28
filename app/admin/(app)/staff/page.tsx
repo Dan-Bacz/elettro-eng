@@ -1,13 +1,17 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import PageHeader from '../../../../components/admin/PageHeader'
 import { UsersIcon } from '../../../../components/admin/icons'
 import type { Role, UserObj } from '../../../../components/admin/types'
+import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sales/DepartmentReportPrint'
 
 type StaffRole = Extract<Role, 'TECH' | 'SALES' | 'WAREHOUSE' | 'RIDER'>
+const staffRoles: Record<StaffRole, string> = { TECH: 'Technician', SALES: 'Sales', WAREHOUSE: 'Warehouse', RIDER: 'Rider' }
+const staffPrintDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' })
 
 export default function DepartmentStaffPage() {
   const router = useRouter()
@@ -16,6 +20,9 @@ export default function DepartmentStaffPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [query, setQuery] = useState('')
+  const printDocument = useRef<HTMLElement>(null)
+  const [printTarget, setPrintTarget] = useState<{ rows: UserObj[]; preparedBy: string; search: string } | null>(null)
+  const [preparingPrint, setPreparingPrint] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -35,6 +42,12 @@ export default function DepartmentStaffPage() {
   }, [router])
 
   useEffect(() => { void load() }, [load])
+
+  useEffect(() => {
+    const clearPrint = () => setPrintTarget(null)
+    window.addEventListener('afterprint', clearPrint)
+    return () => window.removeEventListener('afterprint', clearPrint)
+  }, [])
 
   async function approveUser(user: UserObj) {
     setError('')
@@ -90,6 +103,7 @@ export default function DepartmentStaffPage() {
   }
   const normalizedQuery = query.trim().toLowerCase()
   const matchesQuery = (user: UserObj) => !normalizedQuery || [user.name, user.email, user.role].some(value => value.toLowerCase().includes(normalizedQuery))
+  const matchingWorkers = users.filter(matchesQuery)
   const visiblePendingUsers = pendingUsers.filter(matchesQuery)
   const visibleActiveUsers = activeUsers.filter(matchesQuery)
   const metrics = [
@@ -105,8 +119,31 @@ export default function DepartmentStaffPage() {
     ['RIDER', 'Riders', roleCounts.RIDER, 'bg-violet-500'],
   ] as const
 
+  async function printStaff() {
+    const rows = [...matchingWorkers].sort((a, b) => a.name.localeCompare(b.name) || a.email.localeCompare(b.email))
+    setPreparingPrint(true)
+    let preparedBy = 'Administration'
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store' })
+      if (response.ok) {
+        const { user } = await response.json()
+        if (user?.name) preparedBy = user.name
+      }
+    } catch { /* The department name is used if the account name is unavailable. */ }
+
+    try {
+      flushSync(() => setPrintTarget({ rows, preparedBy, search: query.trim() }))
+      await printDocument.current?.querySelector('img')?.decode().catch(() => {})
+      window.print()
+    } finally {
+      setPreparingPrint(false)
+    }
+  }
+
   return (
-    <div className="space-y-6">
+    <div className={printTarget ? 'department-report-page' : undefined}>
+      <DepartmentReportStyles />
+      <div className="reports-print-hidden space-y-6">
       <div className="hidden"><PageHeader icon={<UsersIcon className="h-5 w-5" />} title="Workers" subtitle="Review and manage technician, sales, warehouse, and rider accounts." /></div>
 
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-[#122b35] to-[#08727f] p-6 text-white shadow-[0_28px_60px_-30px_rgba(15,23,42,0.85)] sm:p-8">
@@ -117,6 +154,9 @@ export default function DepartmentStaffPage() {
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-100"><span className="h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_14px_rgba(110,231,183,0.9)]" /> Workforce operations</div>
             <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Staff command center</h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">Keep every department ready for work. Review new registrations, monitor account health, and manage access from one focused workspace.</p>
+            <button type="button" onClick={() => void printStaff()} disabled={loading || preparingPrint || !matchingWorkers.length} className="mt-4 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-cyan-50 disabled:opacity-50">
+              {preparingPrint ? 'Preparing…' : 'Print staff list'}
+            </button>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:min-w-[520px]">
             {metrics.map(([label, value, caption]) => <div key={label} className="rounded-2xl border border-white/10 bg-white/10 p-4 backdrop-blur"><p className="text-[10px] font-black uppercase tracking-wider text-slate-300">{label}</p><p className="mt-2 text-2xl font-black">{value}</p><p className="mt-1 text-[10px] text-slate-400">{caption}</p></div>)}
@@ -136,6 +176,43 @@ export default function DepartmentStaffPage() {
       {pendingUsers.length > 0 && <section className="overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white shadow-sm"><div className="flex flex-col gap-1 border-b border-amber-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-700">Action needed</p><h2 className="mt-1 text-lg font-black text-amber-950">Pending registrations</h2></div><span className="rounded-full bg-amber-200 px-3 py-1 text-xs font-black text-amber-900">{pendingUsers.length} awaiting review</span></div>{visiblePendingUsers.length === 0 ? <p className="px-5 py-8 text-sm text-amber-800">No pending accounts match your search.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-gradient-to-r from-amber-950 to-amber-800 text-[10px] uppercase tracking-wider text-amber-100"><tr><th className="px-5 py-3">Staff member</th><th className="px-5 py-3">Email</th><th className="px-5 py-3">Department</th><th className="px-5 py-3">Created</th><th className="px-5 py-3">Action</th></tr></thead><tbody className="divide-y divide-amber-200">{visiblePendingUsers.map(user => <tr key={user.id} className="transition hover:bg-amber-100/60"><td className="px-5 py-4"><div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-200 text-xs font-black text-amber-900">{user.name.slice(0, 1).toUpperCase()}</span><span className="font-black text-slate-900">{user.name}</span></div></td><td className="px-5 py-4 text-slate-600">{user.email}</td><td className="px-5 py-4"><span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-700 shadow-sm">{user.role}</span></td><td className="px-5 py-4 text-xs text-slate-500">{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}</td><td className="px-5 py-4"><div className="flex flex-wrap items-center gap-2"><Link href={`/admin/staff/${user.id}`} className="inline-flex whitespace-nowrap rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-[11px] font-bold text-cyan-900 hover:bg-cyan-100">View profile</Link><button onClick={() => void approveUser(user)} className="rounded-lg bg-emerald-600 px-3 py-2 text-[10px] font-black text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-700">Approve</button><button onClick={() => void rejectUser(user)} className="rounded-lg border border-red-200 bg-white px-3 py-2 text-[10px] font-black text-red-700 transition hover:-translate-y-0.5 hover:bg-red-50">Reject</button></div></td></tr>)}</tbody></table></div>}</section>}
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="flex flex-col gap-1 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-700">Access management</p><h2 className="mt-1 text-lg font-black text-slate-950">Active worker accounts</h2></div><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-700">{activeUsers.length} active</span></div>{loading ? <p className="p-6 text-sm text-slate-500">Loading accounts…</p> : activeUsers.length === 0 ? <p className="p-6 text-sm text-slate-500">No active department accounts yet.</p> : visibleActiveUsers.length === 0 ? <p className="p-6 text-sm text-slate-500">No active accounts match your search.</p> : <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead className="bg-gradient-to-r from-slate-950 via-slate-900 to-[#173b44] text-[10px] uppercase tracking-wider text-white/60"><tr><th className="px-5 py-3">Staff member</th><th className="px-5 py-3">Email</th><th className="px-5 py-3">Department</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Created</th><th className="px-5 py-3">Action</th></tr></thead><tbody className="divide-y divide-slate-100">{visibleActiveUsers.map(user => <tr key={user.id} className="transition hover:bg-slate-50"><td className="px-5 py-4"><div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-cyan-100 to-slate-100 text-xs font-black text-cyan-800">{user.name.slice(0, 1).toUpperCase()}</span><span className="font-black text-slate-900">{user.name}</span></div></td><td className="px-5 py-4 text-slate-600">{user.email}</td><td className="px-5 py-4"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-700">{user.role}</span></td><td className="px-5 py-4"><span className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${user.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{user.status || 'ACTIVE'}</span></td><td className="px-5 py-4 text-xs text-slate-500">{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}</td><td className="px-5 py-4"><div className="flex flex-wrap items-center gap-2"><Link href={`/admin/staff/${user.id}`} className="inline-flex whitespace-nowrap rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-[11px] font-bold text-cyan-900 hover:bg-cyan-100">View profile</Link><button onClick={() => void setAccountStatus(user)} className={`rounded-lg px-3 py-2 text-[10px] font-black transition hover:-translate-y-0.5 ${user.status === 'ACTIVE' ? 'border border-red-200 bg-white text-red-600 hover:bg-red-50' : 'bg-emerald-600 text-white hover:bg-emerald-700'}`}>{user.status === 'ACTIVE' ? 'Suspend' : 'Activate'}</button></div></td></tr>)}</tbody></table></div>}</section>
+      </div>
+      {printTarget && (
+        <section ref={printDocument} className="hidden print:block">
+          <DepartmentReportPrint
+            title="Staff Register"
+            officerLabel="Prepared by"
+            preparedBy={{ name: printTarget.preparedBy, role: 'ADMIN' }}
+            period={{ startDate: '', endDate: '' }}
+            filterNote={`${printTarget.rows.length} ${printTarget.rows.length === 1 ? 'worker' : 'workers'}${printTarget.search ? ` · Search: ${printTarget.search}` : ''}`}
+          />
+          <div className="report-table mt-5">
+            <table>
+              <colgroup>
+                <col style={{ width: '24%' }} />
+                <col style={{ width: '16%' }} />
+                <col style={{ width: '30%' }} />
+                <col style={{ width: '15%' }} />
+                <col style={{ width: '15%' }} />
+              </colgroup>
+              <thead>
+                <tr>{['Worker', 'Department', 'Email', 'Status', 'Registration date'].map(label => <th key={label} scope="col">{label}</th>)}</tr>
+              </thead>
+              <tbody>
+                {printTarget.rows.map(worker => (
+                  <tr key={worker.id}>
+                    <td>{worker.name}</td>
+                    <td>{staffRoles[worker.role as StaffRole]}</td>
+                    <td>{worker.email}</td>
+                    <td>{worker.status ? worker.status[0] + worker.status.slice(1).toLowerCase() : worker.approved ? 'Active' : 'Pending'}</td>
+                    <td>{worker.createdAt ? staffPrintDate.format(new Date(worker.createdAt)) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   )
 }
