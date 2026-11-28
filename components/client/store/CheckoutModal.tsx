@@ -52,6 +52,8 @@ type Confirmation = {
   fulfillmentMethod: string
   status: string
   testPayment?: boolean
+  livePayment?: boolean
+  paymentStatus?: string
   checkoutUrl?: string | null
 }
 
@@ -280,9 +282,12 @@ export default function CheckoutModal() {
         fulfillmentMethod: data.fulfillmentMethod || fulfillmentMethod,
         status: data.status || "PENDING",
         testPayment: data.testPayment === true,
+        livePayment: data.livePayment === true,
+        paymentStatus: data.paymentStatus,
         checkoutUrl: data.checkoutUrl,
       })
       clear()
+      if (data.livePayment === true && data.checkoutUrl) window.location.assign(data.checkoutUrl)
     } catch (err: any) {
       setServerError(err?.message || "Failed to place order")
     } finally {
@@ -292,6 +297,7 @@ export default function CheckoutModal() {
 
   const delivery = fulfillmentMethod === "DELIVERY"
   const testCheckout = paymentMethod === "GCASH" && gcashTestMode
+  const liveCheckout = paymentMethod === "GCASH" && gcashLiveMode
   const total = subtotal + (delivery ? shippingEstimate?.shippingFee || 0 : 0)
   const inputClass = "mt-1.5 block min-h-[42px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100 disabled:text-slate-600 aria-[invalid=true]:border-red-500"
   const sectionClass = "min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
@@ -313,10 +319,13 @@ export default function CheckoutModal() {
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                 <CheckIcon className="w-8 h-8" />
               </div>
-              <h2 className="mt-4 text-2xl font-black text-gray-900">{confirmation.testPayment ? "Test order saved" : confirmation.fulfillmentMethod === "PICKUP" ? "Item Reserved Successfully" : "Order Placed Successfully"}</h2>
+              <h2 className="mt-4 text-2xl font-black text-gray-900">{confirmation.testPayment ? "Test order saved" : confirmation.livePayment ? "Order saved" : confirmation.fulfillmentMethod === "PICKUP" ? "Item Reserved Successfully" : "Order Placed Successfully"}</h2>
               <p className="mt-2 text-sm text-gray-500">
                 {confirmation.testPayment
                   ? "Continue to SikatPay to simulate a payment. No money will move and no products will be shipped."
+                  : confirmation.livePayment
+                    ? confirmation.paymentStatus === "PAID" ? "Your payment has been confirmed."
+                      : confirmation.checkoutUrl ? "Complete your payment on SikatPay." : "SikatPay checkout could not be opened. Open your saved order to try payment again."
                   : <>Thank you, <strong className="text-gray-800">{form.clientName.trim()}</strong>! We have received your order and our team will review it shortly.</>}
               </p>
 
@@ -340,7 +349,7 @@ export default function CheckoutModal() {
                   </div>
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wide text-gray-400">Order Status</p>
-                    <p className="text-sm font-bold text-amber-600">{confirmation.testPayment ? "Test payment pending" : "Order Under Review"}</p>
+                    <p className="text-sm font-bold text-amber-600">{confirmation.testPayment ? "Test payment pending" : confirmation.livePayment ? (confirmation.paymentStatus === "PAID" ? "Payment confirmed" : "Awaiting payment") : "Order Under Review"}</p>
                   </div>
                   <div className="sm:col-span-2">
                     <p className="text-[10px] font-bold uppercase tracking-wide text-gray-400">{confirmation.fulfillmentMethod === "PICKUP" ? "Fulfillment" : "Deliver To"}</p>
@@ -350,7 +359,7 @@ export default function CheckoutModal() {
               </div>
 
               <p className="mt-5 text-xs leading-relaxed text-gray-500">
-                {confirmation.testPayment ? "Check the test payment status in your client dashboard." : paymentMethod === "CASH_ON_DELIVERY"
+                {confirmation.testPayment ? "Check the test payment status in your client dashboard." : confirmation.livePayment ? "Your payment status will update after SikatPay confirms it." : paymentMethod === "CASH_ON_DELIVERY"
                 ? "Pay cash when your order is delivered. Follow the order status in your client dashboard."
                 : paymentMethod === "CASH_ON_PICKUP"
                   ? "Pay cash when you collect your order after it is marked ready for pickup."
@@ -361,6 +370,11 @@ export default function CheckoutModal() {
               {confirmation.testPayment && (
                 <a href={confirmation.checkoutUrl || "/client/dashboard#orders"} className="mt-5 inline-flex rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800">
                   {confirmation.checkoutUrl ? "Continue to test checkout" : "Open your orders to resume test payment"}
+                </a>
+              )}
+              {confirmation.livePayment && confirmation.paymentStatus !== "PAID" && (
+                <a href={confirmation.checkoutUrl || "/client/orders"} className="mt-5 inline-flex rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800">
+                  {confirmation.checkoutUrl ? "Continue to SikatPay" : "Open My Orders"}
                 </a>
               )}
 
@@ -512,14 +526,14 @@ export default function CheckoutModal() {
                             {active && <CheckIcon className="h-4 w-4 shrink-0 text-teal-700" />}
                           </span>
                           <span className="mt-1 block text-xs leading-5 text-slate-600">
-                            {gcash && !gcashAvailable ? "Currently unavailable" : gcash && gcashTestMode ? "Simulate payment with SikatPay." : gcash && gcashLiveMode ? "Pay securely with SikatPay after order confirmation." : method.hint}
+                            {gcash && !gcashAvailable ? "Currently unavailable" : gcash && gcashTestMode ? "Simulate payment with SikatPay." : gcash && gcashLiveMode ? "Continue to SikatPay to pay." : method.hint}
                           </span>
                         </button>
                       )
                     })}
                   </div>
                   <p className="mt-3 text-xs leading-5 text-slate-600">
-                    {testCheckout ? "Continue to SikatPay after saving your test order. The simulation will not move real money." : paymentMethod === "GCASH" && gcashLiveMode ? "After confirmation, open your order and pay through SikatPay." : PAYMENT_METHODS.find((method) => method.id === paymentMethod)?.note}
+                    {testCheckout ? "Continue to SikatPay after saving your test order. The simulation will not move real money." : liveCheckout ? "Continue to SikatPay to pay after your order is saved." : PAYMENT_METHODS.find((method) => method.id === paymentMethod)?.note}
                   </p>
                 </section>
               </fieldset>
@@ -561,7 +575,7 @@ export default function CheckoutModal() {
                   disabled={submitting || (delivery && shippingLoading) || (paymentMethod === "GCASH" && !gcashAvailable)}
                   className="mt-4 w-full rounded-xl bg-yellow-400 px-4 py-3 text-sm font-black text-slate-950 hover:bg-yellow-300 disabled:opacity-60"
                 >
-                  {submitting ? "Saving order..." : testCheckout ? "Save test order" : delivery ? "Place order" : "Reserve for pickup"}
+                  {submitting ? "Saving order..." : testCheckout ? "Save test order" : liveCheckout ? "Place order and pay" : delivery ? "Place order" : "Reserve for pickup"}
                 </button>
               </aside>
             </div>

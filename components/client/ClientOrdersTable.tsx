@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { formatDeliveryTime, riderDeliveryLabel } from "@/lib/rider-delivery-status"
-import { isSikatPayTestOrder } from "@/lib/sikatpay-test-status"
+import { isSikatPayTestOrder, SIKATPAY_LIVE_ORDER_STATUSES } from "@/lib/sikatpay-test-status"
 import { formatPeso } from "./store/storeUtils"
 import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
 
@@ -133,7 +133,8 @@ function OrderDetails({ order, busy, actionError, onUpdate, onClose, onRatingSav
   const showArrival = delivery && order.expectedArrivalAt && order.status !== "CANCELLED" &&
     !["DELIVERED", "CANCELLED", "RETURNED"].includes(order.deliveryStatus ?? "")
   const showPayment = order.paymentMethod === "GCASH" && !isSikatPayTestOrder(order.paymentStatus) &&
-    order.paymentStatus !== "PAID" && order.status === "APPROVED" && order.shippingConfirmed
+    order.paymentStatus !== "PAID" && order.shippingConfirmed &&
+    (order.sikatPayLive ? SIKATPAY_LIVE_ORDER_STATUSES.some(status => status === order.status) : order.status === "APPROVED")
 
   return (
     <>

@@ -3,7 +3,7 @@ import { getSalesStock } from '../../../lib/sales-stock'
 import { sendOrderSubmittedNotification } from '../../../lib/email'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { calculateShipping } from '../../../lib/shipping'
-import { canStartSikatPayLive, canStartSikatPayTest, isSikatPayLiveMode, isSikatPayTestMode, orderAmountCentavos, startSikatPayTest, validSikatPayAmount } from '../../../lib/sikatpay-test'
+import { canStartSikatPayLive, canStartSikatPayTest, isSikatPayLiveMode, isSikatPayTestMode, orderAmountCentavos, startSikatPayLive, startSikatPayTest, validSikatPayAmount } from '../../../lib/sikatpay-test'
 import { SIKATPAY_TEST_PENDING } from '../../../lib/sikatpay-test-status'
 
 const prisma = new PrismaClient()
@@ -239,6 +239,11 @@ export default async function handler(req: any, res: any) {
       })
     }
 
+    const liveCheckout = livePayment ? startSikatPayLive(order).catch(() => {
+      console.error('Could not open SikatPay live checkout for a saved order.', { orderId: order.id })
+      return null
+    }) : null
+
     // Notify the staff who handle Sales Stock orders.
     try {
       const staff = await prisma.user.findMany({ where: { role: { in: ['ADMIN', 'SALES'] }, status: 'ACTIVE' }, select: { id: true, role: true } })
@@ -266,12 +271,14 @@ export default async function handler(req: any, res: any) {
       total: total + shipping,
     })
 
+    const payment = await liveCheckout
     return res.status(201).json({
       ok: true,
       id: order.id,
       reference,
       paymentMethod,
-      paymentStatus,
+      paymentStatus: payment?.paymentStatus ?? paymentStatus,
+      ...(livePayment ? { livePayment: true, checkoutUrl: payment?.checkoutUrl ?? null } : {}),
       fulfillmentMethod,
       status: 'PENDING',
       total: round2(total + shipping),

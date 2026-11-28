@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { prisma } from '../../../lib/prisma'
 import { orderAmountCentavos, sikatPayOrderId } from '../../../lib/sikatpay-test'
-import { SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from '../../../lib/sikatpay-test-status'
+import { SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from '../../../lib/sikatpay-test-status'
 
 export const runtime = 'nodejs'
 
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
       const orderId = event.sample !== true ? sikatPayOrderId(payment.order_id, live) : null
       if (orderId) {
         const pending = live ? SIKATPAY_LIVE_PENDING : SIKATPAY_TEST_PENDING
-        const eligibility = { paymentStatus: pending, ...(live ? { status: 'APPROVED' as const, paymentMethod: 'GCASH', shippingConfirmed: true } : {}) }
+        const eligibility = { paymentStatus: pending, ...(live ? { status: { in: [...SIKATPAY_LIVE_ORDER_STATUSES] }, paymentMethod: 'GCASH', shippingConfirmed: true } : {}) }
         const order = await tx.order.findFirst({
           where: { id: orderId, ...eligibility },
           select: { id: true, total: true, shipping: true, sikatPayPaymentId: true },

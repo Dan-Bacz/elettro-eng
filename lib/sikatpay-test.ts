@@ -1,11 +1,12 @@
 import { prisma } from './prisma'
-import { SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from './sikatpay-test-status'
+import { SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from './sikatpay-test-status'
 
 const apiUrl = 'https://payment.sikatpinoy.net/api/v1/payments'
 const merchantOrderPrefix = 'ELETTRO-TEST-'
 const liveOrderPrefix = 'ELETTRO-LIVE-'
 const minAmount = 2_000
 const maxAmount = 5_000_000
+const liveOrderGuard = { status: { in: [...SIKATPAY_LIVE_ORDER_STATUSES] }, paymentMethod: 'GCASH', shippingConfirmed: true }
 
 export function isSikatPayTestMode() {
   return process.env.SIKATPAY_MODE?.trim().toLowerCase() === 'test'
@@ -56,12 +57,14 @@ export function startSikatPayTest(order: PaymentOrder) {
 }
 
 export async function startSikatPayLive(order: PaymentOrder & { paymentStatus: string }) {
-  if (!canStartSikatPayLive()) throw new Error('Live GCash checkout is unavailable.')
+  if (!canStartSikatPayLive() || !['UNPAID', SIKATPAY_LIVE_PENDING].includes(order.paymentStatus)) {
+    throw new Error('Live GCash checkout is unavailable.')
+  }
   if (!validSikatPayAmount(orderAmountCentavos(order))) throw new Error('SikatPay supports totals from PHP 20 to PHP 50,000.')
   // Claim the order before creating a payable link so cancellation and manual payment cannot race it.
   const claim = await prisma.order.updateMany({
     where: {
-      id: order.id, clientId: order.clientId, status: 'APPROVED', paymentMethod: 'GCASH', shippingConfirmed: true,
+      id: order.id, clientId: order.clientId, ...liveOrderGuard,
       paymentStatus: order.paymentStatus, total: order.total, shipping: order.shipping,
     },
     data: { paymentStatus: SIKATPAY_LIVE_PENDING },
@@ -109,7 +112,7 @@ async function startPayment(order: PaymentOrder, live: boolean) {
       payment.order_id === reference && payment.amount === amount && payment.currency === 'PHP'
     ) {
       const matched = await prisma.order.updateMany({
-        where: { id: order.id, clientId: order.clientId, paymentStatus: pendingStatus, sikatPayPaymentId: id, total: order.total, shipping: order.shipping, ...(live ? { status: 'APPROVED', paymentMethod: 'GCASH', shippingConfirmed: true } : {}) },
+        where: { id: order.id, clientId: order.clientId, paymentStatus: pendingStatus, sikatPayPaymentId: id, total: order.total, shipping: order.shipping, ...(live ? liveOrderGuard : {}) },
         data: { paymentStatus: paidStatus, ...(live ? { paymentReference: id } : {}) },
       })
       if (matched.count) return { checkoutUrl: null, paymentStatus: paidStatus }
@@ -118,7 +121,12 @@ async function startPayment(order: PaymentOrder, live: boolean) {
     }
   }
 
-  if (!response.ok) throw new Error('Could not open SikatPay checkout. Try again from your orders.')
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    const code: unknown = error?.error?.code
+    console.error('SikatPay checkout rejected', { live, status: response.status, code: typeof code === 'string' && /^[a-z_]{1,50}$/.test(code) ? code : undefined })
+    throw new Error('Could not open SikatPay checkout. Try again from your orders.')
+  }
   const payment = await response.json()
   if (
     typeof payment.id !== 'string' || !/^[a-z0-9_-]{1,128}$/i.test(payment.id) ||
@@ -132,7 +140,7 @@ async function startPayment(order: PaymentOrder, live: boolean) {
   }
 
   const updated = await prisma.order.updateMany({
-    where: { id: order.id, clientId: order.clientId, paymentStatus: pendingStatus, total: order.total, shipping: order.shipping, ...(live ? { status: 'APPROVED', paymentMethod: 'GCASH', shippingConfirmed: true } : {}) },
+    where: { id: order.id, clientId: order.clientId, paymentStatus: pendingStatus, total: order.total, shipping: order.shipping, ...(live ? liveOrderGuard : {}) },
     data: { sikatPayPaymentId: payment.id },
   })
   if (!updated.count) {

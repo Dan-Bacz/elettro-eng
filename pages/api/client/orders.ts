@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { prisma } from '../../../lib/prisma'
 import { canStartSikatPayLive, isSikatPayLiveMode, orderAmountCentavos, startSikatPayLive, startSikatPayTest, validSikatPayAmount } from '../../../lib/sikatpay-test'
-import { isSikatPayTestOrder, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID } from '../../../lib/sikatpay-test-status'
+import { isSikatPayTestOrder, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID } from '../../../lib/sikatpay-test-status'
 
 function orderReference(id: string) {
   return `ORD-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
@@ -49,9 +49,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (action === 'start-live-payment') {
-      if (order.paymentMethod !== 'GCASH' || order.status !== 'APPROVED' || !order.shippingConfirmed ||
+      if (order.paymentMethod !== 'GCASH' || !SIKATPAY_LIVE_ORDER_STATUSES.some(status => status === order.status) || !order.shippingConfirmed ||
           !['UNPAID', SIKATPAY_LIVE_PENDING].includes(order.paymentStatus)) {
-        return res.status(409).json({ error: 'Live checkout is available for confirmed, unpaid GCash orders.' })
+        return res.status(409).json({ error: 'Live checkout is available for unpaid GCash orders with a confirmed total.' })
       }
       if (!canStartSikatPayLive()) return res.status(503).json({ error: 'Live GCash checkout is unavailable.' })
       if (!validSikatPayAmount(orderAmountCentavos(order))) {

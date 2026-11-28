@@ -1,6 +1,6 @@
 "use client"
 
-import { isSikatPayTestOrder, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from '@/lib/sikatpay-test-status'
+import { isSikatPayTestOrder, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from '@/lib/sikatpay-test-status'
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -435,10 +435,11 @@ export default function ClientDashboardPage() {
                       )}
                     </div>
                   )}
-                  {order.paymentMethod === "GCASH" && !isSikatPayTestOrder(order.paymentStatus) && order.paymentStatus !== "PAID" && order.status === "PENDING" && (
+                  {order.paymentMethod === "GCASH" && !order.sikatPayLive && !isSikatPayTestOrder(order.paymentStatus) && order.paymentStatus !== "PAID" && order.status === "PENDING" && (
                     <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Your order is awaiting confirmation. We will confirm the delivery fee before payment is due.</p>
                   )}
-                  {order.paymentMethod === "GCASH" && order.paymentStatus !== "PAID" && order.status === "APPROVED" && order.shippingConfirmed && (
+                  {order.paymentMethod === "GCASH" && !isSikatPayTestOrder(order.paymentStatus) && order.paymentStatus !== "PAID" && order.shippingConfirmed &&
+                    (order.sikatPayLive ? SIKATPAY_LIVE_ORDER_STATUSES.some(status => status === order.status) : order.status === "APPROVED") && (
                     <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
                       <h4 className="text-sm font-bold text-blue-900">Pay with GCash</h4>
                       {order.sikatPayLive ? (

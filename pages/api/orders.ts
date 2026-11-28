@@ -167,6 +167,10 @@ export default async function handler(req: any, res: any) {
       if (hasShipping && (order.fulfillmentMethod !== 'DELIVERY' || order.status !== 'PENDING')) {
         return res.status(409).json({ error: 'Delivery fees can only be set on delivery orders awaiting confirmation.' })
       }
+      if (hasShipping && Math.round(shipping * 100) / 100 !== order.shipping &&
+          order.paymentMethod === 'GCASH' && [SIKATPAY_LIVE_PENDING, 'PAID'].includes(order.paymentStatus)) {
+        return res.status(409).json({ error: 'The delivery fee is locked once SikatPay checkout begins or the order is paid.' })
+      }
 
       if (hasFulfillmentNote && ['COMPLETED', 'CANCELLED'].includes(order.status)) {
         return res.status(409).json({ error: 'Fulfillment instructions cannot be changed on a closed order.' })
