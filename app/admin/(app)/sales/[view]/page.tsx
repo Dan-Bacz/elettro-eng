@@ -6,5 +6,5 @@ type SalesView = (typeof VIEWS)[number]
 export default async function AdminSalesViewPage({ params }: { params: Promise<{ view: string }> }) {
   const { view } = await params
   const selected = VIEWS.includes(view as SalesView) ? view as SalesView : 'orders'
-  return <AdminSalesView view={selected} />
+  return <AdminSalesView key={selected} view={selected} />
 }

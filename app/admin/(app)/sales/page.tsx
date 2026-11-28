@@ -179,7 +179,7 @@ export default function AdminSalesPage() {
           <Link
             key={String(label)}
             href={String(href)}
-            aria-label={`View ${label}`}
+            aria-label={`View ${label} list`}
             className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-cyan-400 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-700"
           >
             <div aria-hidden="true" className={`h-1 bg-gradient-to-r ${accent}`} />
@@ -190,7 +190,7 @@ export default function AdminSalesPage() {
             </div>
             <div className="border-t border-slate-100 bg-slate-50 px-4 py-3">
               <span className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white transition-colors group-hover:bg-cyan-800 group-focus-visible:bg-cyan-800">
-                View
+                View list
                 <ArrowRightIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               </span>
             </div>
