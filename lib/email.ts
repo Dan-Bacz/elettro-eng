@@ -349,6 +349,26 @@ export async function sendLeaveDecisionNotification(input: {
   }
 }
 
+export async function sendStaffAssignmentEmail(input: { name: string; email: string; subject: string; message: string; appSection: string }) {
+  const { sender } = getGmailCredentials()
+  const instructions = `Open the Elettro Android app and go to ${input.appSection} for details.`
+  await sendVerificationWithFallback({
+    from: { name: 'Elettro Engineering', address: sender || '' },
+    to: input.email,
+    subject: input.subject,
+    text: `Hi ${input.name},\n\n${input.message}\n\n${instructions}`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#0f172a">
+      <div style="background:#0f172a;color:#fff;padding:18px 22px;font-weight:bold">ELETTRO Engineering Enterprises</div>
+      <div style="padding:22px;border:1px solid #e2e8f0">
+        <h1 style="font-size:20px;margin:0 0 14px">${escapeHtml(input.subject)}</h1>
+        <p>Hi ${escapeHtml(input.name)},</p>
+        <p>${escapeHtml(input.message)}</p>
+        <p>${escapeHtml(instructions)}</p>
+      </div>
+    </div>`,
+  })
+}
+
 export async function sendTechnicianApprovalNotification(user: { name: string; email: string }, role: string = 'Technician') {
   for (let attempt = 1; attempt <= ADMIN_NOTIFICATION_MAX_ATTEMPTS; attempt++) {
     try {

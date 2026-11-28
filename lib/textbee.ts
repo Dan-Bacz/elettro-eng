@@ -38,7 +38,7 @@ export async function sendTextbeeSms(
 
   const normalized = normalizePhMobileNumber(phone)
   if (!normalized) {
-    console.warn(`TextBee SMS skipped: no valid PH mobile number for "${phone}"`)
+    console.warn('TextBee SMS skipped: no valid PH mobile number')
     return { ok: false, phone: null, error: 'No valid Philippine mobile number' }
   }
 
@@ -50,6 +50,7 @@ export async function sendTextbeeSms(
   try {
     const res = await fetch(`${TEXTBEE_API_BASE}/gateway/send-sms`, {
       method: 'POST',
+      signal: AbortSignal.timeout(10_000),
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': apiKey,
@@ -70,11 +71,10 @@ export async function sendTextbeeSms(
     }
 
     if (!res.ok) {
-      console.error('TextBee SMS failed status', res.status, text)
+      console.error('TextBee SMS failed status', res.status)
       return { ok: false, phone: normalized, error: `TextBee returned HTTP ${res.status}`, details: json }
     }
 
-    console.log('TextBee SMS sent to', normalized, JSON.stringify(json))
     return { ok: true, phone: normalized, details: json }
   } catch (err) {
     console.error('TextBee SMS request failed', err)

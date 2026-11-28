@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken'
 import { sendTechnicianApprovalNotification } from '../../lib/email'
 import { getJwtSecret } from '../../lib/auth'
 import { sendTextbeeSms } from '../../lib/textbee'
+import { notifyStaffAssignment } from '../../lib/staff-assignment-notifications'
 
 const prisma = new PrismaClient()
 
@@ -249,6 +250,13 @@ export default async function handler(req: any, res: any) {
         return res.json(b)
       }
 
+      const assigningTechnician = (action === 'assign' || action === 'add_technician') && Boolean(assignToId)
+      const technician = assigningTechnician ? await prisma.user.findFirst({
+        where: { id: String(assignToId), role: 'TECH', status: 'ACTIVE' },
+        select: { id: true, name: true, email: true, phone: true },
+      }) : null
+      if (assigningTechnician && !technician) return res.status(400).json({ error: 'Select an active technician.' })
+
       if (action === 'assign') {
         const booking = await prisma.booking.findUnique({
           where: { id: bookingId },
@@ -267,47 +275,54 @@ export default async function handler(req: any, res: any) {
         if (startDate) dataToUpdate.startDate = new Date(startDate)
         if (endDate) dataToUpdate.endDate = new Date(endDate)
 
-        const b = await prisma.booking.update({
-          where: { id: bookingId },
-          data: dataToUpdate,
-          include: { client: true, assignedTo: true }
-        })
-
-        const project = await prisma.project.upsert({
-          where: { bookingId },
-          update: {
-            title: booking.title,
-            description: booking.description,
-            startDate: dataToUpdate.startDate,
-            endDate: dataToUpdate.endDate,
-            status: assignToId ? 'ASSIGNED' : 'APPROVED'
-          },
-          create: {
-            bookingId,
-            title: booking.title,
-            description: booking.description,
-            startDate: dataToUpdate.startDate || null,
-            endDate: dataToUpdate.endDate || null,
-            status: assignToId ? 'ASSIGNED' : 'APPROVED'
-          }
-        })
-
-        if (assignToId) {
-          await prisma.projectAssignment.upsert({
-            where: { projectId_techId: { projectId: project.id, techId: assignToId } },
-            update: {},
-            create: { projectId: project.id, techId: assignToId }
+        const { b, assigned } = await prisma.$transaction(async tx => {
+          const b = await tx.booking.update({
+            where: { id: bookingId },
+            data: dataToUpdate,
+            include: { client: true, assignedTo: true }
           })
-          await notifyUser(assignToId, 'ASSIGNMENT', 'New Job Assigned', `You have been assigned to "${b.title}".`, '/technician/dashboard')
-          await notifyUser(b.clientId, 'BOOKING', 'Technician Assigned', `A technician has been assigned to your booking "${b.title}".`, `/client/dashboard#booking-${b.id}`)
-        } else {
-          await prisma.projectAssignment.deleteMany({ where: { projectId: project.id } })
+
+          const project = await tx.project.upsert({
+            where: { bookingId },
+            update: {
+              title: booking.title,
+              description: booking.description,
+              startDate: dataToUpdate.startDate,
+              endDate: dataToUpdate.endDate,
+              status: assignToId ? 'ASSIGNED' : 'APPROVED'
+            },
+            create: {
+              bookingId,
+              title: booking.title,
+              description: booking.description,
+              startDate: dataToUpdate.startDate || null,
+              endDate: dataToUpdate.endDate || null,
+              status: assignToId ? 'ASSIGNED' : 'APPROVED'
+            }
+          })
+
+          if (technician) {
+            const { count } = await tx.projectAssignment.createMany({
+              data: { projectId: project.id, techId: technician.id },
+              skipDuplicates: true,
+            })
+            return { b, assigned: count === 1 }
+          }
+          await tx.projectAssignment.deleteMany({ where: { projectId: project.id } })
+          return { b, assigned: false }
+        })
+        if (technician && assigned) {
+          await Promise.all([
+            notifyUser(technician.id, 'ASSIGNMENT', 'New Job Assigned', `You have been assigned to "${b.title}".`, '/technician/jobs'),
+            notifyUser(b.clientId, 'BOOKING', 'Technician Assigned', `A technician has been assigned to your booking "${b.title}".`, `/client/dashboard#booking-${b.id}`),
+            notifyStaffAssignment(technician, { kind: 'project', title: b.title }),
+          ])
         }
         return res.json(b)
       }
 
       if (action === 'add_technician') {
-        if (!assignToId) return res.status(400).json({ error: 'Technician is required' })
+        if (!technician) return res.status(400).json({ error: 'Technician is required' })
         const booking = await prisma.booking.findUnique({
           where: { id: bookingId },
           select: { assignedToId: true, title: true, description: true, startDate: true, endDate: true, status: true, clientId: true }
@@ -317,41 +332,46 @@ export default async function handler(req: any, res: any) {
           return res.status(400).json({ error: 'Technicians cannot be added to a finished project.' })
         }
 
-        const project = await prisma.project.upsert({
-          where: { bookingId },
-          update: { title: booking.title, description: booking.description },
-          create: {
-            bookingId,
-            title: booking.title,
-            description: booking.description,
-            startDate: booking.startDate || null,
-            endDate: booking.endDate || null,
-            status: 'ASSIGNED'
+        const { b, assigned } = await prisma.$transaction(async tx => {
+          const b = await tx.booking.update({
+            where: { id: bookingId },
+            data: {
+              assignedToId: booking.assignedToId || technician.id,
+              ...(booking.status === 'PENDING' || booking.status === 'APPROVED' ? { status: 'ASSIGNED' } : {})
+            },
+            include: { client: true, assignedTo: true }
+          })
+
+          const project = await tx.project.upsert({
+            where: { bookingId },
+            update: { title: booking.title, description: booking.description },
+            create: {
+              bookingId,
+              title: booking.title,
+              description: booking.description,
+              startDate: booking.startDate || null,
+              endDate: booking.endDate || null,
+              status: 'ASSIGNED'
+            }
+          })
+
+          const { count } = await tx.projectAssignment.createMany({
+            data: { projectId: project.id, techId: technician.id },
+            skipDuplicates: true,
+          })
+
+          if (project.status === 'APPROVED') {
+            await tx.project.update({ where: { id: project.id }, data: { status: 'ASSIGNED' } })
           }
+          return { b, assigned: count === 1 }
         })
-
-        const exists = await prisma.projectAssignment.findUnique({
-          where: { projectId_techId: { projectId: project.id, techId: assignToId } }
-        })
-        if (!exists) {
-          await prisma.projectAssignment.create({ data: { projectId: project.id, techId: assignToId } })
+        if (assigned) {
+          await Promise.all([
+            notifyUser(technician.id, 'ASSIGNMENT', 'Added to Project Team', `You have been added to the project team for "${b.title}".`, '/technician/jobs'),
+            notifyUser(b.clientId, 'BOOKING', 'Technician Assigned', `A technician has been assigned to your booking "${b.title}".`, `/client/dashboard#booking-${b.id}`),
+            notifyStaffAssignment(technician, { kind: 'project', title: b.title }),
+          ])
         }
-
-        const b = await prisma.booking.update({
-          where: { id: bookingId },
-          data: {
-            assignedToId: booking.assignedToId || assignToId,
-            ...(booking.status === 'PENDING' || booking.status === 'APPROVED' ? { status: 'ASSIGNED' } : {})
-          },
-          include: { client: true, assignedTo: true }
-        })
-
-        if (project.status === 'APPROVED') {
-          await prisma.project.update({ where: { id: project.id }, data: { status: 'ASSIGNED' } })
-        }
-
-        await notifyUser(assignToId, 'ASSIGNMENT', 'Added to Project Team', `You have been added to the project team for "${b.title}".`, '/technician/dashboard')
-        await notifyUser(b.clientId, 'BOOKING', 'Technician Assigned', `A technician has been assigned to your booking "${b.title}".`, `/client/dashboard#booking-${b.id}`)
         return res.json(b)
       }
 

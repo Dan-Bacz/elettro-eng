@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken'
 import { getJwtSecret } from '../../lib/auth'
 import { getSalesStock } from '../../lib/sales-stock'
 import { isFullyReceivedSale } from '../../lib/sales-metrics'
+import { notifyStaffAssignment } from '../../lib/staff-assignment-notifications'
 
 const prisma = new PrismaClient()
 
@@ -132,18 +133,21 @@ export default async function handler(req: any, res: any) {
         return res.status(409).json({ error: 'SikatPay test orders cannot be fulfilled or marked as real payments.' })
       }
 
-      let assignedRiderUser: any = null
+      let assignedRiderUser: { id: string; name: string; email: string; phone: string | null } | null = null
       if (hasRiderId && riderId) {
         if (['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(order.status) || order.deliveryStatus === 'DELIVERED') {
           return res.status(409).json({ error: 'A completed or cancelled order cannot be reassigned.' })
         }
         assignedRiderUser = await prisma.user.findFirst({
           where: { id: riderId, role: 'RIDER', status: 'ACTIVE', available: true },
+          select: { id: true, name: true, email: true, phone: true },
         })
         if (!assignedRiderUser) {
           return res.status(400).json({ error: 'Selected rider is unavailable or not an active rider account.' })
         }
       }
+      const newRiderAssignment = assignedRiderUser && (order.riderId !== assignedRiderUser.id ||
+        ['CANCELLED', 'RETURNED'].includes(order.deliveryStatus)) ? assignedRiderUser : null
 
       const nextByStatus: Record<string, string[]> = {
         PENDING: ['APPROVED', 'CANCELLED'],
@@ -227,9 +231,9 @@ export default async function handler(req: any, res: any) {
           ...(hasFulfillmentNote ? { fulfillmentNote: fulfillmentNote || null } : {}),
         }
 
-        if (hasRiderId && assignedRiderUser) {
-          updateData.riderId = assignedRiderUser.id
-          updateData.riderName = assignedRiderUser.name
+        if (newRiderAssignment) {
+          updateData.riderId = newRiderAssignment.id
+          updateData.riderName = newRiderAssignment.name
           updateData.riderAssignedAt = new Date()
           updateData.deliveryStatus = 'ASSIGNED'
           updateData.expectedArrivalAt = null
@@ -254,7 +258,7 @@ export default async function handler(req: any, res: any) {
 
         if (claimed.count !== 1) throw new Error('ORDER_CHANGED')
 
-        if (hasRiderId && assignedRiderUser) {
+        if (newRiderAssignment) {
           await tx.deliveryHistory.create({
             data: {
               orderId: order.id,
@@ -262,17 +266,17 @@ export default async function handler(req: any, res: any) {
               status: 'ASSIGNED',
               actorId: user.id,
               actorRole: user.role,
-              notes: `Assigned to rider ${assignedRiderUser.name} by ${user.name}`,
+              notes: `Assigned to rider ${newRiderAssignment.name} by ${user.name}`,
             },
           })
 
           await tx.notification.create({
             data: {
-              userId: assignedRiderUser.id,
+              userId: newRiderAssignment.id,
               type: 'DELIVERY_ASSIGNED',
               title: 'New Delivery Assigned',
               message: `You have been assigned to deliver order ${withReference(order).reference}. Tracking: ${generatedTracking}.`,
-              link: '/rider',
+              link: '/rider/deliveries',
             },
           }).catch(() => {})
         }
@@ -382,7 +386,10 @@ export default async function handler(req: any, res: any) {
       const paymentChanged = Boolean(paymentStatus && order.paymentStatus !== paymentStatus)
       const shippingChanged = hasShipping && (!order.shippingConfirmed || order.shipping !== Math.round(shipping * 100) / 100)
       const fulfillmentNoteChanged = hasFulfillmentNote && order.fulfillmentNote !== (fulfillmentNote || null)
-      const riderChanged = (hasRiderName && order.riderName !== (riderName || null)) || Boolean(hasRiderId && assignedRiderUser)
+      const riderChanged = (hasRiderName && order.riderName !== (riderName || null)) || Boolean(newRiderAssignment)
+      const riderNotification = newRiderAssignment ? notifyStaffAssignment(newRiderAssignment, {
+        kind: 'delivery', reference: withReference(result).reference, trackingNumber: generatedTracking,
+      }) : null
 
       if (statusChanged || paymentChanged || shippingChanged || fulfillmentNoteChanged || riderChanged) {
         try {
@@ -408,6 +415,7 @@ export default async function handler(req: any, res: any) {
         }
       }
 
+      await riderNotification
       return res.json({ ok: true, order: withReference(result) })
     }
 
