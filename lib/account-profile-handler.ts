@@ -6,7 +6,7 @@ import { requireActiveRole } from './department-auth'
 import { prisma } from './prisma'
 import { isProfilePhotoDataUrl } from './profile-photo-data'
 
-export function accountProfileHandler(role: 'SALES' | 'WAREHOUSE' | 'CLIENT') {
+export function accountProfileHandler(role: 'SALES' | 'WAREHOUSE' | 'CLIENT' | 'ADMIN') {
   return async function handler(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== 'PATCH') {
       res.setHeader('Allow', 'PATCH')

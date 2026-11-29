@@ -16,7 +16,7 @@ function readPhoto(file: File) {
 }
 
 export default function AccountSettings({ department, initialProfile, onSaved }: {
-  department: 'Sales' | 'Warehouse' | 'Client' | 'Technician'
+  department: 'Sales' | 'Warehouse' | 'Client' | 'Technician' | 'Admin'
   initialProfile: StaffProfile
   onSaved?: () => void
 }) {
@@ -101,11 +101,11 @@ export default function AccountSettings({ department, initialProfile, onSaved }:
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <header className="rounded-3xl border border-slate-800 bg-slate-950 px-5 py-6 text-white sm:px-8 sm:py-8">
+      {department !== 'Admin' && <header className="rounded-3xl border border-slate-800 bg-slate-950 px-5 py-6 text-white sm:px-8 sm:py-8">
         <p className="text-sm font-semibold text-yellow-300">{department === 'Client' || technician ? `${department} portal` : `${department} Department`}</p>
         <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Account settings</h1>
         <p className="mt-2 text-sm text-slate-300">{technician ? 'Manage your name and profile photo.' : 'Manage your profile photo and contact information.'}</p>
-      </header>
+      </header>}
 
       <form onSubmit={save} className="space-y-5">
         <fieldset disabled={saving} className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)] disabled:opacity-70">

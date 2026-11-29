@@ -19,7 +19,7 @@ export default async function AdminAppLayout({ children }: { children: ReactNode
         name: user.name,
         email: user.email,
         role: user.role,
-        profileImageUrl: null,
+        profileImageUrl: user.profileImageUrl,
       }}
     >
       {children}

@@ -1,6 +1,7 @@
 import { getSalesStock } from '../../lib/sales-stock'
 import { SIKATPAY_UNPLACED_STATUSES } from '../../lib/sikatpay-test-status'
 import { PrismaClient } from '@prisma/client'
+import { dashboardStockThreshold } from '../../lib/system-settings'
 import { getSessionUser, getTokenFromRequest } from '../../lib/auth'
 
 const prisma = new PrismaClient()
@@ -49,7 +50,7 @@ export default async function handler(req, res) {
   if (session.role !== 'ADMIN' || session.status !== 'ACTIVE') return res.status(403).json({ error: 'Forbidden' })
 
   try {
-    const [bookings, inventory, users, projects, admin, recentNotifications, pendingLeaves, activeLeaves, activities, orders, allNotifications, recentSales, recentWarehouseRequests, recentWarehouseReleases, recentMovements, recentUsers] = await Promise.all([
+    const [bookings, inventory, users, projects, admin, recentNotifications, pendingLeaves, activeLeaves, activities, orders, allNotifications, recentSales, recentWarehouseRequests, recentWarehouseReleases, recentMovements, recentUsers, stockThreshold] = await Promise.all([
       prisma.booking.findMany({
         orderBy: { createdAt: 'desc' },
         include: {
@@ -128,8 +129,10 @@ export default async function handler(req, res) {
         take: 20,
         select: { id: true, name: true, role: true, status: true, createdAt: true },
       }),
+      prisma.setting.findUnique({ where: { key: 'lowStockThreshold' }, select: { value: true } }),
     ])
 
+    const lowStockThreshold = dashboardStockThreshold(stockThreshold?.value)
     const techUsers = users.filter((user) => user.role === 'TECH')
     const activeTechs = techUsers.filter((user) => user.status === 'ACTIVE' || (user as any).approved)
     const pendingRegs = techUsers.filter((user) => user.status === 'PENDING' || (!(user as any).approved && user.status !== 'REJECTED' && user.status !== 'SUSPENDED'))
@@ -155,7 +158,7 @@ export default async function handler(req, res) {
       inProgress: bookingRequests.filter((b) => b.status === 'IN_PROGRESS').length,
       completed: bookingRequests.filter((b) => b.status === 'COMPLETED').length,
       totalInventory: inventory.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
-      lowStock: inventory.filter((item) => Number(item.quantity || 0) <= 10).length,
+      lowStock: inventory.filter((item) => Number(item.quantity || 0) <= lowStockThreshold).length,
       technicians: activeTechs.length,
       pendingRegistrations: pendingRegs.length,
       suspendedTechnicians: suspendedTechs.length,
@@ -318,7 +321,7 @@ export default async function handler(req, res) {
     }))
 
     const inventoryAlerts = inventory
-      .filter((item) => Number(item.quantity || 0) <= 10)
+      .filter((item) => Number(item.quantity || 0) <= lowStockThreshold)
       .slice(0, 5)
       .map((item) => ({
         id: item.id,
