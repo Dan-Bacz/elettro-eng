@@ -599,7 +599,7 @@ export default function CheckoutModal() {
                     disabled={submitting || (delivery && shippingLoading) || (paymentMethod === "GCASH" && !gcashAvailable)}
                     className="mt-4 w-full rounded-xl bg-amber-300 px-4 py-3.5 text-sm font-black text-slate-950 transition hover:bg-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60"
                   >
-                    {submitting ? "Saving order..." : testCheckout ? "Save test order" : liveCheckout ? "Place order and pay" : delivery ? "Place order" : "Reserve for pickup"}
+                    {submitting ? "Saving order..." : !delivery && paymentMethod === "GCASH" ? "Reserve and Pay" : testCheckout ? "Save test order" : liveCheckout ? "Place order and pay" : delivery ? "Place order" : "Reserve for pickup"}
                   </button>
                 </div>
               </aside>
