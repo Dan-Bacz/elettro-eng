@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { useEffect, useMemo, useState } from "react"
 import CTASection from "@/components/client/CTASection"
 import { CartProvider, useCart } from "@/components/client/store/CartContext"
@@ -181,6 +182,13 @@ function ProductsShop() {
             <p className="mt-4 max-w-xl text-base text-gray-300 sm:text-lg">
               Quality electrical materials and equipment for residential, commercial and industrial needs.
             </p>
+
+            {isClientPortal && (
+              <div className="mt-6 inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-slate-900 shadow-sm">
+                <Image src="/gcash-logo.png" alt="" width={330} height={79} className="h-5 w-auto shrink-0" />
+                <p className="text-sm font-semibold">Pay via GCash on orders up to <strong>₱20</strong>.</p>
+              </div>
+            )}
 
             {!isClientPortal && <div className="mt-6 max-w-xl rounded-2xl border border-cyan-200/25 bg-white/[0.08] p-4 shadow-lg shadow-black/10 backdrop-blur-sm">
               <p className="text-sm font-bold leading-6 text-white">
