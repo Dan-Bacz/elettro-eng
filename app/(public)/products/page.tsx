@@ -184,9 +184,9 @@ function ProductsShop() {
             </p>
 
             {isClientPortal && (
-              <div className="mt-6 inline-flex max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-blue-100 bg-white px-3.5 py-2.5 text-slate-900 shadow-sm">
-                <Image src="/gcash-logo.png" alt="" width={330} height={79} className="h-5 w-auto shrink-0" />
-                <p className="text-sm font-semibold">Pay via GCash on orders up to <strong>₱20</strong>.</p>
+              <div className="mt-6 inline-flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-blue-100 bg-white px-4 py-3 text-slate-900 shadow-sm">
+                <Image src="/gcash-logo.png" alt="" width={330} height={79} className="h-6 w-auto shrink-0" />
+                <p className="text-base font-semibold">Pay via GCash on orders up to <strong>₱20</strong>.</p>
               </div>
             )}
 
