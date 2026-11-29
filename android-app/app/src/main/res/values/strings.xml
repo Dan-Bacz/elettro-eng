@@ -34,6 +34,11 @@
     <string name="signup_title">Create Account</string>
     <string name="signup_subtitle">Register as a technician to get started</string>
     <string name="full_name">Full Name</string>
+    <string name="signup_first_name">First name</string>
+    <string name="signup_middle_name">Middle name (optional)</string>
+    <string name="signup_last_name">Last name</string>
+    <string name="signup_first_name_required">First name is required</string>
+    <string name="signup_last_name_required">Last name is required</string>
     <string name="phone_number">Phone Number</string>
     <string name="confirm_password">Confirm Password</string>
     <string name="signup_button">Submit Registration</string>

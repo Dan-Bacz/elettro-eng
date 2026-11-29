@@ -37,7 +37,9 @@ public class SignupActivity extends AppCompatActivity {
     private static final int REQ_CAMERA_PERMISSION = 1002;
     private static final int REQ_PROFILE_PHOTO = 1003;
 
-    private TextInputEditText nameInput;
+    private TextInputEditText firstNameInput;
+    private TextInputEditText middleNameInput;
+    private TextInputEditText lastNameInput;
     private TextInputEditText emailInput;
     private TextInputEditText phoneInput;
     private TextInputEditText passwordInput;
@@ -57,7 +59,9 @@ public class SignupActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_signup);
 
-        nameInput = findViewById(R.id.name_input);
+        firstNameInput = findViewById(R.id.first_name_input);
+        middleNameInput = findViewById(R.id.middle_name_input);
+        lastNameInput = findViewById(R.id.last_name_input);
         emailInput = findViewById(R.id.email_input);
         phoneInput = findViewById(R.id.phone_input);
         passwordInput = findViewById(R.id.password_input);
@@ -194,7 +198,9 @@ public class SignupActivity extends AppCompatActivity {
     }
 
     private void handleSignup() {
-        String name = nameInput.getText() == null ? "" : nameInput.getText().toString().trim();
+        String firstName = firstNameInput.getText() == null ? "" : firstNameInput.getText().toString().trim();
+        String middleName = middleNameInput.getText() == null ? "" : middleNameInput.getText().toString().trim();
+        String lastName = lastNameInput.getText() == null ? "" : lastNameInput.getText().toString().trim();
         String email = emailInput.getText() == null ? "" : emailInput.getText().toString().trim();
         String phone = phoneInput.getText() == null ? "" : phoneInput.getText().toString().trim();
         String password = passwordInput.getText() == null ? "" : passwordInput.getText().toString().trim();
@@ -208,11 +214,19 @@ public class SignupActivity extends AppCompatActivity {
             role = "TECH";
         }
 
-        if (TextUtils.isEmpty(name)) {
-            nameInput.setError("Name is required");
-            nameInput.requestFocus();
+        if (TextUtils.isEmpty(firstName)) {
+            firstNameInput.setError(getString(R.string.signup_first_name_required));
+            firstNameInput.requestFocus();
             return;
         }
+
+        if (TextUtils.isEmpty(lastName)) {
+            lastNameInput.setError(getString(R.string.signup_last_name_required));
+            lastNameInput.requestFocus();
+            return;
+        }
+
+        String name = firstName + (middleName.isEmpty() ? "" : " " + middleName) + " " + lastName;
 
         if (TextUtils.isEmpty(email)) {
             emailInput.setError("Email is required");
