@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useCart } from "./CartContext"
-import { CartIcon, CheckIcon, CloseIcon } from "./storeIcons"
+import { BoxIcon, CartIcon, CheckIcon, CloseIcon, TruckIcon } from "./storeIcons"
 import { formatPeso } from "./storeUtils"
+import ProductImage from "./ProductImage"
 import ClientSessionGate from "../ClientSessionGate"
 import { loadMindanaoLocations, type MindanaoLocation } from "@/lib/mindanaoLocations"
 import { findPostalCode } from "@/lib/postalCodes"
@@ -42,6 +43,11 @@ const PAYMENT_METHODS: PaymentChoice[] = [
 ]
 
 type FormField = "clientName" | "email" | "phone" | "address" | "barangay" | "city" | "province" | "postalCode" | "deliveryNotes"
+
+const FULFILLMENT_OPTIONS = [
+  { id: "DELIVERY", label: "Deliver to address", description: "Send your order to your door.", Icon: TruckIcon },
+  { id: "PICKUP", label: "Store pickup", description: "Collect your order at Elettro.", Icon: BoxIcon },
+] as const
 
 type Confirmation = {
   reference: string
@@ -239,11 +245,15 @@ export default function CheckoutModal() {
     return Object.keys(next).length === 0
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (submitting || items.length === 0) return
     setServerError("")
-    if (!validate()) return
+    if (!validate()) {
+      const checkoutForm = e.currentTarget
+      requestAnimationFrame(() => checkoutForm.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)')?.focus())
+      return
+    }
     if (fulfillmentMethod === "DELIVERY" && !shippingEstimate) {
       setServerError(shippingError || "Complete the delivery address so we can calculate the shipping fee.")
       return
@@ -299,8 +309,8 @@ export default function CheckoutModal() {
   const testCheckout = paymentMethod === "GCASH" && gcashTestMode
   const liveCheckout = paymentMethod === "GCASH" && gcashLiveMode
   const total = subtotal + (delivery ? shippingEstimate?.shippingFee || 0 : 0)
-  const inputClass = "mt-1.5 block min-h-[42px] w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100 disabled:text-slate-600 aria-[invalid=true]:border-red-500"
-  const sectionClass = "min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+  const inputClass = "mt-1.5 block min-h-11 w-full min-w-0 scroll-mt-28 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-950 outline-none transition placeholder:text-slate-500 focus:border-teal-600 focus:ring-2 focus:ring-teal-100 disabled:bg-slate-100 disabled:text-slate-600 aria-[invalid=true]:border-red-500 sm:text-sm"
+  const sectionClass = "min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
 
   function selectFulfillment(method: "DELIVERY" | "PICKUP") {
     setFulfillmentMethod(method)
@@ -310,8 +320,8 @@ export default function CheckoutModal() {
 
   return (
     <ClientSessionGate>
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-md sm:p-6" role="dialog" aria-modal="true" aria-label="Checkout">
-      <div className="max-h-[92dvh] w-full max-w-5xl overflow-y-auto overscroll-contain rounded-3xl border border-slate-200 bg-white shadow-2xl">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 p-2 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-label="Checkout">
+      <div className="max-h-[calc(100dvh_-_1rem)] w-full max-w-6xl overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white shadow-2xl sm:max-h-[92dvh] sm:rounded-3xl">
         {confirmation ? (
           /* ---------- Order confirmation ---------- */
           <div className="p-6 sm:p-10">
@@ -410,14 +420,14 @@ export default function CheckoutModal() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} noValidate>
-            <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-white/15 bg-gradient-to-r from-slate-950 to-[#0b5360] px-5 py-4 text-white sm:px-7">
+            <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-7 sm:py-4">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-200/15 text-teal-100 sm:flex">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-950 text-amber-300 sm:h-12 sm:w-12">
                   <CartIcon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-black tracking-tight sm:text-2xl">Checkout</h2>
-                  <p className="mt-0.5 text-xs text-slate-200">Review your details and place your order.</p>
+                  <h2 className="text-xl font-black tracking-tight text-slate-950 sm:text-2xl">Checkout</h2>
+                  <p className="mt-0.5 hidden text-xs text-slate-600 sm:block">Review your details and place your order.</p>
                 </div>
               </div>
               <button
@@ -425,46 +435,40 @@ export default function CheckoutModal() {
                 onClick={closeCheckout}
                 disabled={submitting}
                 aria-label="Close checkout"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 text-white hover:bg-white/10 disabled:opacity-50"
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 disabled:opacity-50"
               >
                 <CloseIcon className="h-5 w-5" />
               </button>
             </header>
 
-            <div className="grid min-w-0 gap-4 bg-slate-50 p-4 sm:gap-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-              <fieldset disabled={submitting} className="min-w-0 space-y-4">
-                <section className={sectionClass} aria-labelledby="checkout-contact">
-                  <h3 id="checkout-contact" className="text-base font-bold text-slate-950">Contact details</h3>
-                  <p className="mt-1 text-xs text-slate-600">We use the details from your client account.</p>
-                  <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
-                    <CheckoutField label="Full name" error={errors.clientName} className="sm:col-span-2">
-                      <input value={form.clientName} readOnly autoComplete="name" aria-invalid={Boolean(errors.clientName)} className={inputClass} />
-                    </CheckoutField>
-                    <CheckoutField label="Email address" error={errors.email}>
-                      <input type="email" value={form.email} readOnly autoComplete="email" aria-invalid={Boolean(errors.email)} className={inputClass} />
-                    </CheckoutField>
-                    <CheckoutField label="Mobile number" error={errors.phone}>
-                      <input type="tel" value={form.phone} readOnly autoComplete="tel" aria-invalid={Boolean(errors.phone)} className={inputClass} />
-                    </CheckoutField>
-                  </div>
-                </section>
-
+            <div className="grid min-w-0 gap-4 bg-slate-100/75 p-3 sm:gap-6 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,22rem)]">
+              <fieldset disabled={submitting} aria-label="Checkout details" className="min-w-0 space-y-4">
                 <section className={sectionClass} aria-labelledby="checkout-fulfillment">
-                  <h3 id="checkout-fulfillment" className="text-base font-bold text-slate-950">Delivery or pickup</h3>
-                  <div className="mt-4">
-                    <CheckoutField label="Fulfillment method">
-                      <select value={fulfillmentMethod} onChange={(event) => selectFulfillment(event.target.value === "PICKUP" ? "PICKUP" : "DELIVERY")} className={`${inputClass} border-teal-600/50 bg-teal-50 font-bold`}>
-                        <option value="DELIVERY">Deliver to address</option>
-                        <option value="PICKUP">Pick up</option>
-                      </select>
-                    </CheckoutField>
+                  <h3 id="checkout-fulfillment" className="text-lg font-black tracking-tight text-slate-950">Delivery or pickup</h3>
+                  <div role="radiogroup" aria-labelledby="checkout-fulfillment" className="mt-4 grid gap-2.5 sm:grid-cols-2">
+                    {FULFILLMENT_OPTIONS.map(({ id, label, description, Icon }) => {
+                      const selected = fulfillmentMethod === id
+                      return (
+                        <label key={id} className="relative block cursor-pointer">
+                          <input type="radio" name="checkout-fulfillment" value={id} checked={selected} onChange={() => selectFulfillment(id)} aria-label={label} aria-describedby={`checkout-${id}-description`} className="peer sr-only" />
+                          <span className={`flex h-full items-start gap-3 rounded-2xl border p-3 transition peer-focus-visible:ring-2 peer-focus-visible:ring-teal-700 peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-70 sm:p-3.5 ${selected ? "border-teal-700 bg-teal-50 ring-1 ring-inset ring-teal-700" : "border-slate-200 bg-white hover:border-teal-500 hover:bg-slate-50"}`}>
+                            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${selected ? "bg-teal-800 text-white" : "bg-slate-100 text-slate-600"}`}><Icon className="h-4 w-4" /></span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm font-bold text-slate-950">{label}</span>
+                              <span id={`checkout-${id}-description`} className="mt-1 block text-xs leading-4 text-slate-600">{description}</span>
+                            </span>
+                            <span aria-hidden="true" className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border ${selected ? "border-teal-800 bg-teal-800 text-white" : "border-slate-300 bg-white"}`}>{selected && <CheckIcon className="h-3.5 w-3.5" />}</span>
+                          </span>
+                        </label>
+                      )
+                    })}
                   </div>
 
                   {delivery ? (
-                    <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
+                    <div className="mt-5 border-t border-slate-100 pt-5">
                       <h4 className="text-sm font-bold text-slate-950">Delivery address</h4>
                       <p className="mt-1 text-xs text-slate-600">Select your location, then enter your street address.</p>
-                      <div className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2">
+                      <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
                         <CheckoutField label="Province" error={errors.province}>
                           <select value={form.province} onChange={(event) => selectProvince(event.target.value)} disabled={locationLoading} autoComplete="address-level1" required aria-invalid={Boolean(errors.province)} className={inputClass}>
                             <option value="">{locationLoading ? "Loading provinces..." : "Select province"}</option>
@@ -499,16 +503,32 @@ export default function CheckoutModal() {
                       </div>
                     </div>
                   ) : (
-                    <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-950">
+                    <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-800">
                       <p className="font-bold">Pickup at Elettro</p>
                       <p className="mt-1">Pickup instructions will appear in your client dashboard when your order is ready.</p>
                     </div>
                   )}
                 </section>
 
+                <section className={sectionClass} aria-labelledby="checkout-contact">
+                  <h3 id="checkout-contact" className="text-lg font-black tracking-tight text-slate-950">Contact details</h3>
+                  <p className="mt-1 text-xs text-slate-600">These details come from your client account.</p>
+                  <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+                    <CheckoutField label="Full name" error={errors.clientName} className="sm:col-span-2">
+                      <input value={form.clientName} readOnly autoComplete="name" aria-invalid={Boolean(errors.clientName)} className={`${inputClass} read-only:bg-slate-50`} />
+                    </CheckoutField>
+                    <CheckoutField label="Email address" error={errors.email}>
+                      <input type="email" value={form.email} readOnly autoComplete="email" aria-invalid={Boolean(errors.email)} className={`${inputClass} read-only:bg-slate-50`} />
+                    </CheckoutField>
+                    <CheckoutField label="Mobile number" error={errors.phone}>
+                      <input type="tel" value={form.phone} readOnly autoComplete="tel" aria-invalid={Boolean(errors.phone)} className={`${inputClass} read-only:bg-slate-50`} />
+                    </CheckoutField>
+                  </div>
+                </section>
+
                 <section className={sectionClass} aria-labelledby="checkout-payment">
-                  <h3 id="checkout-payment" className="text-base font-bold text-slate-950">Payment method</h3>
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <h3 id="checkout-payment" className="text-lg font-black tracking-tight text-slate-950">Payment method</h3>
+                  <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
                     {PAYMENT_METHODS.filter((method) => method.id === "GCASH" || method.id === (delivery ? "CASH_ON_DELIVERY" : "CASH_ON_PICKUP")).map((method) => {
                       const active = paymentMethod === method.id
                       const gcash = method.id === "GCASH"
@@ -519,7 +539,7 @@ export default function CheckoutModal() {
                           onClick={() => setPaymentMethod(method.id)}
                           disabled={gcash && !gcashAvailable}
                           aria-pressed={active}
-                          className={`min-w-0 rounded-xl border p-3.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 ${active ? "border-teal-600 bg-teal-50" : "border-slate-200 hover:border-teal-400"} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70`}
+                          className={`min-w-0 rounded-2xl border p-3.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700 ${active ? "border-teal-700 bg-teal-50 ring-1 ring-inset ring-teal-700" : "border-slate-200 hover:border-teal-500 hover:bg-slate-50"} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-70`}
                         >
                           <span className="flex items-center justify-between gap-2 text-sm font-bold text-slate-950">
                             {gcash && gcashTestMode ? "GCash (test only)" : method.label}
@@ -538,45 +558,50 @@ export default function CheckoutModal() {
                 </section>
               </fieldset>
 
-              <aside className="min-w-0 self-start rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 lg:sticky lg:top-24" aria-labelledby="checkout-summary">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 id="checkout-summary" className="text-lg font-black tracking-tight text-slate-950">Order summary</h3>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{count} {count === 1 ? "item" : "items"}</span>
+              <aside className="min-w-0 self-start overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-24" aria-labelledby="checkout-summary">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950 px-4 py-4 text-white sm:px-5">
+                  <h3 id="checkout-summary" className="text-lg font-black tracking-tight">Order summary</h3>
+                  <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-slate-200">{count} {count === 1 ? "item" : "items"}</span>
                 </div>
-                <ul className="mt-3 max-h-56 divide-y divide-slate-100 overflow-y-auto">
-                  {items.map((item) => (
-                    <li key={item.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
-                      <div className="min-w-0">
-                        <p className="break-words font-semibold text-slate-900">{item.name}</p>
-                        <p className="mt-0.5 text-xs text-slate-600">{item.quantity} {item.unit || "pcs"} at {formatPeso(item.unitPrice, 2)}</p>
-                      </div>
-                      <span className="shrink-0 font-semibold tabular-nums text-slate-950">{formatPeso(Number(item.unitPrice) * item.quantity, 2)}</span>
-                    </li>
-                  ))}
-                </ul>
+                <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+                  <ul className="max-h-44 divide-y divide-slate-100 overflow-y-auto">
+                    {items.map((item) => (
+                      <li key={item.id} className="flex items-center gap-2.5 py-3 text-sm">
+                        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+                          <ProductImage src={item.image} alt="" className="h-full w-full" iconSize={18} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words font-semibold text-slate-900">{item.name}</p>
+                          <p className="mt-0.5 text-xs text-slate-600">{item.quantity} {item.unit || "pcs"} at {formatPeso(item.unitPrice, 2)}</p>
+                        </div>
+                        <span className="shrink-0 font-semibold tabular-nums text-slate-950">{formatPeso(Number(item.unitPrice) * item.quantity, 2)}</span>
+                      </li>
+                    ))}
+                  </ul>
 
-                <dl className="mt-3 space-y-2 border-t border-slate-200 pt-3 text-sm">
-                  <div className="flex justify-between gap-3"><dt className="text-slate-600">Subtotal</dt><dd className="font-semibold tabular-nums">{formatPeso(subtotal, 2)}</dd></div>
-                  <div className="flex justify-between gap-3">
-                    <dt className="text-slate-600">{delivery ? "Delivery fee" : "Pickup"}</dt>
-                    <dd aria-live="polite" className="text-right text-xs font-semibold text-slate-700">
-                      {!delivery ? "No delivery fee" : shippingLoading ? "Calculating..." : shippingEstimate ? formatPeso(shippingEstimate.shippingFee, 2) : "Enter delivery address"}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between gap-3 border-t border-slate-200 pt-3 text-base font-black text-slate-950">
-                    <dt>{delivery && !shippingEstimate ? "Estimated total" : "Total"}</dt><dd className="tabular-nums">{formatPeso(total, 2)}</dd>
-                  </div>
-                </dl>
-                {delivery && shippingError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">{shippingError}</p>}
-                {serverError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">{serverError}</p>}
+                  <dl className="space-y-2 border-t border-slate-200 pt-4 text-sm">
+                    <div className="flex justify-between gap-3"><dt className="text-slate-600">Subtotal</dt><dd className="font-semibold tabular-nums">{formatPeso(subtotal, 2)}</dd></div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-slate-600">{delivery ? "Delivery fee" : "Pickup"}</dt>
+                      <dd aria-live="polite" className="text-right text-xs font-semibold text-slate-700">
+                        {!delivery ? "No delivery fee" : shippingLoading ? "Calculating..." : shippingEstimate ? formatPeso(shippingEstimate.shippingFee, 2) : "Enter delivery address"}
+                      </dd>
+                    </div>
+                    <div className="!mt-4 flex justify-between gap-3 rounded-xl bg-slate-100 px-3.5 py-3 text-base font-black text-slate-950">
+                      <dt>{delivery && !shippingEstimate ? "Estimated total" : "Total"}</dt><dd className="tabular-nums">{formatPeso(total, 2)}</dd>
+                    </div>
+                  </dl>
+                  {delivery && shippingError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">{shippingError}</p>}
+                  {serverError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">{serverError}</p>}
 
-                <button
-                  type="submit"
-                  disabled={submitting || (delivery && shippingLoading) || (paymentMethod === "GCASH" && !gcashAvailable)}
-                  className="mt-4 w-full rounded-xl bg-yellow-400 px-4 py-3 text-sm font-black text-slate-950 hover:bg-yellow-300 disabled:opacity-60"
-                >
-                  {submitting ? "Saving order..." : testCheckout ? "Save test order" : liveCheckout ? "Place order and pay" : delivery ? "Place order" : "Reserve for pickup"}
-                </button>
+                  <button
+                    type="submit"
+                    disabled={submitting || (delivery && shippingLoading) || (paymentMethod === "GCASH" && !gcashAvailable)}
+                    className="mt-4 w-full rounded-xl bg-amber-300 px-4 py-3.5 text-sm font-black text-slate-950 transition hover:bg-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:opacity-60"
+                  >
+                    {submitting ? "Saving order..." : testCheckout ? "Save test order" : liveCheckout ? "Place order and pay" : delivery ? "Place order" : "Reserve for pickup"}
+                  </button>
+                </div>
               </aside>
             </div>
           </form>
