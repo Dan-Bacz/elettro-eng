@@ -129,8 +129,8 @@ export default function ClientShell({ user, children }: ClientShellProps) {
             <Link href="/" className="rounded-lg px-3 py-2 text-xs font-semibold text-gray-300 transition-colors hover:bg-white/10 hover:text-white">Visit website</Link>
           </div>
         </header>
-        <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">{children}</main>
-        <footer className="border-t border-slate-200 py-4 text-center text-[11px] font-medium text-slate-400">© {new Date().getFullYear()} ELETTRO Engineering Enterprises — Client Portal</footer>
+        <main className="client-mobile-fields min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">{children}</main>
+        <footer className="border-t border-slate-200 px-4 pb-20 pt-4 text-center text-[11px] font-medium text-slate-400 lg:pb-4">© {new Date().getFullYear()} ELETTRO Engineering Enterprises — Client Portal</footer>
       </div>
       <ClientSupportWidget />
     </div>

@@ -67,7 +67,23 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
 
   return (
     <>
-      <div className="overflow-x-auto" role="region" aria-label="Service bookings" tabIndex={0}>
+      <ul className="divide-y divide-slate-100 lg:hidden" aria-label="Service bookings">
+        {bookings.map(booking => (
+          <li key={booking.id} className="space-y-3 p-4">
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-cyan-800">{booking.reference}</p>
+                <p className="mt-1 break-words text-sm font-bold text-slate-900">{booking.title}</p>
+              </div>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">{bookingLabels[booking.status] || booking.status}</span>
+            </div>
+            <p className="break-words text-sm text-slate-700"><span className="font-semibold">Technician</span> · {technicianNames(booking)}</p>
+            <Progress booking={booking} />
+            <button type="button" aria-haspopup="dialog" aria-label={`View details for ${booking.reference}`} onClick={() => setSelectedId(booking.id)} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800 hover:bg-slate-100">View details</button>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto lg:block" role="region" aria-label="Service bookings" tabIndex={0}>
         <table className="w-full min-w-[690px] text-left text-sm">
           <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
             <tr>{["Booking", "Status", "Assigned technician", "Progress", "Details"].map(label => <th key={label} scope="col" className="px-4 py-3">{label}</th>)}</tr>

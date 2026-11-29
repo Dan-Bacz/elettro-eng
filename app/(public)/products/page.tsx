@@ -448,7 +448,7 @@ function ProductsShop() {
         type="button"
         onClick={openCart}
         aria-label="Open cart"
-        className="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-yellow-400 text-black shadow-xl shadow-black/20 transition-transform hover:scale-105 active:scale-95 lg:hidden"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-yellow-400 text-black shadow-xl shadow-black/20 transition-transform hover:scale-105 active:scale-95 lg:hidden"
       >
         <CartIcon className="w-6 h-6" />
         {cartCount > 0 && (

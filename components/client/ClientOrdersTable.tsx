@@ -86,7 +86,25 @@ export default function ClientOrdersTable({ orders, emptyMessage, busyId, action
 
   return (
     <>
-      <div className="overflow-x-auto" role="region" aria-label="Product orders" tabIndex={0}>
+      <ul className="divide-y divide-slate-100 lg:hidden" aria-label="Product orders">
+        {orders.map(order => (
+          <li key={order.id} className="space-y-3 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="break-words text-sm font-bold text-cyan-900">{order.reference}</p>
+                <time className="mt-1 block text-xs text-slate-600" dateTime={order.createdAt}>{date(order.createdAt)}</time>
+              </div>
+              <OrderStatus order={order} />
+            </div>
+            <div className="flex flex-wrap justify-between gap-2 text-sm">
+              <span className="text-slate-700">{order.fulfillmentMethod === "PICKUP" ? "Store pickup" : "Delivery"}</span>
+              <span className="font-semibold tabular-nums text-slate-900">{money(order.total + order.shipping)}</span>
+            </div>
+            <button type="button" aria-haspopup="dialog" aria-label={`View order ${order.reference}`} onClick={() => setSelectedId(order.id)} className="min-h-11 w-full rounded-xl border border-cyan-200 bg-white px-3 text-sm font-bold text-cyan-900 hover:bg-cyan-50">View order</button>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto lg:block" role="region" aria-label="Product orders" tabIndex={0}>
         <table className="w-full min-w-[600px] text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600">
             <tr>

@@ -95,7 +95,7 @@ function ClientLoginForm() {
 
           {(checkoutPrompt || cartPrompt) && <div role="status" className="mb-5 rounded-xl border border-yellow-400/25 bg-yellow-400/10 px-4 py-3 text-sm font-bold leading-5 text-yellow-200">Please log in or sign up to {checkoutPrompt ? "continue checkout" : "add products to your cart"}.</div>}
 
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="client-mobile-fields space-y-4">
             <label className="block text-sm font-semibold text-gray-300">
               Email address
               <input id="client-email" className={`mt-1.5 ${inputClass}`} type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" required />

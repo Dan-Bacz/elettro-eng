@@ -96,7 +96,7 @@ export default function OrderForm({ product, onClose }: OrderFormProps) {
   return (
     <ClientSessionGate>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div className="client-mobile-fields max-h-[calc(100dvh_-_2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl bg-white p-4 shadow-2xl sm:p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-black text-gray-900">Order Product</h2>
           <button

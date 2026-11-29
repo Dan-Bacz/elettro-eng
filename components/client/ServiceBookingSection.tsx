@@ -208,7 +208,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
   if (result) {
     return (
       <section className="mt-10">
-        <div className="rounded-2xl bg-white border border-gray-200 shadow-xl p-8 sm:p-10 text-center">
+        <div className="rounded-2xl bg-white border border-gray-200 shadow-xl p-4 sm:p-10 text-center">
           <div className="mx-auto flex items-center justify-center w-20 h-20 rounded-full bg-green-100">
             <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -359,7 +359,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
 
       {/* Booking form */}
       {formOpen && (
-        <div className="mt-8 rounded-2xl border border-gray-200 bg-gray-50 p-6 sm:p-8">
+        <div className="mt-8 min-w-0 rounded-2xl border border-gray-200 bg-gray-50 p-4 sm:p-8">
           <div className="flex items-center gap-3">
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-yellow-400/10 border border-yellow-400/30">
               <svg className="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -378,7 +378,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <form onSubmit={handleSubmit} className="client-mobile-fields mt-6 space-y-5 [&_input]:min-w-0 [&_select]:min-w-0">
             {/* Contact */}
             <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">Contact Information</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -430,7 +430,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
                   </div>
                   {locationLoading && <span className="text-xs font-semibold text-gray-500">Loading locations…</span>}
                 </div>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-province">Province <span className="text-red-500">*</span></label>
                     <select
@@ -479,7 +479,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
                     </select>
                     {errors.barangay && <p className="mt-1 text-xs text-red-600">{errors.barangay}</p>}
                   </div>
-                  <div className="sm:col-span-3">
+                  <div className="lg:col-span-3">
                     <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-address">Full Address <span className="text-red-500">*</span></label>
                     <input
                       id="ib-address"
