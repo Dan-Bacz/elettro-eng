@@ -3,13 +3,14 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { GridIcon, InboxIcon, HammerIcon, PackageIcon, UsersIcon, BarChartIcon, BellIcon, GearIcon, LogoutIcon, CartIcon, ActivityIcon } from './icons'
+import { GridIcon, InboxIcon, HammerIcon, PackageIcon, UsersIcon, BarChartIcon, BellIcon, GearIcon, LogoutIcon, CartIcon, ActivityIcon, WalletIcon } from './icons'
 
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: GridIcon, href: '/admin/dashboard' },
   { key: 'projects', label: 'Projects', icon: HammerIcon, href: '/admin/projects' },
   { key: 'bookings', label: 'Bookings', icon: InboxIcon, href: '/admin/bookings' },
   { key: 'sales', label: 'Sales', icon: CartIcon, href: '/admin/sales' },
+  { key: 'e-wallet', label: 'E-Wallet', icon: WalletIcon, href: '/admin/e-wallet' },
   { key: 'materials-requests', label: 'Materials Requests', icon: PackageIcon, href: '/admin/materials-requests' },
   { key: 'inventory', label: 'Warehouse', icon: PackageIcon, href: '/admin/inventory' },
   { key: 'clients', label: 'Clients', icon: UsersIcon, href: '/admin/clients' },

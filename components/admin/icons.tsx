@@ -21,6 +21,13 @@ function base(props: IconProps, children: ReactNode) {
   )
 }
 
+export function WalletIcon(props: IconProps) {
+  return base(props, <>
+    <path d="M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7" />
+    <path d="M21 13h-5a2 2 0 0 0 0 4h5" />
+  </>)
+}
+
 export function InboxIcon(props: IconProps) {
   return base(
     props,
