@@ -63,7 +63,7 @@ export default async function AdminEWalletPage() {
     .filter(credit => credit.paidAt.getTime() <= holdingCutoff)
     .reduce((sum, credit) => sum + credit.netAmount, 0)
   const creditsOnHold = netCollections - creditsPastHold
-  const hasSyncedAmounts = canSync && (credits.length > 0 || syncFailures === 0)
+  const hasSyncedAmounts = canSync && (credits.length > 0 || (candidates.length > 0 && syncFailures === 0))
 
   return (
     <div className="space-y-6">
@@ -129,7 +129,15 @@ export default async function AdminEWalletPage() {
           <h2 className="font-bold text-slate-950">Verified SikatPay transactions</h2>
         </div>
         {credits.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-slate-600">No verified live payments to show.</p>
+          <p className="px-5 py-6 text-sm text-slate-600">
+            {!canSync
+              ? 'Live payment sync is unavailable.'
+              : syncFailures > 0
+                ? 'SikatPay did not verify all linked payments. Refresh to retry.'
+                : candidates.length === 0
+                  ? 'Elettro has no eligible orders or checkouts linked to a SikatPay payment.'
+                  : 'SikatPay returned no live paid credits for the linked orders and checkouts.'}
+          </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-700">
