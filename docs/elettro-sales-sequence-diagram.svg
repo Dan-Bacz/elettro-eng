@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1455" viewBox="0 0 1640 1455" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+<title id="title">Elettro sales department sequence diagram</title>
+<desc id="desc">Sales staff sign in, check available stock, record a cash sale and print the receipt.</desc>
+<defs><marker id="request" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 0 10 Z" fill="#2457a6"/></marker><marker id="response" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 0 10 Z" fill="#4b5a70"/></marker></defs>
+<rect x="0" y="0" width="1640" height="1455" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="32" y="54" font-size="41" fill="#172741" font-weight="700" text-anchor="start">Sales department sequence diagram</text>
+<text x="32" y="86" font-size="20" fill="#4b5a70" font-weight="400" text-anchor="start">Elettro web portal / Sign-in, point of sale and receipt printing</text>
+<rect x="47" y="105" width="266" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="180" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Sales staff</text>
+<text x="180" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Actor</text>
+<line x1="180" y1="162" x2="180" y2="1401" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="467" y="105" width="266" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="600" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Sales web portal</text>
+<text x="600" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Next.js pages</text>
+<line x1="600" y1="162" x2="600" y2="1401" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="887" y="105" width="266" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="1020" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Next.js API</text>
+<text x="1020" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Auth, sales and receipts</text>
+<line x1="1020" y1="162" x2="1020" y2="1401" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="1307" y="105" width="266" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="1440" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Prisma / PostgreSQL</text>
+<text x="1440" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Sales stock and transactions</text>
+<line x1="1440" y1="162" x2="1440" y2="1401" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="32" y="185" width="1576" height="32" fill="#e6edf8" rx="6"/>
+<text x="46" y="206" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Sign in to the sales portal</text>
+<line x1="180" y1="242" x2="600" y2="242" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="284.5" y="223" width="211" height="17" fill="#f6f8fc" rx="0"/>
+<text x="390" y="236" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Enter sales staff credentials</text>
+<line x1="600" y1="272" x2="1020" y2="272" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="659" y="253" width="302" height="17" fill="#f6f8fc" rx="0"/>
+<text x="810" y="266" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">POST /api/auth/login (expectedRole: SALES)</text>
+<line x1="1020" y1="302" x2="1440" y2="302" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1163" y="283" width="134" height="17" fill="#f6f8fc" rx="0"/>
+<text x="1230" y="296" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Find staff account</text>
+<line x1="1440" y1="332" x2="1020" y2="332" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="1177" y="313" width="106" height="17" fill="#f6f8fc" rx="0"/>
+<text x="1230" y="326" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Account record</text>
+<path d="M1020 362 h32 v14 h-31" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<text x="1027" y="355" font-size="13" fill="#2457a6" font-weight="400" text-anchor="start">Check password, role and account status</text>
+<line x1="1020" y1="403" x2="600" y2="403" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="732.5" y="384" width="155" height="17" fill="#f6f8fc" rx="0"/>
+<text x="810" y="397" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return session cookie</text>
+<line x1="600" y1="433" x2="180" y2="433" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="316" y="414" width="148" height="17" fill="#f6f8fc" rx="0"/>
+<text x="390" y="427" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Open sales dashboard</text>
+<rect x="32" y="463" width="1576" height="32" fill="#e6edf8" rx="6"/>
+<text x="46" y="484" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Load the POS and prepare the cash sale</text>
+<line x1="180" y1="520" x2="600" y2="520" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="323" y="501" width="134" height="17" fill="#f6f8fc" rx="0"/>
+<text x="390" y="514" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Open Point of Sale</text>
+<line x1="600" y1="550" x2="1020" y2="550" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="736" y="531" width="148" height="17" fill="#f6f8fc" rx="0"/>
+<text x="810" y="544" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">GET /api/sales-sales</text>
+<line x1="1020" y1="580" x2="1440" y2="580" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1131.5" y="561" width="197" height="17" fill="#f6f8fc" rx="0"/>
+<text x="1230" y="574" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Read stock and recent sales</text>
+<line x1="1440" y1="610" x2="1020" y2="610" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="1149" y="591" width="162" height="17" fill="#f6f8fc" rx="0"/>
+<text x="1230" y="604" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Stock and sale records</text>
+<line x1="1020" y1="640" x2="600" y2="640" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="683.5" y="621" width="253" height="17" fill="#f6f8fc" rx="0"/>
+<text x="810" y="634" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return available products and sales</text>
+<line x1="180" y1="670" x2="600" y2="670" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="260" y="651" width="260" height="17" fill="#f6f8fc" rx="0"/>
+<text x="390" y="664" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Add products and enter cash received</text>
+<line x1="600" y1="700" x2="180" y2="700" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="267" y="681" width="246" height="17" fill="#f6f8fc" rx="0"/>
+<text x="390" y="694" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Display total and estimated change</text>
+<rect x="32" y="730" width="1576" height="32" fill="#e6edf8" rx="6"/>
+<text x="46" y="751" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Record the sale</text>
+<line x1="180" y1="787" x2="600" y2="787" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="340.5" y="768" width="99" height="17" fill="#f6f8fc" rx="0"/>
+<text x="390" y="781" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Complete sale</text>
+<line x1="600" y1="817" x2="1020" y2="817" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="662.5" y="798" width="295" height="17" fill="#f6f8fc" rx="0"/>
+<text x="810" y="811" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">POST /api/sales-sales (items and payment)</text>
+<line x1="1020" y1="847" x2="1440" y2="847" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1065" y="828" width="330" height="17" fill="#f6f8fc" rx="0"/>
+<text x="1230" y="841" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Begin transaction and read current Sales stock</text>
+<line x1="1440" y1="877" x2="1020" y2="877" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="1089.5" y="858" width="281" height="17" fill="#f6f8fc" rx="0"/>
+<text x="1230" y="871" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Available quantities and selling prices</text>
+<path d="M1020 907 h32 v14 h-31" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<text x="1027" y="900" font-size="13" fill="#2457a6" font-weight="400" text-anchor="start">Validate stock and prices, then calculate total and change</text>
+<line x1="1020" y1="948" x2="1440" y2="948" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1075.5" y="929" width="309" height="17" fill="#f6f8fc" rx="0"/>
+<text x="1230" y="942" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Save sale and line items with POS reference</text>
+<line x1="1440" y1="978" x2="1020" y2="978" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="1128" y="959" width="204" height="17" fill="#f6f8fc" rx="0"/>
+<text x="1230" y="972" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Commit and return saved sale</text>
+<line x1="1020" y1="1008" x2="600" y2="1008" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="704.5" y="989" width="211" height="17" fill="#f6f8fc" rx="0"/>
+<text x="810" y="1002" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">201 Created with sale details</text>
+<line x1="600" y1="1038" x2="180" y2="1038" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="232" y="1019" width="316" height="17" fill="#f6f8fc" rx="0"/>
+<text x="390" y="1032" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Prepare printable receipt and show reference</text>
+<line x1="600" y1="1068" x2="1020" y2="1068" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="662.5" y="1049" width="295" height="17" fill="#f6f8fc" rx="0"/>
+<text x="810" y="1062" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">GET /api/sales-sales to refresh POS stock</text>
+<rect x="42" y="1083" width="1556" height="27" fill="#eef3fa" rx="5"/>
+<text x="55" y="1101" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="start">If stock, price or payment validation fails, the API returns an error and the portal keeps the sale form open.</text>
+<rect x="32" y="1133" width="1576" height="32" fill="#e6edf8" rx="6"/>
+<text x="46" y="1154" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Reopen a saved receipt when needed</text>
+<line x1="180" y1="1190" x2="600" y2="1190" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="232" y="1171" width="316" height="17" fill="#f6f8fc" rx="0"/>
+<text x="390" y="1184" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Open Sales Receipts and choose a date filter</text>
+<line x1="600" y1="1220" x2="1020" y2="1220" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="673" y="1201" width="274" height="17" fill="#f6f8fc" rx="0"/>
+<text x="810" y="1214" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">GET /api/sales-sales with date filters</text>
+<line x1="1020" y1="1250" x2="1440" y2="1250" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1107" y="1231" width="246" height="17" fill="#f6f8fc" rx="0"/>
+<text x="1230" y="1244" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Read matching sales and line items</text>
+<line x1="1440" y1="1280" x2="1020" y2="1280" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="1180.5" y="1261" width="99" height="17" fill="#f6f8fc" rx="0"/>
+<text x="1230" y="1274" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Sales records</text>
+<line x1="1020" y1="1310" x2="600" y2="1310" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="743" y="1291" width="134" height="17" fill="#f6f8fc" rx="0"/>
+<text x="810" y="1304" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return saved sales</text>
+<line x1="180" y1="1340" x2="600" y2="1340" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="316" y="1321" width="148" height="17" fill="#f6f8fc" rx="0"/>
+<text x="390" y="1334" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Select Print receipt</text>
+<line x1="600" y1="1370" x2="180" y2="1370" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="295" y="1351" width="190" height="17" fill="#f6f8fc" rx="0"/>
+<text x="390" y="1364" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Open the printable receipt</text>
+<text x="32" y="1434" font-size="14" fill="#4b5a70" font-weight="400" text-anchor="start">Solid arrow = request or action  /  Dashed arrow = response</text>
+</svg>

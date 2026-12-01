@@ -1,0 +1,984 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2140" height="3839" viewBox="0 0 2140 3839" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif"><title id="title">Elettro system class diagram</title><desc id="desc">Android staff classes, web modules, PostgreSQL domain models and their Prisma associations.</desc><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#667892"/></marker></defs><rect width="100%" height="100%" fill="#f6f8fc"/>
+<text x="28" y="65" fill="#172741" font-size="47" font-weight="700">Elettro Engineering Enterprises</text>
+<text x="28" y="100" fill="#4b5a70" font-size="22" font-weight="400">System class diagram  /  Android staff app, Next.js web app and PostgreSQL domain</text>
+<text x="28" y="165" fill="#172741" font-size="29" font-weight="700">Application dependencies</text>
+<text x="28" y="192" fill="#4b5a70" font-size="15" font-weight="400">Module-level view of the web app and the shared backend.</text>
+<g id="Android staff app">
+<rect x="28" y="205" width="506" height="104" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="206" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="224" fill="#2457a6" font-size="11" font-weight="700">JVM classes</text>
+<text x="42" y="246" fill="#172741" font-size="19" font-weight="700">Android staff app</text>
+<text x="42" y="275" fill="#172741" font-size="14" font-weight="400">Native staff dashboards and sign-in</text>
+<text x="42" y="296" fill="#172741" font-size="14" font-weight="400">ApiClient + WebViewActivity</text>
+</g>
+<g id="Next.js web app">
+<rect x="554" y="205" width="506" height="104" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="206" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="224" fill="#087769" font-size="11" font-weight="700">React / App Router modules</text>
+<text x="568" y="246" fill="#172741" font-size="19" font-weight="700">Next.js web app</text>
+<text x="568" y="275" fill="#172741" font-size="14" font-weight="400">Public storefront + client portal</text>
+<text x="568" y="296" fill="#172741" font-size="14" font-weight="400">Admin, technician, warehouse, sales and rider portals</text>
+</g>
+<g id="Next.js server">
+<rect x="1080" y="205" width="506" height="104" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="206" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="224" fill="#9b3d57" font-size="11" font-weight="700">API handlers and shared modules</text>
+<text x="1094" y="246" fill="#172741" font-size="19" font-weight="700">Next.js server</text>
+<text x="1094" y="275" fill="#172741" font-size="14" font-weight="400">51 Pages Router API handlers + payment webhook</text>
+<text x="1094" y="296" fill="#172741" font-size="14" font-weight="400">Auth, bookings, orders, sales, warehouse and reporting</text>
+</g>
+<g id="Prisma Client">
+<rect x="1606" y="205" width="506" height="104" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="206" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="224" fill="#845514" font-size="11" font-weight="700">Data access module</text>
+<text x="1620" y="246" fill="#172741" font-size="19" font-weight="700">Prisma Client</text>
+<text x="1620" y="275" fill="#172741" font-size="14" font-weight="400">PostgreSQL</text>
+<text x="1620" y="296" fill="#172741" font-size="14" font-weight="400">Domain models and associations shown below</text>
+</g>
+<path d="M281 309 V390 H1255 V309" fill="none" stroke="#667892" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<path d="M807 309 V356 H1185 V309" fill="none" stroke="#667892" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<path d="M1382 309 V356 H1859 V309" fill="none" stroke="#667892" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="474" y="382" fill="#4b5a70" font-size="13" font-weight="700">HTTPS / JSON</text>
+<text x="940" y="348" fill="#4b5a70" font-size="13" font-weight="700">HTTP / JSON</text>
+<text x="1560" y="348" fill="#4b5a70" font-size="13" font-weight="700">ORM queries</text>
+<text x="28" y="429" fill="#172741" font-size="15" font-weight="700">Server integrations</text>
+<text x="179" y="429" fill="#4b5a70" font-size="15" font-weight="400">Gmail SMTP (email)   /   TextBee (SMS)   /   Cloudinary (media)   /   SikatPay (checkout and webhooks)</text>
+<text x="28" y="488" fill="#172741" font-size="29" font-weight="700">Android classes</text>
+<text x="28" y="515" fill="#4b5a70" font-size="15" font-weight="400">15 top-level classes. Each card lists the superclass and selected dependencies found in source. Uses = dependency  /  Opens = navigation.</text>
+<g id="SplashActivity">
+<rect x="28" y="527" width="506" height="104" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="528" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="546" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="42" y="568" fill="#172741" font-size="19" font-weight="700">SplashActivity</text>
+<text x="42" y="597" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+<text x="42" y="618" fill="#172741" font-size="14" font-weight="400">Opens MainActivity</text>
+</g>
+<g id="MainActivity">
+<rect x="554" y="527" width="506" height="167" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="528" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="546" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="568" y="568" fill="#172741" font-size="19" font-weight="700">MainActivity</text>
+<text x="568" y="597" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+<text x="568" y="618" fill="#172741" font-size="14" font-weight="400">Uses ApiClient</text>
+<text x="568" y="639" fill="#172741" font-size="14" font-weight="400">Opens SignupActivity</text>
+<text x="568" y="660" fill="#172741" font-size="14" font-weight="400">Opens ForgotPasswordActivity</text>
+<text x="568" y="681" fill="#172741" font-size="14" font-weight="400">Opens WebViewActivity</text>
+</g>
+<g id="SignupActivity">
+<rect x="1080" y="527" width="506" height="104" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="528" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="546" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="1094" y="568" fill="#172741" font-size="19" font-weight="700">SignupActivity</text>
+<text x="1094" y="597" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+<text x="1094" y="618" fill="#172741" font-size="14" font-weight="400">Uses ApiClient</text>
+</g>
+<g id="ForgotPasswordActivity">
+<rect x="1606" y="527" width="506" height="125" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="528" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="546" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="1620" y="568" fill="#172741" font-size="19" font-weight="700">ForgotPasswordActivity</text>
+<text x="1620" y="597" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+<text x="1620" y="618" fill="#172741" font-size="14" font-weight="400">Uses ApiClient</text>
+<text x="1620" y="639" fill="#172741" font-size="14" font-weight="400">Opens MainActivity</text>
+</g>
+<g id="AdminDashboardActivity">
+<rect x="28" y="644" width="506" height="125" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="645" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="663" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="42" y="685" fill="#172741" font-size="19" font-weight="700">AdminDashboardActivity</text>
+<text x="42" y="714" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+<text x="42" y="735" fill="#172741" font-size="14" font-weight="400">Uses ApiClient, GreetingUpdater, AdminTrendChartView</text>
+<text x="42" y="756" fill="#172741" font-size="14" font-weight="400">Opens MainActivity</text>
+</g>
+<g id="TechnicianDashboardActivity">
+<rect x="554" y="707" width="506" height="146" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="708" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="726" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="568" y="748" fill="#172741" font-size="19" font-weight="700">TechnicianDashboardActivity</text>
+<text x="568" y="777" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+<text x="568" y="798" fill="#172741" font-size="14" font-weight="400">Uses ApiClient, GreetingUpdater</text>
+<text x="568" y="819" fill="#172741" font-size="14" font-weight="400">Opens WebViewActivity</text>
+<text x="568" y="840" fill="#172741" font-size="14" font-weight="400">Opens MainActivity</text>
+</g>
+<g id="RiderDashboardActivity">
+<rect x="1080" y="644" width="506" height="125" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="645" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="663" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="1094" y="685" fill="#172741" font-size="19" font-weight="700">RiderDashboardActivity</text>
+<text x="1094" y="714" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+<text x="1094" y="735" fill="#172741" font-size="14" font-weight="400">Uses ApiClient, GreetingUpdater</text>
+<text x="1094" y="756" fill="#172741" font-size="14" font-weight="400">Opens MainActivity</text>
+</g>
+<g id="DepartmentDashboardActivity">
+<rect x="1606" y="665" width="506" height="125" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="666" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="684" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="1620" y="706" fill="#172741" font-size="19" font-weight="700">DepartmentDashboardActivity</text>
+<text x="1620" y="735" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+<text x="1620" y="756" fill="#172741" font-size="14" font-weight="400">Uses ApiClient</text>
+<text x="1620" y="777" fill="#172741" font-size="14" font-weight="400">Opens MainActivity</text>
+</g>
+<g id="AdminActivity">
+<rect x="28" y="782" width="506" height="83" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="783" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="801" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="42" y="823" fill="#172741" font-size="19" font-weight="700">AdminActivity</text>
+<text x="42" y="852" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+</g>
+<g id="TechActivity">
+<rect x="554" y="866" width="506" height="83" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="867" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="885" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="568" y="907" fill="#172741" font-size="19" font-weight="700">TechActivity</text>
+<text x="568" y="936" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+</g>
+<g id="InventoryActivity">
+<rect x="1080" y="782" width="506" height="83" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="783" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="801" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="1094" y="823" fill="#172741" font-size="19" font-weight="700">InventoryActivity</text>
+<text x="1094" y="852" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+</g>
+<g id="WebViewActivity">
+<rect x="1606" y="803" width="506" height="125" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="804" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="822" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="1620" y="844" fill="#172741" font-size="19" font-weight="700">WebViewActivity</text>
+<text x="1620" y="873" fill="#172741" font-size="14" font-weight="400">Extends AppCompatActivity</text>
+<text x="1620" y="894" fill="#172741" font-size="14" font-weight="400">Uses ApiClient</text>
+<text x="1620" y="915" fill="#172741" font-size="14" font-weight="400">Opens MainActivity</text>
+</g>
+<g id="ApiClient">
+<rect x="28" y="878" width="506" height="104" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="879" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="897" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="42" y="919" fill="#172741" font-size="19" font-weight="700">ApiClient</text>
+<text x="42" y="948" fill="#172741" font-size="14" font-weight="400">get()  post()  put()  patch()</text>
+<text x="42" y="969" fill="#172741" font-size="14" font-weight="400">setAuthToken()</text>
+</g>
+<g id="AdminTrendChartView">
+<rect x="554" y="962" width="506" height="83" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="963" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="981" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="568" y="1003" fill="#172741" font-size="19" font-weight="700">AdminTrendChartView</text>
+<text x="568" y="1032" fill="#172741" font-size="14" font-weight="400">Extends View</text>
+</g>
+<g id="GreetingUpdater">
+<rect x="1080" y="878" width="506" height="62" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="879" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="897" fill="#2457a6" font-size="11" font-weight="700">Java class</text>
+<text x="1094" y="919" fill="#172741" font-size="19" font-weight="700">GreetingUpdater</text>
+</g>
+<text x="28" y="1116" fill="#172741" font-size="29" font-weight="700">Prisma domain classes</text>
+<text x="28" y="1143" fill="#4b5a70" font-size="15" font-weight="400">33 models. Cards show selected attributes and all declared associations, listed at the model that owns the foreign key.</text>
+<text x="28" y="1167" fill="#4b5a70" font-size="15" font-weight="400">Association format    multiplicity at this class  &#9472;  multiplicity at target class  &#8226;  TargetClass  &#8226;  role      |      1 exactly one  /  0..1 optional  /  0..* zero or more</text>
+<rect x="28" y="1193" width="506" height="44" rx="8" fill="#2457a6" stroke="none"/>
+<text x="43" y="1222" fill="#fff" font-size="19" font-weight="700">Accounts and settings</text>
+<g id="User">
+<rect x="28" y="1250" width="506" height="188" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="1251" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="1269" fill="#2457a6" font-size="11" font-weight="700">Prisma model</text>
+<text x="42" y="1291" fill="#172741" font-size="19" font-weight="700">User</text>
+<text x="42" y="1320" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="42" y="1341" fill="#172741" font-size="14" font-weight="400">name : String</text>
+<text x="42" y="1362" fill="#172741" font-size="14" font-weight="400">email : String</text>
+<text x="42" y="1383" fill="#172741" font-size="14" font-weight="400">password : String?</text>
+<text x="42" y="1404" fill="#172741" font-size="14" font-weight="400">role : Role</text>
+<text x="42" y="1425" fill="#172741" font-size="14" font-weight="400">status : UserStatus</text>
+</g>
+<g id="EmailVerificationToken">
+<rect x="28" y="1451" width="506" height="203" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="1452" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="1470" fill="#2457a6" font-size="11" font-weight="700">Prisma model</text>
+<text x="42" y="1492" fill="#172741" font-size="19" font-weight="700">EmailVerificationToken</text>
+<text x="42" y="1521" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="42" y="1542" fill="#172741" font-size="14" font-weight="400">tokenHash : String</text>
+<text x="42" y="1563" fill="#172741" font-size="14" font-weight="400">expiresAt : DateTime</text>
+<text x="42" y="1584" fill="#172741" font-size="14" font-weight="400">usedAt : DateTime?</text>
+<line x1="42" y1="1597" x2="520" y2="1597" stroke="#d1daea" stroke-width="1.3" />
+<text x="42" y="1615" fill="#2457a6" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="42" y="1635" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="82" y1="1631" x2="102" y2="1631" stroke="#2457a6" stroke-width="1.3" />
+<text x="109" y="1635" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="152" y="1635" fill="#2457a6" font-size="14" font-weight="700">User</text>
+</a>
+<text x="402" y="1635" fill="#4b5a70" font-size="11" font-weight="400">user</text>
+</g>
+<g id="PasswordResetCode">
+<rect x="28" y="1667" width="506" height="203" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="1668" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="1686" fill="#2457a6" font-size="11" font-weight="700">Prisma model</text>
+<text x="42" y="1708" fill="#172741" font-size="19" font-weight="700">PasswordResetCode</text>
+<text x="42" y="1737" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="42" y="1758" fill="#172741" font-size="14" font-weight="400">codeHash : String</text>
+<text x="42" y="1779" fill="#172741" font-size="14" font-weight="400">expiresAt : DateTime</text>
+<text x="42" y="1800" fill="#172741" font-size="14" font-weight="400">attempts : Int</text>
+<line x1="42" y1="1813" x2="520" y2="1813" stroke="#d1daea" stroke-width="1.3" />
+<text x="42" y="1831" fill="#2457a6" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="42" y="1851" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="82" y1="1847" x2="102" y2="1847" stroke="#2457a6" stroke-width="1.3" />
+<text x="109" y="1851" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="152" y="1851" fill="#2457a6" font-size="14" font-weight="700">User</text>
+</a>
+<text x="402" y="1851" fill="#4b5a70" font-size="11" font-weight="400">user</text>
+</g>
+<g id="AuthRateLimit">
+<rect x="28" y="1883" width="506" height="125" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="1884" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="1902" fill="#2457a6" font-size="11" font-weight="700">Prisma model</text>
+<text x="42" y="1924" fill="#172741" font-size="19" font-weight="700">AuthRateLimit</text>
+<text x="42" y="1953" fill="#172741" font-size="14" font-weight="400">key : String  {PK}</text>
+<text x="42" y="1974" fill="#172741" font-size="14" font-weight="400">count : Int</text>
+<text x="42" y="1995" fill="#172741" font-size="14" font-weight="400">windowStartedAt : DateTime</text>
+</g>
+<g id="Notification">
+<rect x="28" y="2021" width="506" height="203" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="2022" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="2040" fill="#2457a6" font-size="11" font-weight="700">Prisma model</text>
+<text x="42" y="2062" fill="#172741" font-size="19" font-weight="700">Notification</text>
+<text x="42" y="2091" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="42" y="2112" fill="#172741" font-size="14" font-weight="400">type : String</text>
+<text x="42" y="2133" fill="#172741" font-size="14" font-weight="400">title : String</text>
+<text x="42" y="2154" fill="#172741" font-size="14" font-weight="400">message : String?</text>
+<line x1="42" y1="2167" x2="520" y2="2167" stroke="#d1daea" stroke-width="1.3" />
+<text x="42" y="2185" fill="#2457a6" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="42" y="2205" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="82" y1="2201" x2="102" y2="2201" stroke="#2457a6" stroke-width="1.3" />
+<text x="109" y="2205" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="152" y="2205" fill="#2457a6" font-size="14" font-weight="700">User</text>
+</a>
+<text x="402" y="2205" fill="#4b5a70" font-size="11" font-weight="400">user</text>
+</g>
+<g id="LeaveRequest">
+<rect x="28" y="2237" width="506" height="224" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="2238" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="2256" fill="#2457a6" font-size="11" font-weight="700">Prisma model</text>
+<text x="42" y="2278" fill="#172741" font-size="19" font-weight="700">LeaveRequest</text>
+<text x="42" y="2307" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="42" y="2328" fill="#172741" font-size="14" font-weight="400">type : LeaveType</text>
+<text x="42" y="2349" fill="#172741" font-size="14" font-weight="400">fromDate : DateTime</text>
+<text x="42" y="2370" fill="#172741" font-size="14" font-weight="400">toDate : DateTime</text>
+<text x="42" y="2391" fill="#172741" font-size="14" font-weight="400">status : LeaveStatus</text>
+<line x1="42" y1="2404" x2="520" y2="2404" stroke="#d1daea" stroke-width="1.3" />
+<text x="42" y="2422" fill="#2457a6" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="42" y="2442" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="82" y1="2438" x2="102" y2="2438" stroke="#2457a6" stroke-width="1.3" />
+<text x="109" y="2442" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="152" y="2442" fill="#2457a6" font-size="14" font-weight="700">User</text>
+</a>
+<text x="402" y="2442" fill="#4b5a70" font-size="11" font-weight="400">tech</text>
+</g>
+<g id="LeaveCredits">
+<rect x="28" y="2474" width="506" height="203" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="2475" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="2493" fill="#2457a6" font-size="11" font-weight="700">Prisma model</text>
+<text x="42" y="2515" fill="#172741" font-size="19" font-weight="700">LeaveCredits</text>
+<text x="42" y="2544" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="42" y="2565" fill="#172741" font-size="14" font-weight="400">vacation : Int</text>
+<text x="42" y="2586" fill="#172741" font-size="14" font-weight="400">sick : Int</text>
+<text x="42" y="2607" fill="#172741" font-size="14" font-weight="400">vacationUsed : Int</text>
+<line x1="42" y1="2620" x2="520" y2="2620" stroke="#d1daea" stroke-width="1.3" />
+<text x="42" y="2638" fill="#2457a6" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="42" y="2658" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<line x1="82" y1="2654" x2="102" y2="2654" stroke="#2457a6" stroke-width="1.3" />
+<text x="109" y="2658" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="152" y="2658" fill="#2457a6" font-size="14" font-weight="700">User</text>
+</a>
+<text x="402" y="2658" fill="#4b5a70" font-size="11" font-weight="400">tech</text>
+</g>
+<g id="Setting">
+<rect x="28" y="2690" width="506" height="125" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="2691" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="2709" fill="#2457a6" font-size="11" font-weight="700">Prisma model</text>
+<text x="42" y="2731" fill="#172741" font-size="19" font-weight="700">Setting</text>
+<text x="42" y="2760" fill="#172741" font-size="14" font-weight="400">key : String  {PK}</text>
+<text x="42" y="2781" fill="#172741" font-size="14" font-weight="400">value : String?</text>
+<text x="42" y="2802" fill="#172741" font-size="14" font-weight="400">updatedAt : DateTime</text>
+</g>
+<rect x="554" y="1193" width="506" height="44" rx="8" fill="#087769" stroke="none"/>
+<text x="569" y="1222" fill="#fff" font-size="19" font-weight="700">Bookings and projects</text>
+<g id="Booking">
+<rect x="554" y="1250" width="506" height="226" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="1251" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="1269" fill="#087769" font-size="11" font-weight="700">Prisma model</text>
+<text x="568" y="1291" fill="#172741" font-size="19" font-weight="700">Booking</text>
+<text x="568" y="1320" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="568" y="1341" fill="#172741" font-size="14" font-weight="400">title : String</text>
+<text x="568" y="1362" fill="#172741" font-size="14" font-weight="400">description : String?</text>
+<text x="568" y="1383" fill="#172741" font-size="14" font-weight="400">status : BookingStatus</text>
+<line x1="568" y1="1396" x2="1046" y2="1396" stroke="#d1daea" stroke-width="1.3" />
+<text x="568" y="1414" fill="#087769" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="568" y="1434" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="1430" x2="628" y2="1430" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="1434" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="678" y="1434" fill="#087769" font-size="14" font-weight="700">User</text>
+</a>
+<text x="928" y="1434" fill="#4b5a70" font-size="11" font-weight="400">client</text>
+<text x="568" y="1457" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="1453" x2="628" y2="1453" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="1457" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#User">
+<text x="678" y="1457" fill="#087769" font-size="14" font-weight="700">User</text>
+</a>
+<text x="928" y="1457" fill="#4b5a70" font-size="11" font-weight="400">assignedTo</text>
+</g>
+<g id="BookingBlackoutDate">
+<rect x="554" y="1489" width="506" height="146" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="1490" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="1508" fill="#087769" font-size="11" font-weight="700">Prisma model</text>
+<text x="568" y="1530" fill="#172741" font-size="19" font-weight="700">BookingBlackoutDate</text>
+<text x="568" y="1559" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="568" y="1580" fill="#172741" font-size="14" font-weight="400">date : DateTime</text>
+<text x="568" y="1601" fill="#172741" font-size="14" font-weight="400">reason : String?</text>
+<text x="568" y="1622" fill="#172741" font-size="14" font-weight="400">createdById : String?</text>
+</g>
+<g id="Project">
+<rect x="554" y="1648" width="506" height="203" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="1649" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="1667" fill="#087769" font-size="11" font-weight="700">Prisma model</text>
+<text x="568" y="1689" fill="#172741" font-size="19" font-weight="700">Project</text>
+<text x="568" y="1718" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="568" y="1739" fill="#172741" font-size="14" font-weight="400">title : String</text>
+<text x="568" y="1760" fill="#172741" font-size="14" font-weight="400">description : String?</text>
+<text x="568" y="1781" fill="#172741" font-size="14" font-weight="400">status : BookingStatus</text>
+<line x1="568" y1="1794" x2="1046" y2="1794" stroke="#d1daea" stroke-width="1.3" />
+<text x="568" y="1812" fill="#087769" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="568" y="1832" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<line x1="608" y1="1828" x2="628" y2="1828" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="1832" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#Booking">
+<text x="678" y="1832" fill="#087769" font-size="14" font-weight="700">Booking</text>
+</a>
+<text x="928" y="1832" fill="#4b5a70" font-size="11" font-weight="400">booking</text>
+</g>
+<g id="ProjectAssignment">
+<rect x="554" y="1864" width="506" height="184" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="1865" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="1883" fill="#087769" font-size="11" font-weight="700">Prisma model</text>
+<text x="568" y="1905" fill="#172741" font-size="19" font-weight="700">ProjectAssignment</text>
+<text x="568" y="1934" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="568" y="1955" fill="#172741" font-size="14" font-weight="400">createdAt : DateTime</text>
+<line x1="568" y1="1968" x2="1046" y2="1968" stroke="#d1daea" stroke-width="1.3" />
+<text x="568" y="1986" fill="#087769" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="568" y="2006" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="2002" x2="628" y2="2002" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="2006" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#Project">
+<text x="678" y="2006" fill="#087769" font-size="14" font-weight="700">Project</text>
+</a>
+<text x="928" y="2006" fill="#4b5a70" font-size="11" font-weight="400">project</text>
+<text x="568" y="2029" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="2025" x2="628" y2="2025" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="2029" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="678" y="2029" fill="#087769" font-size="14" font-weight="700">User</text>
+</a>
+<text x="928" y="2029" fill="#4b5a70" font-size="11" font-weight="400">tech</text>
+</g>
+<g id="TechnicianActivity">
+<rect x="554" y="2061" width="506" height="205" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="2062" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="2080" fill="#087769" font-size="11" font-weight="700">Prisma model</text>
+<text x="568" y="2102" fill="#172741" font-size="19" font-weight="700">TechnicianActivity</text>
+<text x="568" y="2131" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="568" y="2152" fill="#172741" font-size="14" font-weight="400">message : String</text>
+<text x="568" y="2173" fill="#172741" font-size="14" font-weight="400">createdAt : DateTime</text>
+<line x1="568" y1="2186" x2="1046" y2="2186" stroke="#d1daea" stroke-width="1.3" />
+<text x="568" y="2204" fill="#087769" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="568" y="2224" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="2220" x2="628" y2="2220" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="2224" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="678" y="2224" fill="#087769" font-size="14" font-weight="700">User</text>
+</a>
+<text x="928" y="2224" fill="#4b5a70" font-size="11" font-weight="400">tech</text>
+<text x="568" y="2247" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="2243" x2="628" y2="2243" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="2247" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#Booking">
+<text x="678" y="2247" fill="#087769" font-size="14" font-weight="700">Booking</text>
+</a>
+<text x="928" y="2247" fill="#4b5a70" font-size="11" font-weight="400">booking</text>
+</g>
+<g id="Report">
+<rect x="554" y="2279" width="506" height="226" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="2280" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="2298" fill="#087769" font-size="11" font-weight="700">Prisma model</text>
+<text x="568" y="2320" fill="#172741" font-size="19" font-weight="700">Report</text>
+<text x="568" y="2349" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="568" y="2370" fill="#172741" font-size="14" font-weight="400">content : String</text>
+<text x="568" y="2391" fill="#172741" font-size="14" font-weight="400">progress : Int?</text>
+<text x="568" y="2412" fill="#172741" font-size="14" font-weight="400">workDone : String?</text>
+<line x1="568" y1="2425" x2="1046" y2="2425" stroke="#d1daea" stroke-width="1.3" />
+<text x="568" y="2443" fill="#087769" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="568" y="2463" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="2459" x2="628" y2="2459" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="2463" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="678" y="2463" fill="#087769" font-size="14" font-weight="700">User</text>
+</a>
+<text x="928" y="2463" fill="#4b5a70" font-size="11" font-weight="400">author</text>
+<text x="568" y="2486" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="2482" x2="628" y2="2482" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="2486" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#Booking">
+<text x="678" y="2486" fill="#087769" font-size="14" font-weight="700">Booking</text>
+</a>
+<text x="928" y="2486" fill="#4b5a70" font-size="11" font-weight="400">booking</text>
+</g>
+<g id="MaterialRequest">
+<rect x="554" y="2518" width="506" height="226" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="2519" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="2537" fill="#087769" font-size="11" font-weight="700">Prisma model</text>
+<text x="568" y="2559" fill="#172741" font-size="19" font-weight="700">MaterialRequest</text>
+<text x="568" y="2588" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="568" y="2609" fill="#172741" font-size="14" font-weight="400">material : String</text>
+<text x="568" y="2630" fill="#172741" font-size="14" font-weight="400">quantity : Int</text>
+<text x="568" y="2651" fill="#172741" font-size="14" font-weight="400">unit : String?</text>
+<line x1="568" y1="2664" x2="1046" y2="2664" stroke="#d1daea" stroke-width="1.3" />
+<text x="568" y="2682" fill="#087769" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="568" y="2702" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="2698" x2="628" y2="2698" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="2702" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="678" y="2702" fill="#087769" font-size="14" font-weight="700">User</text>
+</a>
+<text x="928" y="2702" fill="#4b5a70" font-size="11" font-weight="400">tech</text>
+<text x="568" y="2725" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="2721" x2="628" y2="2721" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="2725" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#Booking">
+<text x="678" y="2725" fill="#087769" font-size="14" font-weight="700">Booking</text>
+</a>
+<text x="928" y="2725" fill="#4b5a70" font-size="11" font-weight="400">booking</text>
+</g>
+<g id="ProjectMaterialUsage">
+<rect x="554" y="2757" width="506" height="249" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="2758" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="2776" fill="#087769" font-size="11" font-weight="700">Prisma model</text>
+<text x="568" y="2798" fill="#172741" font-size="19" font-weight="700">ProjectMaterialUsage</text>
+<text x="568" y="2827" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="568" y="2848" fill="#172741" font-size="14" font-weight="400">materialName : String?</text>
+<text x="568" y="2869" fill="#172741" font-size="14" font-weight="400">quantity : Int</text>
+<text x="568" y="2890" fill="#172741" font-size="14" font-weight="400">unit : String?</text>
+<line x1="568" y1="2903" x2="1046" y2="2903" stroke="#d1daea" stroke-width="1.3" />
+<text x="568" y="2921" fill="#087769" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="568" y="2941" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="2937" x2="628" y2="2937" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="2941" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#Booking">
+<text x="678" y="2941" fill="#087769" font-size="14" font-weight="700">Booking</text>
+</a>
+<text x="928" y="2941" fill="#4b5a70" font-size="11" font-weight="400">booking</text>
+<text x="568" y="2964" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="2960" x2="628" y2="2960" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="2964" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#InventoryItem">
+<text x="678" y="2964" fill="#087769" font-size="14" font-weight="700">InventoryItem</text>
+</a>
+<text x="928" y="2964" fill="#4b5a70" font-size="11" font-weight="400">inventoryItem</text>
+<text x="568" y="2987" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="2983" x2="628" y2="2983" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="2987" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="678" y="2987" fill="#087769" font-size="14" font-weight="700">User</text>
+</a>
+<text x="928" y="2987" fill="#4b5a70" font-size="11" font-weight="400">tech</text>
+</g>
+<g id="ProjectMaterialUsageEvidence">
+<rect x="554" y="3019" width="506" height="161" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="3020" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="3038" fill="#087769" font-size="11" font-weight="700">Prisma model</text>
+<text x="568" y="3060" fill="#172741" font-size="19" font-weight="700">ProjectMaterialUsageEvidence</text>
+<text x="568" y="3089" fill="#172741" font-size="14" font-weight="400">receiptPhoto : String</text>
+<text x="568" y="3110" fill="#172741" font-size="14" font-weight="400">productPhoto : String</text>
+<line x1="568" y1="3123" x2="1046" y2="3123" stroke="#d1daea" stroke-width="1.3" />
+<text x="568" y="3141" fill="#087769" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="568" y="3161" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<line x1="608" y1="3157" x2="628" y2="3157" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="3161" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#ProjectMaterialUsage">
+<text x="678" y="3161" fill="#087769" font-size="14" font-weight="700">ProjectMaterialUsage</text>
+</a>
+<text x="928" y="3161" fill="#4b5a70" font-size="11" font-weight="400">usage</text>
+</g>
+<g id="StaffRating">
+<rect x="554" y="3193" width="506" height="249" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="3194" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="3212" fill="#087769" font-size="11" font-weight="700">Prisma model</text>
+<text x="568" y="3234" fill="#172741" font-size="19" font-weight="700">StaffRating</text>
+<text x="568" y="3263" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="568" y="3284" fill="#172741" font-size="14" font-weight="400">stars : Int</text>
+<text x="568" y="3305" fill="#172741" font-size="14" font-weight="400">comment : String?</text>
+<text x="568" y="3326" fill="#172741" font-size="14" font-weight="400">createdAt : DateTime</text>
+<line x1="568" y1="3339" x2="1046" y2="3339" stroke="#d1daea" stroke-width="1.3" />
+<text x="568" y="3357" fill="#087769" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="568" y="3377" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="3373" x2="628" y2="3373" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="3377" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="678" y="3377" fill="#087769" font-size="14" font-weight="700">User</text>
+</a>
+<text x="928" y="3377" fill="#4b5a70" font-size="11" font-weight="400">staff</text>
+<text x="568" y="3400" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="3396" x2="628" y2="3396" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="3400" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#Booking">
+<text x="678" y="3400" fill="#087769" font-size="14" font-weight="700">Booking</text>
+</a>
+<text x="928" y="3400" fill="#4b5a70" font-size="11" font-weight="400">booking</text>
+<text x="568" y="3423" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="608" y1="3419" x2="628" y2="3419" stroke="#087769" stroke-width="1.3" />
+<text x="635" y="3423" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#Order">
+<text x="678" y="3423" fill="#087769" font-size="14" font-weight="700">Order</text>
+</a>
+<text x="928" y="3423" fill="#4b5a70" font-size="11" font-weight="400">order</text>
+</g>
+<rect x="1080" y="1193" width="506" height="44" rx="8" fill="#9b3d57" stroke="none"/>
+<text x="1095" y="1222" fill="#fff" font-size="19" font-weight="700">Sales, payments and delivery</text>
+<g id="Order">
+<rect x="1080" y="1250" width="506" height="268" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="1251" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="1269" fill="#9b3d57" font-size="11" font-weight="700">Prisma model</text>
+<text x="1094" y="1291" fill="#172741" font-size="19" font-weight="700">Order</text>
+<text x="1094" y="1320" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1094" y="1341" fill="#172741" font-size="14" font-weight="400">clientName : String</text>
+<text x="1094" y="1362" fill="#172741" font-size="14" font-weight="400">email : String</text>
+<text x="1094" y="1383" fill="#172741" font-size="14" font-weight="400">phone : String</text>
+<text x="1094" y="1404" fill="#172741" font-size="14" font-weight="400">status : OrderStatus</text>
+<text x="1094" y="1425" fill="#172741" font-size="14" font-weight="400">deliveryStatus : DeliveryStatus</text>
+<line x1="1094" y1="1438" x2="1572" y2="1438" stroke="#d1daea" stroke-width="1.3" />
+<text x="1094" y="1456" fill="#9b3d57" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1094" y="1476" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1134" y1="1472" x2="1154" y2="1472" stroke="#9b3d57" stroke-width="1.3" />
+<text x="1161" y="1476" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="1204" y="1476" fill="#9b3d57" font-size="14" font-weight="700">User</text>
+</a>
+<text x="1454" y="1476" fill="#4b5a70" font-size="11" font-weight="400">client</text>
+<text x="1094" y="1499" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1134" y1="1495" x2="1154" y2="1495" stroke="#9b3d57" stroke-width="1.3" />
+<text x="1161" y="1499" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#User">
+<text x="1204" y="1499" fill="#9b3d57" font-size="14" font-weight="700">User</text>
+</a>
+<text x="1454" y="1499" fill="#4b5a70" font-size="11" font-weight="400">assignedRider</text>
+</g>
+<g id="OrderItem">
+<rect x="1080" y="1531" width="506" height="226" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="1532" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="1550" fill="#9b3d57" font-size="11" font-weight="700">Prisma model</text>
+<text x="1094" y="1572" fill="#172741" font-size="19" font-weight="700">OrderItem</text>
+<text x="1094" y="1601" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1094" y="1622" fill="#172741" font-size="14" font-weight="400">name : String</text>
+<text x="1094" y="1643" fill="#172741" font-size="14" font-weight="400">quantity : Int</text>
+<text x="1094" y="1664" fill="#172741" font-size="14" font-weight="400">unit : String?</text>
+<line x1="1094" y1="1677" x2="1572" y2="1677" stroke="#d1daea" stroke-width="1.3" />
+<text x="1094" y="1695" fill="#9b3d57" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1094" y="1715" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1134" y1="1711" x2="1154" y2="1711" stroke="#9b3d57" stroke-width="1.3" />
+<text x="1161" y="1715" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#Order">
+<text x="1204" y="1715" fill="#9b3d57" font-size="14" font-weight="700">Order</text>
+</a>
+<text x="1454" y="1715" fill="#4b5a70" font-size="11" font-weight="400">order</text>
+<text x="1094" y="1738" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1134" y1="1734" x2="1154" y2="1734" stroke="#9b3d57" stroke-width="1.3" />
+<text x="1161" y="1738" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#InventoryItem">
+<text x="1204" y="1738" fill="#9b3d57" font-size="14" font-weight="700">InventoryItem</text>
+</a>
+<text x="1454" y="1738" fill="#4b5a70" font-size="11" font-weight="400">inventoryItem</text>
+</g>
+<g id="SalesSale">
+<rect x="1080" y="1770" width="506" height="203" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="1771" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="1789" fill="#9b3d57" font-size="11" font-weight="700">Prisma model</text>
+<text x="1094" y="1811" fill="#172741" font-size="19" font-weight="700">SalesSale</text>
+<text x="1094" y="1840" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1094" y="1861" fill="#172741" font-size="14" font-weight="400">reference : String</text>
+<text x="1094" y="1882" fill="#172741" font-size="14" font-weight="400">customerName : String?</text>
+<text x="1094" y="1903" fill="#172741" font-size="14" font-weight="400">customerContact : String?</text>
+<line x1="1094" y1="1916" x2="1572" y2="1916" stroke="#d1daea" stroke-width="1.3" />
+<text x="1094" y="1934" fill="#9b3d57" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1094" y="1954" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1134" y1="1950" x2="1154" y2="1950" stroke="#9b3d57" stroke-width="1.3" />
+<text x="1161" y="1954" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="1204" y="1954" fill="#9b3d57" font-size="14" font-weight="700">User</text>
+</a>
+<text x="1454" y="1954" fill="#4b5a70" font-size="11" font-weight="400">createdBy</text>
+</g>
+<g id="SalesSaleItem">
+<rect x="1080" y="1986" width="506" height="226" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="1987" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="2005" fill="#9b3d57" font-size="11" font-weight="700">Prisma model</text>
+<text x="1094" y="2027" fill="#172741" font-size="19" font-weight="700">SalesSaleItem</text>
+<text x="1094" y="2056" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1094" y="2077" fill="#172741" font-size="14" font-weight="400">name : String</text>
+<text x="1094" y="2098" fill="#172741" font-size="14" font-weight="400">quantity : Int</text>
+<text x="1094" y="2119" fill="#172741" font-size="14" font-weight="400">unit : String?</text>
+<line x1="1094" y1="2132" x2="1572" y2="2132" stroke="#d1daea" stroke-width="1.3" />
+<text x="1094" y="2150" fill="#9b3d57" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1094" y="2170" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1134" y1="2166" x2="1154" y2="2166" stroke="#9b3d57" stroke-width="1.3" />
+<text x="1161" y="2170" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#SalesSale">
+<text x="1204" y="2170" fill="#9b3d57" font-size="14" font-weight="700">SalesSale</text>
+</a>
+<text x="1454" y="2170" fill="#4b5a70" font-size="11" font-weight="400">sale</text>
+<text x="1094" y="2193" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1134" y1="2189" x2="1154" y2="2189" stroke="#9b3d57" stroke-width="1.3" />
+<text x="1161" y="2193" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#InventoryItem">
+<text x="1204" y="2193" fill="#9b3d57" font-size="14" font-weight="700">InventoryItem</text>
+</a>
+<text x="1454" y="2193" fill="#4b5a70" font-size="11" font-weight="400">inventoryItem</text>
+</g>
+<g id="ProofOfDelivery">
+<rect x="1080" y="2225" width="506" height="226" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="2226" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="2244" fill="#9b3d57" font-size="11" font-weight="700">Prisma model</text>
+<text x="1094" y="2266" fill="#172741" font-size="19" font-weight="700">ProofOfDelivery</text>
+<text x="1094" y="2295" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1094" y="2316" fill="#172741" font-size="14" font-weight="400">trackingNumber : String</text>
+<text x="1094" y="2337" fill="#172741" font-size="14" font-weight="400">imageUrl : String</text>
+<text x="1094" y="2358" fill="#172741" font-size="14" font-weight="400">imagePublicId : String?</text>
+<line x1="1094" y1="2371" x2="1572" y2="2371" stroke="#d1daea" stroke-width="1.3" />
+<text x="1094" y="2389" fill="#9b3d57" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1094" y="2409" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<line x1="1134" y1="2405" x2="1154" y2="2405" stroke="#9b3d57" stroke-width="1.3" />
+<text x="1161" y="2409" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#Order">
+<text x="1204" y="2409" fill="#9b3d57" font-size="14" font-weight="700">Order</text>
+</a>
+<text x="1454" y="2409" fill="#4b5a70" font-size="11" font-weight="400">order</text>
+<text x="1094" y="2432" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1134" y1="2428" x2="1154" y2="2428" stroke="#9b3d57" stroke-width="1.3" />
+<text x="1161" y="2432" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="1204" y="2432" fill="#9b3d57" font-size="14" font-weight="700">User</text>
+</a>
+<text x="1454" y="2432" fill="#4b5a70" font-size="11" font-weight="400">rider</text>
+</g>
+<g id="DeliveryHistory">
+<rect x="1080" y="2464" width="506" height="226" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="2465" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="2483" fill="#9b3d57" font-size="11" font-weight="700">Prisma model</text>
+<text x="1094" y="2505" fill="#172741" font-size="19" font-weight="700">DeliveryHistory</text>
+<text x="1094" y="2534" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1094" y="2555" fill="#172741" font-size="14" font-weight="400">trackingNumber : String?</text>
+<text x="1094" y="2576" fill="#172741" font-size="14" font-weight="400">status : DeliveryStatus</text>
+<text x="1094" y="2597" fill="#172741" font-size="14" font-weight="400">actorRole : String?</text>
+<line x1="1094" y1="2610" x2="1572" y2="2610" stroke="#d1daea" stroke-width="1.3" />
+<text x="1094" y="2628" fill="#9b3d57" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1094" y="2648" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1134" y1="2644" x2="1154" y2="2644" stroke="#9b3d57" stroke-width="1.3" />
+<text x="1161" y="2648" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#Order">
+<text x="1204" y="2648" fill="#9b3d57" font-size="14" font-weight="700">Order</text>
+</a>
+<text x="1454" y="2648" fill="#4b5a70" font-size="11" font-weight="400">order</text>
+<text x="1094" y="2671" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1134" y1="2667" x2="1154" y2="2667" stroke="#9b3d57" stroke-width="1.3" />
+<text x="1161" y="2671" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#User">
+<text x="1204" y="2671" fill="#9b3d57" font-size="14" font-weight="700">User</text>
+</a>
+<text x="1454" y="2671" fill="#4b5a70" font-size="11" font-weight="400">actor</text>
+</g>
+<g id="SikatPayCheckout">
+<rect x="1080" y="2703" width="506" height="146" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="2704" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="2722" fill="#9b3d57" font-size="11" font-weight="700">Prisma model</text>
+<text x="1094" y="2744" fill="#172741" font-size="19" font-weight="700">SikatPayCheckout</text>
+<text x="1094" y="2773" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1094" y="2794" fill="#172741" font-size="14" font-weight="400">clientId : String</text>
+<text x="1094" y="2815" fill="#172741" font-size="14" font-weight="400">payload : Json</text>
+<text x="1094" y="2836" fill="#172741" font-size="14" font-weight="400">amount : Int</text>
+</g>
+<g id="SikatPayWebhookEvent">
+<rect x="1080" y="2862" width="506" height="146" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="2863" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="2881" fill="#9b3d57" font-size="11" font-weight="700">Prisma model</text>
+<text x="1094" y="2903" fill="#172741" font-size="19" font-weight="700">SikatPayWebhookEvent</text>
+<text x="1094" y="2932" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1094" y="2953" fill="#172741" font-size="14" font-weight="400">paymentId : String</text>
+<text x="1094" y="2974" fill="#172741" font-size="14" font-weight="400">orderReference : String?</text>
+<text x="1094" y="2995" fill="#172741" font-size="14" font-weight="400">amountCentavos : BigInt</text>
+</g>
+<rect x="1606" y="1193" width="506" height="44" rx="8" fill="#845514" stroke="none"/>
+<text x="1621" y="1222" fill="#fff" font-size="19" font-weight="700">Warehouse and inventory</text>
+<g id="InventoryItem">
+<rect x="1606" y="1250" width="506" height="146" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="1251" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="1269" fill="#845514" font-size="11" font-weight="700">Prisma model</text>
+<text x="1620" y="1291" fill="#172741" font-size="19" font-weight="700">InventoryItem</text>
+<text x="1620" y="1320" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1620" y="1341" fill="#172741" font-size="14" font-weight="400">name : String</text>
+<text x="1620" y="1362" fill="#172741" font-size="14" font-weight="400">sku : String?</text>
+<text x="1620" y="1383" fill="#172741" font-size="14" font-weight="400">category : String?</text>
+</g>
+<g id="WarehouseRequest">
+<rect x="1606" y="1409" width="506" height="272" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="1410" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="1428" fill="#845514" font-size="11" font-weight="700">Prisma model</text>
+<text x="1620" y="1450" fill="#172741" font-size="19" font-weight="700">WarehouseRequest</text>
+<text x="1620" y="1479" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1620" y="1500" fill="#172741" font-size="14" font-weight="400">reference : String</text>
+<text x="1620" y="1521" fill="#172741" font-size="14" font-weight="400">source : WarehouseRequestSource</text>
+<text x="1620" y="1542" fill="#172741" font-size="14" font-weight="400">status : WarehouseRequestStatus</text>
+<line x1="1620" y1="1555" x2="2098" y2="1555" stroke="#d1daea" stroke-width="1.3" />
+<text x="1620" y="1573" fill="#845514" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1620" y="1593" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="1589" x2="1680" y2="1589" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="1593" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="1730" y="1593" fill="#845514" font-size="14" font-weight="700">User</text>
+</a>
+<text x="1980" y="1593" fill="#4b5a70" font-size="11" font-weight="400">requester</text>
+<text x="1620" y="1616" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<line x1="1660" y1="1612" x2="1680" y2="1612" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="1616" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#Order">
+<text x="1730" y="1616" fill="#845514" font-size="14" font-weight="700">Order</text>
+</a>
+<text x="1980" y="1616" fill="#4b5a70" font-size="11" font-weight="400">order</text>
+<text x="1620" y="1639" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="1635" x2="1680" y2="1635" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="1639" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#Booking">
+<text x="1730" y="1639" fill="#845514" font-size="14" font-weight="700">Booking</text>
+</a>
+<text x="1980" y="1639" fill="#4b5a70" font-size="11" font-weight="400">booking</text>
+<text x="1620" y="1662" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<line x1="1660" y1="1658" x2="1680" y2="1658" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="1662" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#MaterialRequest">
+<text x="1730" y="1662" fill="#845514" font-size="14" font-weight="700">MaterialRequest</text>
+</a>
+<text x="1980" y="1662" fill="#4b5a70" font-size="11" font-weight="400">materialRequest</text>
+</g>
+<g id="WarehouseRequestItem">
+<rect x="1606" y="1694" width="506" height="249" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="1695" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="1713" fill="#845514" font-size="11" font-weight="700">Prisma model</text>
+<text x="1620" y="1735" fill="#172741" font-size="19" font-weight="700">WarehouseRequestItem</text>
+<text x="1620" y="1764" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1620" y="1785" fill="#172741" font-size="14" font-weight="400">requestedQuantity : Int</text>
+<text x="1620" y="1806" fill="#172741" font-size="14" font-weight="400">releasedQuantity : Int</text>
+<text x="1620" y="1827" fill="#172741" font-size="14" font-weight="400">unavailableQuantity : Int</text>
+<line x1="1620" y1="1840" x2="2098" y2="1840" stroke="#d1daea" stroke-width="1.3" />
+<text x="1620" y="1858" fill="#845514" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1620" y="1878" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="1874" x2="1680" y2="1874" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="1878" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#WarehouseRequest">
+<text x="1730" y="1878" fill="#845514" font-size="14" font-weight="700">WarehouseRequest</text>
+</a>
+<text x="1980" y="1878" fill="#4b5a70" font-size="11" font-weight="400">request</text>
+<text x="1620" y="1901" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="1897" x2="1680" y2="1897" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="1901" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#InventoryItem">
+<text x="1730" y="1901" fill="#845514" font-size="14" font-weight="700">InventoryItem</text>
+</a>
+<text x="1980" y="1901" fill="#4b5a70" font-size="11" font-weight="400">inventoryItem</text>
+<text x="1620" y="1924" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<line x1="1660" y1="1920" x2="1680" y2="1920" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="1924" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#OrderItem">
+<text x="1730" y="1924" fill="#845514" font-size="14" font-weight="700">OrderItem</text>
+</a>
+<text x="1980" y="1924" fill="#4b5a70" font-size="11" font-weight="400">orderItem</text>
+</g>
+<g id="WarehouseRelease">
+<rect x="1606" y="1956" width="506" height="249" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="1957" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="1975" fill="#845514" font-size="11" font-weight="700">Prisma model</text>
+<text x="1620" y="1997" fill="#172741" font-size="19" font-weight="700">WarehouseRelease</text>
+<text x="1620" y="2026" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1620" y="2047" fill="#172741" font-size="14" font-weight="400">receiptNumber : String</text>
+<text x="1620" y="2068" fill="#172741" font-size="14" font-weight="400">idempotencyKey : String</text>
+<text x="1620" y="2089" fill="#172741" font-size="14" font-weight="400">notes : String?</text>
+<line x1="1620" y1="2102" x2="2098" y2="2102" stroke="#d1daea" stroke-width="1.3" />
+<text x="1620" y="2120" fill="#845514" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1620" y="2140" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="2136" x2="1680" y2="2136" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="2140" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#WarehouseRequest">
+<text x="1730" y="2140" fill="#845514" font-size="14" font-weight="700">WarehouseRequest</text>
+</a>
+<text x="1980" y="2140" fill="#4b5a70" font-size="11" font-weight="400">request</text>
+<text x="1620" y="2163" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="2159" x2="1680" y2="2159" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="2163" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="1730" y="2163" fill="#845514" font-size="14" font-weight="700">User</text>
+</a>
+<text x="1980" y="2163" fill="#4b5a70" font-size="11" font-weight="400">releasedBy</text>
+<text x="1620" y="2186" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="2182" x2="1680" y2="2182" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="2186" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#User">
+<text x="1730" y="2186" fill="#845514" font-size="14" font-weight="700">User</text>
+</a>
+<text x="1980" y="2186" fill="#4b5a70" font-size="11" font-weight="400">salesRecipient</text>
+</g>
+<g id="WarehouseReleaseItem">
+<rect x="1606" y="2218" width="506" height="226" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="2219" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="2237" fill="#845514" font-size="11" font-weight="700">Prisma model</text>
+<text x="1620" y="2259" fill="#172741" font-size="19" font-weight="700">WarehouseReleaseItem</text>
+<text x="1620" y="2288" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1620" y="2309" fill="#172741" font-size="14" font-weight="400">verified : Boolean</text>
+<text x="1620" y="2330" fill="#172741" font-size="14" font-weight="400">quantity : Int</text>
+<text x="1620" y="2351" fill="#172741" font-size="14" font-weight="400">unit : String?</text>
+<line x1="1620" y1="2364" x2="2098" y2="2364" stroke="#d1daea" stroke-width="1.3" />
+<text x="1620" y="2382" fill="#845514" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1620" y="2402" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="2398" x2="1680" y2="2398" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="2402" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#WarehouseRelease">
+<text x="1730" y="2402" fill="#845514" font-size="14" font-weight="700">WarehouseRelease</text>
+</a>
+<text x="1980" y="2402" fill="#4b5a70" font-size="11" font-weight="400">release</text>
+<text x="1620" y="2425" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="2421" x2="1680" y2="2421" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="2425" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#WarehouseRequestItem">
+<text x="1730" y="2425" fill="#845514" font-size="14" font-weight="700">WarehouseRequestItem</text>
+</a>
+<text x="1980" y="2425" fill="#4b5a70" font-size="11" font-weight="400">requestItem</text>
+</g>
+<g id="WarehouseReceipt">
+<rect x="1606" y="2457" width="506" height="203" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="2458" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="2476" fill="#845514" font-size="11" font-weight="700">Prisma model</text>
+<text x="1620" y="2498" fill="#172741" font-size="19" font-weight="700">WarehouseReceipt</text>
+<text x="1620" y="2527" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1620" y="2548" fill="#172741" font-size="14" font-weight="400">reference : String</text>
+<text x="1620" y="2569" fill="#172741" font-size="14" font-weight="400">snapshot : Json</text>
+<text x="1620" y="2590" fill="#172741" font-size="14" font-weight="400">createdAt : DateTime</text>
+<line x1="1620" y1="2603" x2="2098" y2="2603" stroke="#d1daea" stroke-width="1.3" />
+<text x="1620" y="2621" fill="#845514" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1620" y="2641" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<line x1="1660" y1="2637" x2="1680" y2="2637" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="2641" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#WarehouseRelease">
+<text x="1730" y="2641" fill="#845514" font-size="14" font-weight="700">WarehouseRelease</text>
+</a>
+<text x="1980" y="2641" fill="#4b5a70" font-size="11" font-weight="400">release</text>
+</g>
+<g id="InventoryMovement">
+<rect x="1606" y="2673" width="506" height="272" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="2674" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="2692" fill="#845514" font-size="11" font-weight="700">Prisma model</text>
+<text x="1620" y="2714" fill="#172741" font-size="19" font-weight="700">InventoryMovement</text>
+<text x="1620" y="2743" fill="#172741" font-size="14" font-weight="400">id : String  {PK}</text>
+<text x="1620" y="2764" fill="#172741" font-size="14" font-weight="400">type : InventoryMovementType</text>
+<text x="1620" y="2785" fill="#172741" font-size="14" font-weight="400">quantity : Int</text>
+<text x="1620" y="2806" fill="#172741" font-size="14" font-weight="400">stockBefore : Int</text>
+<line x1="1620" y1="2819" x2="2098" y2="2819" stroke="#d1daea" stroke-width="1.3" />
+<text x="1620" y="2837" fill="#845514" font-size="10" font-weight="700">ASSOCIATIONS</text>
+<text x="1620" y="2857" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="2853" x2="1680" y2="2853" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="2857" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#InventoryItem">
+<text x="1730" y="2857" fill="#845514" font-size="14" font-weight="700">InventoryItem</text>
+</a>
+<text x="1980" y="2857" fill="#4b5a70" font-size="11" font-weight="400">inventoryItem</text>
+<text x="1620" y="2880" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="2876" x2="1680" y2="2876" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="2880" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#WarehouseRequest">
+<text x="1730" y="2880" fill="#845514" font-size="14" font-weight="700">WarehouseRequest</text>
+</a>
+<text x="1980" y="2880" fill="#4b5a70" font-size="11" font-weight="400">request</text>
+<text x="1620" y="2903" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="2899" x2="1680" y2="2899" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="2903" fill="#4b5a70" font-size="12" font-weight="700">0..1</text>
+<a href="#WarehouseRelease">
+<text x="1730" y="2903" fill="#845514" font-size="14" font-weight="700">WarehouseRelease</text>
+</a>
+<text x="1980" y="2903" fill="#4b5a70" font-size="11" font-weight="400">release</text>
+<text x="1620" y="2926" fill="#4b5a70" font-size="12" font-weight="700">0..*</text>
+<line x1="1660" y1="2922" x2="1680" y2="2922" stroke="#845514" stroke-width="1.3" />
+<text x="1687" y="2926" fill="#4b5a70" font-size="12" font-weight="700">1</text>
+<a href="#User">
+<text x="1730" y="2926" fill="#845514" font-size="14" font-weight="700">User</text>
+</a>
+<text x="1980" y="2926" fill="#4b5a70" font-size="11" font-weight="400">worker</text>
+</g>
+<text x="28" y="3507" fill="#172741" font-size="29" font-weight="700">Domain enumerations</text>
+<text x="28" y="3534" fill="#4b5a70" font-size="15" font-weight="400">10 enum types referenced by the schema. The complete list of values is in prisma/schema.prisma.</text>
+<g id="OrderStatus">
+<rect x="28" y="3559" width="506" height="62" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="3560" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="3578" fill="#2457a6" font-size="11" font-weight="700">Prisma enum</text>
+<text x="42" y="3600" fill="#172741" font-size="19" font-weight="700">OrderStatus</text>
+</g>
+<g id="Role">
+<rect x="554" y="3559" width="506" height="62" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="3560" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="3578" fill="#087769" font-size="11" font-weight="700">Prisma enum</text>
+<text x="568" y="3600" fill="#172741" font-size="19" font-weight="700">Role</text>
+</g>
+<g id="WarehouseRequestSource">
+<rect x="1080" y="3559" width="506" height="62" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="3560" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="3578" fill="#9b3d57" font-size="11" font-weight="700">Prisma enum</text>
+<text x="1094" y="3600" fill="#172741" font-size="19" font-weight="700">WarehouseRequestSource</text>
+</g>
+<g id="WarehouseRequestStatus">
+<rect x="1606" y="3559" width="506" height="62" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="3560" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="3578" fill="#845514" font-size="11" font-weight="700">Prisma enum</text>
+<text x="1620" y="3600" fill="#172741" font-size="19" font-weight="700">WarehouseRequestStatus</text>
+</g>
+<g id="InventoryMovementType">
+<rect x="28" y="3634" width="506" height="62" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="3635" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="3653" fill="#2457a6" font-size="11" font-weight="700">Prisma enum</text>
+<text x="42" y="3675" fill="#172741" font-size="19" font-weight="700">InventoryMovementType</text>
+</g>
+<g id="UserStatus">
+<rect x="554" y="3634" width="506" height="62" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="3635" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="3653" fill="#087769" font-size="11" font-weight="700">Prisma enum</text>
+<text x="568" y="3675" fill="#172741" font-size="19" font-weight="700">UserStatus</text>
+</g>
+<g id="BookingStatus">
+<rect x="1080" y="3634" width="506" height="62" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1081" y="3635" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1094" y="3653" fill="#9b3d57" font-size="11" font-weight="700">Prisma enum</text>
+<text x="1094" y="3675" fill="#172741" font-size="19" font-weight="700">BookingStatus</text>
+</g>
+<g id="LeaveStatus">
+<rect x="1606" y="3634" width="506" height="62" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="1607" y="3635" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="1620" y="3653" fill="#845514" font-size="11" font-weight="700">Prisma enum</text>
+<text x="1620" y="3675" fill="#172741" font-size="19" font-weight="700">LeaveStatus</text>
+</g>
+<g id="LeaveType">
+<rect x="28" y="3709" width="506" height="62" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="29" y="3710" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="42" y="3728" fill="#2457a6" font-size="11" font-weight="700">Prisma enum</text>
+<text x="42" y="3750" fill="#172741" font-size="19" font-weight="700">LeaveType</text>
+</g>
+<g id="DeliveryStatus">
+<rect x="554" y="3709" width="506" height="62" rx="11" fill="#fff" stroke="#d1daea"/>
+<rect x="555" y="3710" width="504" height="51" rx="10" fill="#eef3fa" stroke="none"/>
+<text x="568" y="3728" fill="#087769" font-size="11" font-weight="700">Prisma enum</text>
+<text x="568" y="3750" fill="#172741" font-size="19" font-weight="700">DeliveryStatus</text>
+</g>
+<text x="28" y="3815" fill="#4b5a70" font-size="14" font-weight="400">Source  /  prisma/schema.prisma  &#8226;  android-app/app/src/main/java  &#8226;  app  &#8226;  pages/api  &#8226;  lib</text>
+</svg>

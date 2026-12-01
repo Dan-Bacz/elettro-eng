@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1684" height="1969" viewBox="0 0 1684 1969" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+<title id="title">Elettro admin sequence diagram</title><desc id="desc">Web administrator signs in, reviews a booking, approves or declines it, and can assign a technician after approval.</desc>
+<defs><marker id="call" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 0 10 Z" fill="#2457a6"/></marker><marker id="return" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 0 10 Z" fill="#4b5a70"/></marker><marker id="async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L9 5 0 10" fill="none" stroke="#2457a6" stroke-width="1.5"/></marker></defs>
+<rect x="0" y="0" width="1684" height="1969" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="35" y="55" text-anchor="start" font-size="41" fill="#172741" font-weight="700">Admin sequence diagram</text>
+<text x="35" y="88" text-anchor="start" font-size="20" fill="#4b5a70" font-weight="400">Elettro web portal / Sign-in, booking review, decision and initial technician assignment</text>
+<rect x="41" y="107" width="254" height="61" fill="#fff" stroke="#ccd8eb" rx="9"/>
+<text x="168" y="133" text-anchor="middle" font-size="17" fill="#172741" font-weight="700">Administrator</text>
+<text x="168" y="153" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Actor</text>
+<line x1="168" y1="168" x2="168" y2="1914" stroke="#aabacf" stroke-width="1" stroke-dasharray="5 5"/>
+<rect x="378" y="107" width="254" height="61" fill="#fff" stroke="#ccd8eb" rx="9"/>
+<text x="505" y="133" text-anchor="middle" font-size="17" fill="#172741" font-weight="700">Admin web portal</text>
+<text x="505" y="153" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Next.js pages</text>
+<line x1="505" y1="168" x2="505" y2="1914" stroke="#aabacf" stroke-width="1" stroke-dasharray="5 5"/>
+<rect x="715" y="107" width="254" height="61" fill="#fff" stroke="#ccd8eb" rx="9"/>
+<text x="842" y="133" text-anchor="middle" font-size="17" fill="#172741" font-weight="700">Next.js API</text>
+<text x="842" y="153" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Authentication and admin actions</text>
+<line x1="842" y1="168" x2="842" y2="1914" stroke="#aabacf" stroke-width="1" stroke-dasharray="5 5"/>
+<rect x="1052" y="107" width="254" height="61" fill="#fff" stroke="#ccd8eb" rx="9"/>
+<text x="1179" y="133" text-anchor="middle" font-size="17" fill="#172741" font-weight="700">Prisma / PostgreSQL</text>
+<text x="1179" y="153" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Data and portal notifications</text>
+<line x1="1179" y1="168" x2="1179" y2="1914" stroke="#aabacf" stroke-width="1" stroke-dasharray="5 5"/>
+<rect x="1389" y="107" width="254" height="61" fill="#fff" stroke="#ccd8eb" rx="9"/>
+<text x="1516" y="133" text-anchor="middle" font-size="17" fill="#172741" font-weight="700">Messaging gateways</text>
+<text x="1516" y="153" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">TextBee and Gmail SMTP</text>
+<line x1="1516" y1="168" x2="1516" y2="1914" stroke="#aabacf" stroke-width="1" stroke-dasharray="5 5"/>
+<rect x="35" y="190" width="1614" height="31" fill="#e6edf8" stroke="none" rx="6"/>
+<text x="49" y="211" text-anchor="start" font-size="15" fill="#2457a6" font-weight="700">Sign in</text>
+<line x1="168" y1="244" x2="505" y2="244" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="249.85000000000002" y="225" width="173.29999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="336.5" y="238" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Enter admin credentials</text>
+<line x1="505" y1="273" x2="842" y2="273" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="597.5" y="254" width="152" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="267" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">POST /api/auth/login</text>
+<line x1="842" y1="302" x2="1179" y2="302" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="930.95" y="283" width="159.1" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="296" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Look up user by email</text>
+<line x1="1179" y1="331" x2="842" y2="331" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="966.45" y="312" width="88.1" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="325" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">User record</text>
+<path d="M842 360 h37 v15 h-36" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="848" y="341" width="215.89999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="852" y="354" text-anchor="start" font-size="13" fill="#2457a6" font-weight="400">Check password and ADMIN role</text>
+<line x1="842" y1="403" x2="505" y2="403" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="590.4" y="384" width="166.2" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="397" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Set JWT session cookie</text>
+<line x1="505" y1="432" x2="168" y2="432" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="260.5" y="413" width="152" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="336.5" y="426" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Open admin dashboard</text>
+<rect x="42" y="444" width="1600" height="27" fill="#eef3fa" stroke="none" rx="5"/>
+<text x="55" y="462" text-anchor="start" font-size="13" fill="#4b5a70" font-weight="400">If sign-in fails, the portal displays the error and the admin remains on the sign-in page.</text>
+<rect x="35" y="491" width="1614" height="31" fill="#e6edf8" stroke="none" rx="6"/>
+<text x="49" y="512" text-anchor="start" font-size="15" fill="#2457a6" font-weight="700">Review a service booking</text>
+<line x1="168" y1="545" x2="505" y2="545" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="249.85000000000002" y="526" width="173.29999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="336.5" y="539" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Open the Bookings inbox</text>
+<line x1="505" y1="574" x2="842" y2="574" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="604.6" y="555" width="137.8" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="568" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">GET /api/dashboard</text>
+<line x1="842" y1="603" x2="1179" y2="603" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="870.6" y="584" width="279.8" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="597" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Read dashboard data including bookings</text>
+<line x1="1179" y1="632" x2="842" y2="632" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="955.8" y="613" width="109.39999999999999" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="626" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Dashboard data</text>
+<line x1="842" y1="661" x2="505" y2="661" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="551.35" y="642" width="244.29999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="655" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Return bookings in dashboard data</text>
+<line x1="168" y1="690" x2="505" y2="690" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="281.8" y="671" width="109.39999999999999" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="336.5" y="684" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Open a booking</text>
+<line x1="505" y1="719" x2="842" y2="719" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="501.65" y="700" width="343.7" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="713" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">GET /api/bookings/{id} and /api/users?role=TECH</text>
+<line x1="842" y1="748" x2="1179" y2="748" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="906.1" y="729" width="208.79999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="742" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Read booking and technicians</text>
+<line x1="1179" y1="777" x2="842" y2="777" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="899" y="758" width="223" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="771" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Booking and technician records</text>
+<line x1="842" y1="806" x2="505" y2="806" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="547.8" y="787" width="251.39999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="800" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Return details and technician list</text>
+<line x1="505" y1="835" x2="168" y2="835" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="225" y="816" width="223" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="336.5" y="829" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Display the booking for review</text>
+<rect x="35" y="864" width="1614" height="31" fill="#e6edf8" stroke="none" rx="6"/>
+<text x="49" y="885" text-anchor="start" font-size="15" fill="#2457a6" font-weight="700">alt  [Confirm booking]</text>
+<line x1="168" y1="918" x2="505" y2="918" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="232.10000000000002" y="899" width="208.79999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="336.5" y="912" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Enter PHP budget and confirm</text>
+<line x1="505" y1="947" x2="842" y2="947" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="551.35" y="928" width="244.29999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="941" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">POST /api/admin (approve, budget)</text>
+<path d="M842 976 h37 v15 h-36" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="848" y="957" width="322.4" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="852" y="970" text-anchor="start" font-size="13" fill="#2457a6" font-weight="400">Authorize ADMIN and validate positive budget</text>
+<line x1="842" y1="1019" x2="1179" y2="1019" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="891.9" y="1000" width="237.2" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1013" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Save APPROVED booking and budget</text>
+<line x1="842" y1="1048" x2="1179" y2="1048" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="895.45" y="1029" width="230.1" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1042" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Create or update linked project</text>
+<line x1="842" y1="1077" x2="1179" y2="1077" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="895.45" y="1058" width="230.1" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1071" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Save client portal notification</text>
+<line x1="842" y1="1106" x2="1516" y2="1106" stroke="#2457a6" stroke-width="1.5" marker-end="url(#async)"/>
+<rect x="1056.85" y="1087" width="244.29999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1179" y="1100" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Request client SMS asynchronously</text>
+<line x1="842" y1="1135" x2="505" y2="1135" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="590.4" y="1116" width="166.2" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="1129" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Return updated booking</text>
+<rect x="42" y="1147" width="1600" height="27" fill="#eef3fa" stroke="none" rx="5"/>
+<text x="55" y="1165" text-anchor="start" font-size="13" fill="#4b5a70" font-weight="400">For an invalid budget, the API returns HTTP 400 before updating the booking.</text>
+<rect x="35" y="1194" width="1614" height="31" fill="#e6edf8" stroke="none" rx="6"/>
+<text x="49" y="1215" text-anchor="start" font-size="15" fill="#2457a6" font-weight="700">else  [Decline booking]</text>
+<line x1="168" y1="1248" x2="505" y2="1248" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="278.25" y="1229" width="116.5" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="336.5" y="1242" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Confirm decline</text>
+<line x1="505" y1="1277" x2="842" y2="1277" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="579.75" y="1258" width="187.5" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="1271" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">POST /api/admin (decline)</text>
+<line x1="842" y1="1306" x2="1179" y2="1306" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="856.4" y="1287" width="308.2" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1300" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Read booking and check project assignments</text>
+<line x1="1179" y1="1335" x2="842" y2="1335" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="909.65" y="1316" width="201.7" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1329" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Status and assignment count</text>
+<path d="M842 1364 h37 v15 h-36" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="848" y="1345" width="350.79999999999995" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="852" y="1358" text-anchor="start" font-size="13" fill="#2457a6" font-weight="400">Require PENDING or APPROVED and no assigned team</text>
+<line x1="842" y1="1407" x2="1179" y2="1407" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="845.75" y="1388" width="329.5" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1401" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Cancel booking and linked project, if present</text>
+<line x1="842" y1="1436" x2="1179" y2="1436" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="895.45" y="1417" width="230.1" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1430" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Save client portal notification</text>
+<line x1="842" y1="1465" x2="1516" y2="1465" stroke="#2457a6" stroke-width="1.5" marker-end="url(#async)"/>
+<rect x="1056.85" y="1446" width="244.29999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1179" y="1459" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Request client SMS asynchronously</text>
+<line x1="842" y1="1494" x2="505" y2="1494" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="590.4" y="1475" width="166.2" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="1488" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Return updated booking</text>
+<rect x="42" y="1506" width="1600" height="27" fill="#eef3fa" stroke="none" rx="5"/>
+<text x="55" y="1524" text-anchor="start" font-size="13" fill="#4b5a70" font-weight="400">After either successful decision, the portal reloads the booking and technician list. The API returns an error if the decline rules fail.</text>
+<rect x="35" y="1553" width="1614" height="31" fill="#e6edf8" stroke="none" rx="6"/>
+<text x="49" y="1574" text-anchor="start" font-size="15" fill="#2457a6" font-weight="700">opt  [Assign a technician to the approved project]</text>
+<line x1="168" y1="1607" x2="505" y2="1607" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="203.7" y="1588" width="265.6" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="336.5" y="1601" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Select technician and optional dates</text>
+<line x1="505" y1="1636" x2="842" y2="1636" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="505.20000000000005" y="1617" width="336.59999999999997" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="1630" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">POST /api/admin (assign, technician ID, dates)</text>
+<line x1="842" y1="1665" x2="1179" y2="1665" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="884.8" y="1646" width="251.39999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1659" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Find active technician and booking</text>
+<line x1="1179" y1="1694" x2="842" y2="1694" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="899" y="1675" width="223" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1688" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Technician and booking records</text>
+<line x1="842" y1="1723" x2="1179" y2="1723" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="845.75" y="1704" width="329.5" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1717" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Transaction: set ASSIGNED and add team member</text>
+<line x1="1179" y1="1752" x2="842" y2="1752" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="877.7" y="1733" width="265.6" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1746" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Return booking and assignment result</text>
+<line x1="842" y1="1781" x2="1179" y2="1781" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="845.75" y="1762" width="329.5" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1010.5" y="1775" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">For new assignment, save portal notifications</text>
+<line x1="842" y1="1810" x2="1516" y2="1810" stroke="#2457a6" stroke-width="1.5" marker-end="url(#call)"/>
+<rect x="1071.05" y="1791" width="215.89999999999998" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1179" y="1804" text-anchor="middle" font-size="13" fill="#2457a6" font-weight="400">Send technician email and SMS</text>
+<line x1="842" y1="1839" x2="505" y2="1839" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="590.4" y="1820" width="166.2" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="673.5" y="1833" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Return updated booking</text>
+<line x1="505" y1="1868" x2="168" y2="1868" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#return)"/>
+<rect x="175.3" y="1849" width="322.4" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="336.5" y="1862" text-anchor="middle" font-size="13" fill="#4b5a70" font-weight="400">Reload details and show the saved assignment</text>
+<rect x="42" y="1880" width="1600" height="27" fill="#eef3fa" stroke="none" rx="5"/>
+<text x="55" y="1898" text-anchor="start" font-size="13" fill="#4b5a70" font-weight="400">The transaction updates the booking, upserts its project, and inserts the ProjectAssignment if it is new.</text>
+<text x="35" y="1949" text-anchor="start" font-size="14" fill="#4b5a70" font-weight="400">Solid arrow = request or action  /  Dashed arrow = response  /  Open arrow = asynchronous request</text>
+</svg>

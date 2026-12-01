@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1580" viewBox="0 0 1640 1580" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+<title id="title">Elettro warehouse department sequence diagram</title>
+<desc id="desc">Warehouse staff sign in, review material requests, verify and release inventory, and open the generated receipt.</desc>
+<defs><marker id="request" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 0 10 Z" fill="#2457a6"/></marker><marker id="response" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 0 10 Z" fill="#4b5a70"/></marker></defs>
+<rect x="0" y="0" width="1640" height="1580" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="32" y="54" font-size="41" fill="#172741" font-weight="700" text-anchor="start">Warehouse department sequence diagram</text>
+<text x="32" y="86" font-size="20" fill="#4b5a70" font-weight="400" text-anchor="start">Elettro web portal / Sign-in, material request review, stock release and receipt</text>
+<rect x="47" y="105" width="266" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="180" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Warehouse staff</text>
+<text x="180" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Actor</text>
+<line x1="180" y1="162" x2="180" y2="1526" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="467" y="105" width="266" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="600" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Warehouse web portal</text>
+<text x="600" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Next.js pages</text>
+<line x1="600" y1="162" x2="600" y2="1526" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="887" y="105" width="266" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="1020" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Next.js API</text>
+<text x="1020" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Auth, requests, releases and receipts</text>
+<line x1="1020" y1="162" x2="1020" y2="1526" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="1307" y="105" width="266" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="1440" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Prisma / PostgreSQL</text>
+<text x="1440" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Inventory and warehouse records</text>
+<line x1="1440" y1="162" x2="1440" y2="1526" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="32" y="185" width="1576" height="32" fill="#e6edf8" rx="6" stroke="none"/>
+<text x="46" y="206" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Sign in to the warehouse portal</text>
+<line x1="180" y1="242" x2="600" y2="242" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="291.5" y="223" width="197" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="390" y="236" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Enter warehouse credentials</text>
+<line x1="600" y1="272" x2="1020" y2="272" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="645" y="253" width="330" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="810" y="266" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">POST /api/auth/login (expectedRole: WAREHOUSE)</text>
+<line x1="1020" y1="302" x2="1440" y2="302" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1163" y="283" width="134" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="296" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Find staff account</text>
+<line x1="1440" y1="332" x2="1020" y2="332" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="1177" y="313" width="106" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="326" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Account record</text>
+<path d="M1020 362 h32 v14 h-31" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<text x="1027" y="355" font-size="13" fill="#2457a6" font-weight="400" text-anchor="start">Check password, role and account status</text>
+<line x1="1020" y1="403" x2="600" y2="403" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="732.5" y="384" width="155" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="810" y="397" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return session cookie</text>
+<line x1="600" y1="433" x2="180" y2="433" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="302" y="414" width="176" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="390" y="427" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Open warehouse dashboard</text>
+<rect x="32" y="463" width="1576" height="32" fill="#e6edf8" rx="6" stroke="none"/>
+<text x="46" y="484" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Review a material request</text>
+<line x1="180" y1="520" x2="600" y2="520" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="267" y="501" width="246" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="390" y="514" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Open Requests and select a request</text>
+<line x1="600" y1="550" x2="1020" y2="550" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="711.5" y="531" width="197" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="810" y="544" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">GET /api/warehouse-requests</text>
+<line x1="1020" y1="580" x2="1440" y2="580" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1089.5" y="561" width="281" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="574" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Read requests, stock and prior releases</text>
+<line x1="1440" y1="610" x2="1020" y2="610" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="1138.5" y="591" width="183" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="604" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Request and stock records</text>
+<line x1="1020" y1="640" x2="600" y2="640" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="753.5" y="621" width="113" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="810" y="634" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return requests</text>
+<line x1="600" y1="670" x2="180" y2="670" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="228.5" y="651" width="323" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="390" y="664" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Show request details and remaining quantities</text>
+<line x1="180" y1="700" x2="600" y2="700" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="239" y="681" width="302" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="390" y="694" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Accept for review or reject when permitted</text>
+<line x1="600" y1="730" x2="1020" y2="730" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="704.5" y="711" width="211" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="810" y="724" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">PATCH /api/warehouse-requests</text>
+<line x1="1020" y1="760" x2="1440" y2="760" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1040.5" y="741" width="379" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="754" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Validate transition and save status and notifications</text>
+<line x1="1440" y1="790" x2="1020" y2="790" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="1173.5" y="771" width="113" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="784" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Updated request</text>
+<line x1="1020" y1="820" x2="600" y2="820" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="736" y="801" width="148" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="810" y="814" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return review result</text>
+<rect x="42" y="835" width="1556" height="27" fill="#eef3fa" rx="5" stroke="none"/>
+<text x="55" y="853" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="start">Accepting for review sets UNDER_REVIEW. A release requires an APPROVED or PARTIALLY_FULFILLED request.</text>
+<rect x="32" y="885" width="1576" height="32" fill="#e6edf8" rx="6" stroke="none"/>
+<text x="46" y="906" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Verify physical stock and record a release</text>
+<line x1="180" y1="942" x2="600" y2="942" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="253" y="923" width="274" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="390" y="936" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Verify quantities and record shortages</text>
+<line x1="600" y1="972" x2="1020" y2="972" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="708" y="953" width="204" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="810" y="966" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">POST /api/warehouse-releases</text>
+<path d="M1020 1002 h32 v14 h-31" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<text x="1027" y="995" font-size="13" fill="#2457a6" font-weight="400" text-anchor="start">Validate role, quantities and idempotency key</text>
+<line x1="1020" y1="1043" x2="1440" y2="1043" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1072" y="1024" width="316" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="1037" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Begin transaction and read request and stock</text>
+<line x1="1440" y1="1073" x2="1020" y2="1073" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="1103.5" y="1054" width="253" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="1067" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Request lines and current inventory</text>
+<line x1="1020" y1="1103" x2="1440" y2="1103" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1075.5" y="1084" width="309" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="1097" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Deduct stock and update released quantities</text>
+<line x1="1020" y1="1133" x2="1440" y2="1133" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1093" y="1114" width="274" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="1127" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Record release and inventory movements</text>
+<line x1="1020" y1="1163" x2="1440" y2="1163" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1037" y="1144" width="386" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="1157" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Update request status and linked records as applicable</text>
+<line x1="1020" y1="1193" x2="1440" y2="1193" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1114" y="1174" width="232" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="1187" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Create receipt and notifications</text>
+<line x1="1440" y1="1223" x2="1020" y2="1223" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="1096.5" y="1204" width="267" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="1217" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Commit and return release and receipt</text>
+<line x1="1020" y1="1253" x2="600" y2="1253" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="680" y="1234" width="260" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="810" y="1247" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">201 Created with release and receipt</text>
+<rect x="42" y="1268" width="1556" height="27" fill="#eef3fa" rx="5" stroke="none"/>
+<text x="55" y="1286" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="start">The request becomes FULFILLED or PARTIALLY_FULFILLED. A failed validation or stock check prevents the release from being committed.</text>
+<rect x="32" y="1318" width="1576" height="32" fill="#e6edf8" rx="6" stroke="none"/>
+<text x="46" y="1339" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Open the generated receipt</text>
+<line x1="600" y1="1375" x2="1020" y2="1375" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="634.5" y="1356" width="351" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="810" y="1369" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">GET /api/warehouse-receipts?reference={reference}</text>
+<line x1="1020" y1="1405" x2="1440" y2="1405" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1103.5" y="1386" width="253" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="1399" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Look up receipt and release details</text>
+<line x1="1440" y1="1435" x2="1020" y2="1435" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="1184" y="1416" width="92" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1230" y="1429" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Receipt data</text>
+<line x1="1020" y1="1465" x2="600" y2="1465" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="757" y="1446" width="106" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="810" y="1459" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return receipt</text>
+<line x1="600" y1="1495" x2="180" y2="1495" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="316" y="1476" width="148" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="390" y="1489" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Show release receipt</text>
+<text x="32" y="1559" font-size="14" fill="#4b5a70" font-weight="400" text-anchor="start">Solid arrow = request or action  /  Dashed arrow = response</text>
+</svg>

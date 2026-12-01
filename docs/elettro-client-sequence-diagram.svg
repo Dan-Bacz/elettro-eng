@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1543" viewBox="0 0 1680 1543" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+<title id="title">Elettro client sequence diagram</title>
+<desc id="desc">A client signs in, submits a service booking, receives a reference, and tracks its status in the client portal.</desc>
+<defs><marker id="request" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L9 5 0 10 Z" fill="#2457a6"/></marker><marker id="response" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L9 5 0 10 Z" fill="#4b5a70"/></marker><marker id="async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L9 5 0 10" fill="none" stroke="#2457a6"/></marker></defs>
+<rect x="0" y="0" width="1680" height="1543" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="32" y="54" font-size="41" fill="#172741" font-weight="700" text-anchor="start">Client sequence diagram</text>
+<text x="32" y="86" font-size="20" fill="#4b5a70" font-weight="400" text-anchor="start">Elettro web portal / Sign-in, service booking and status tracking</text>
+<rect x="40" y="105" width="240" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="160" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Client</text>
+<text x="160" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Actor</text>
+<line x1="160" y1="162" x2="160" y2="1490" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="380" y="105" width="240" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="500" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Client web portal</text>
+<text x="500" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Next.js pages</text>
+<line x1="500" y1="162" x2="500" y2="1490" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="720" y="105" width="240" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="840" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Next.js API</text>
+<text x="840" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Sign-in, booking and dashboard</text>
+<line x1="840" y1="162" x2="840" y2="1490" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="1060" y="105" width="240" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="1180" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Prisma / PostgreSQL</text>
+<text x="1180" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Data and portal notifications</text>
+<line x1="1180" y1="162" x2="1180" y2="1490" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="1400" y="105" width="240" height="57" fill="#fff" rx="9" stroke="#ccd8eb"/>
+<text x="1520" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Messaging gateways</text>
+<text x="1520" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Gmail SMTP and TextBee</text>
+<line x1="1520" y1="162" x2="1520" y2="1490" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="32" y="190" width="1616" height="32" fill="#e6edf8" rx="6" stroke="none"/>
+<text x="46" y="211" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Sign in with a verified client account</text>
+<line x1="160" y1="249" x2="500" y2="249" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="242" y="229" width="176" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="330" y="242" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Enter email and password</text>
+<line x1="500" y1="279" x2="840" y2="279" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="571.5" y="259" width="197" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="670" y="272" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">POST /api/auth/client-login</text>
+<line x1="840" y1="309" x2="1180" y2="309" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="932.5" y="289" width="155" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1010" y="302" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Find account by email</text>
+<line x1="1180" y1="339" x2="840" y2="339" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="957" y="319" width="106" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1010" y="332" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Account record</text>
+<path d="M840 369 h32 v14 h-31" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<text x="847" y="362" font-size="13" fill="#2457a6" font-weight="400" text-anchor="start">Check password and active, verified CLIENT account</text>
+<line x1="840" y1="411" x2="500" y2="411" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="592.5" y="391" width="155" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="670" y="404" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return session cookie</text>
+<line x1="500" y1="441" x2="160" y2="441" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="252.5" y="421" width="155" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="330" y="434" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Open client dashboard</text>
+<rect x="42" y="456" width="1596" height="26" fill="#eef3fa" rx="5" stroke="none"/>
+<text x="55" y="474" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="start">If sign-in fails, the portal displays the error.</text>
+<rect x="32" y="508" width="1616" height="32" fill="#e6edf8" rx="6" stroke="none"/>
+<text x="46" y="529" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Choose a service and prepare the booking</text>
+<line x1="160" y1="567" x2="500" y2="567" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="224.5" y="547" width="211" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="330" y="560" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Open the service booking form</text>
+<line x1="500" y1="597" x2="840" y2="597" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="540" y="577" width="260" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="670" y="590" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">GET /api/public/booking-availability</text>
+<line x1="840" y1="627" x2="1180" y2="627" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="911.5" y="607" width="197" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1010" y="620" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Read booking blackout dates</text>
+<line x1="1180" y1="657" x2="840" y2="657" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="957" y="637" width="106" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1010" y="650" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Blackout dates</text>
+<line x1="840" y1="687" x2="500" y2="687" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="571.5" y="667" width="197" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="670" y="680" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return booking availability</text>
+<line x1="160" y1="717" x2="500" y2="717" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="217.5" y="697" width="225" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="330" y="710" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Select offerings, date and time</text>
+<line x1="160" y1="747" x2="500" y2="747" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="182.5" y="727" width="295" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="330" y="740" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Enter address, answers and optional photo</text>
+<line x1="500" y1="777" x2="160" y2="777" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="252.5" y="757" width="155" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="330" y="770" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Show partial estimate</text>
+<rect x="32" y="807" width="1616" height="32" fill="#e6edf8" rx="6" stroke="none"/>
+<text x="46" y="828" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Submit the booking</text>
+<line x1="160" y1="866" x2="500" y2="866" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="249" y="846" width="162" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="330" y="859" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Submit service request</text>
+<line x1="500" y1="896" x2="840" y2="896" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="578.5" y="876" width="183" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="670" y="889" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">POST /api/public/bookings</text>
+<path d="M840 926 h32 v14 h-31" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<text x="847" y="919" font-size="13" fill="#2457a6" font-weight="400" text-anchor="start">Check client session and validate booking</text>
+<line x1="840" y1="968" x2="1180" y2="968" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="894" y="948" width="232" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1010" y="961" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Check selected date for blackout</text>
+<line x1="1180" y1="998" x2="840" y2="998" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="929" y="978" width="162" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1010" y="991" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Blackout lookup result</text>
+<line x1="840" y1="1028" x2="1180" y2="1028" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="831" y="1008" width="358" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1010" y="1021" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Transaction: save PENDING booking and notification</text>
+<line x1="1180" y1="1058" x2="840" y2="1058" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="922" y="1038" width="176" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1010" y="1051" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return committed booking</text>
+<line x1="840" y1="1088" x2="1520" y2="1088" stroke="#2457a6" stroke-width="1.5" marker-end="url(#async)"/>
+<rect x="1057" y="1068" width="246" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1180" y="1081" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Request confirmation email and SMS</text>
+<line x1="840" y1="1118" x2="500" y2="1118" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="547" y="1098" width="246" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="670" y="1111" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">201 Created with booking reference</text>
+<line x1="500" y1="1148" x2="160" y2="1148" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="193" y="1128" width="274" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="330" y="1141" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Show confirmation and reference number</text>
+<rect x="42" y="1163" width="1596" height="26" fill="#eef3fa" rx="5" stroke="none"/>
+<text x="55" y="1181" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="start">If validation fails, the API returns an error and the form displays it.</text>
+<rect x="32" y="1215" width="1616" height="32" fill="#e6edf8" rx="6" stroke="none"/>
+<text x="46" y="1236" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Track the booking after admin review</text>
+<rect x="42" y="1259" width="1596" height="26" fill="#eef3fa" rx="5" stroke="none"/>
+<text x="55" y="1277" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="start">The admin workflow updates the booking to APPROVED or CANCELLED and records a portal notification.</text>
+<line x1="160" y1="1311" x2="500" y2="1311" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="270" y="1291" width="120" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="330" y="1304" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Open My Bookings</text>
+<line x1="500" y1="1341" x2="840" y2="1341" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="578.5" y="1321" width="183" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="670" y="1334" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">GET /api/client/dashboard</text>
+<line x1="840" y1="1371" x2="1180" y2="1371" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="845" y="1351" width="330" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1010" y="1364" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Read client bookings, orders and notifications</text>
+<line x1="1180" y1="1401" x2="840" y2="1401" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="922" y="1381" width="176" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="1010" y="1394" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Client dashboard records</text>
+<line x1="840" y1="1431" x2="500" y2="1431" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="529.5" y="1411" width="281" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="670" y="1424" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return client data and booking statuses</text>
+<line x1="500" y1="1461" x2="160" y2="1461" stroke="#4b5a70" stroke-width="1.5" marker-end="url(#response)" stroke-dasharray="5 4"/>
+<rect x="217.5" y="1441" width="225" height="17" fill="#f6f8fc" rx="0" stroke="none"/>
+<text x="330" y="1454" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Show the current booking status</text>
+<text x="32" y="1522" font-size="14" fill="#4b5a70" font-weight="400" text-anchor="start">Solid arrow = request or action  /  Dashed arrow = response  /  Open arrow = asynchronous request</text>
+</svg>

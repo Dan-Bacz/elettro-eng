@@ -119,6 +119,10 @@ export default function SalesReports() {
     <div className="sales-reports-page department-report-page space-y-6" data-print-report={printReport}>
       <DepartmentReportStyles />
       <style jsx global>{`
+        @media screen {
+          .sales-reports-page[data-print-report="pos"] section[data-report-section="orders"],
+          .sales-reports-page[data-print-report="orders"] section[data-report-section="pos"] { display: none; }
+        }
         @media print {
           .sales-reports-page[data-print-report="pos"] [data-report-section]:not([data-report-section="pos"]),
           .sales-reports-page[data-print-report="orders"] [data-report-section]:not([data-report-section="orders"]) { display: none !important; }
@@ -135,7 +139,7 @@ export default function SalesReports() {
           <div><div className="mb-3 inline-flex rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-100">Sales reporting</div><h1 className="text-3xl font-black tracking-tight">Sales Reports</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">Review POS transactions and successful client orders, then print or export the selected period.</p></div>
           <div className="reports-print-hidden flex flex-wrap items-end gap-3">
             <label className="text-xs font-bold text-white">
-              Report to print
+              Report type
               <select
                 value={printReport}
                 onChange={event => setPrintReport(event.target.value as PrintReport)}

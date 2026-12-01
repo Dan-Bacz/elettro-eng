@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1580" height="1718" viewBox="0 0 1580 1718" role="img" aria-labelledby="title desc" font-family="Segoe UI, Arial, sans-serif">
+<title id="title">Elettro technician sequence diagram</title>
+<desc id="desc">A technician signs in through Android, reviews assigned jobs in the portal, and submits a progress report or final results.</desc>
+<defs><marker id="request" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 0 10 Z" fill="#2457a6"/></marker><marker id="response" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 L10 5 0 10 Z" fill="#4b5a70"/></marker></defs>
+<rect x="0" y="0" width="1580" height="1718" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="32" y="54" font-size="41" fill="#172741" font-weight="700" text-anchor="start">Technician sequence diagram</text>
+<text x="32" y="86" font-size="20" fill="#4b5a70" font-weight="400" text-anchor="start">Elettro Android app and technician portal / Sign-in, assigned jobs and project reporting</text>
+<rect x="35" y="105" width="230" height="57" fill="#fff" stroke="#ccd8eb" rx="9"/>
+<text x="150" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Technician</text>
+<text x="150" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Actor</text>
+<line x1="150" y1="162" x2="150" y2="1664" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="355" y="105" width="230" height="57" fill="#fff" stroke="#ccd8eb" rx="9"/>
+<text x="470" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Android app</text>
+<text x="470" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Staff sign-in</text>
+<line x1="470" y1="162" x2="470" y2="1664" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="675" y="105" width="230" height="57" fill="#fff" stroke="#ccd8eb" rx="9"/>
+<text x="790" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Technician portal</text>
+<text x="790" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Next.js in Android WebView</text>
+<line x1="790" y1="162" x2="790" y2="1664" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="995" y="105" width="230" height="57" fill="#fff" stroke="#ccd8eb" rx="9"/>
+<text x="1110" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Next.js API</text>
+<text x="1110" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Auth, jobs and reporting</text>
+<line x1="1110" y1="162" x2="1110" y2="1664" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="1315" y="105" width="230" height="57" fill="#fff" stroke="#ccd8eb" rx="9"/>
+<text x="1430" y="129" font-size="17" fill="#172741" font-weight="700" text-anchor="middle">Prisma / PostgreSQL</text>
+<text x="1430" y="149" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Data and portal notifications</text>
+<line x1="1430" y1="162" x2="1430" y2="1664" stroke="#aabacf" stroke-dasharray="5 5"/>
+<rect x="32" y="185" width="1516" height="30" fill="#e6edf8" stroke="none" rx="6"/>
+<text x="46" y="205" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Sign in through the Android app</text>
+<line x1="150" y1="243" x2="470" y2="243" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="207.5" y="223" width="205" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="310" y="236" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Enter technician credentials</text>
+<line x1="470" y1="273" x2="1110" y2="273" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="666.5" y="253" width="247" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="790" y="266" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">POST /api/auth/login (client: app)</text>
+<line x1="1110" y1="303" x2="1430" y2="303" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1181.5" y="283" width="177" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="296" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Look up account by email</text>
+<line x1="1430" y1="333" x2="1110" y2="333" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="1216.5" y="313" width="107" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="326" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Account record</text>
+<path d="M1110 363 h32 v14 h-31" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<text x="1116" y="356" font-size="13" fill="#2457a6" font-weight="400" text-anchor="start">Verify password and staff access</text>
+<line x1="1110" y1="402" x2="470" y2="402" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="673.5" y="382" width="233" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="790" y="395" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return token and technician role</text>
+<line x1="470" y1="432" x2="790" y2="432" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="499.5" y="412" width="261" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="630" y="425" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Open technician dashboard in WebView</text>
+<line x1="790" y1="462" x2="1110" y2="462" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="826.5" y="442" width="247" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="950" y="455" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Load dashboard with session cookie</text>
+<rect x="42" y="478" width="1496" height="27" fill="#eef3fa" stroke="none" rx="5"/>
+<text x="54" y="496" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="start">The technician portal checks for the Elettro Android WebView and an active TECH session.</text>
+<rect x="32" y="528" width="1516" height="30" fill="#e6edf8" stroke="none" rx="6"/>
+<text x="46" y="548" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Open assigned jobs</text>
+<line x1="150" y1="586" x2="790" y2="586" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="325.5" y="566" width="289" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="470" y="579" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Open Jobs and select an assigned project</text>
+<line x1="790" y1="616" x2="1110" y2="616" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="900" y="596" width="100" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="950" y="609" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">GET /api/tech</text>
+<line x1="1110" y1="646" x2="1430" y2="646" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1129" y="626" width="282" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="639" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Read profile, assigned jobs and reports</text>
+<line x1="1430" y1="676" x2="1110" y2="676" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="1171" y="656" width="198" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="669" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Technician and booking data</text>
+<line x1="1110" y1="706" x2="790" y2="706" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="840.5" y="686" width="219" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="950" y="699" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return technician and bookings</text>
+<line x1="790" y1="736" x2="150" y2="736" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="357" y="716" width="226" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="470" y="729" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Show jobs and recorded progress</text>
+<rect x="32" y="766" width="1516" height="30" fill="#e6edf8" stroke="none" rx="6"/>
+<text x="46" y="786" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Submit a progress report or final results</text>
+<line x1="150" y1="824" x2="790" y2="824" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="353.5" y="804" width="233" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="470" y="817" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Enter a report and attach photos</text>
+<line x1="790" y1="854" x2="1110" y2="854" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="886" y="834" width="128" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="950" y="847" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">POST /api/reports</text>
+<line x1="1110" y1="884" x2="1430" y2="884" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1146.5" y="864" width="247" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="877" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Read active user, booking and team</text>
+<line x1="1430" y1="914" x2="1110" y2="914" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="1160.5" y="894" width="219" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="907" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Account and assignment records</text>
+<path d="M1110 944 h32 v14 h-31" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<text x="1116" y="937" font-size="13" fill="#2457a6" font-weight="400" text-anchor="start">Verify assignment and report inputs</text>
+<line x1="1110" y1="983" x2="1430" y2="983" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1118.5" y="963" width="303" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="976" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Begin transaction and read latest progress</text>
+<line x1="1430" y1="1013" x2="1110" y2="1013" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="1139.5" y="993" width="261" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="1006" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Current status and recorded progress</text>
+<rect x="32" y="1043" width="1516" height="30" fill="#e6edf8" stroke="none" rx="6"/>
+<text x="46" y="1063" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">alt  [Progress report]</text>
+<path d="M1110 1101 h32 v14 h-31" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<text x="1116" y="1094" font-size="13" fill="#2457a6" font-weight="400" text-anchor="start">Reject progress above 100%</text>
+<line x1="1110" y1="1140" x2="1430" y2="1140" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1122" y="1120" width="296" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="1133" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Save report and update status when needed</text>
+<rect x="42" y="1156" width="1496" height="27" fill="#eef3fa" stroke="none" rx="5"/>
+<text x="54" y="1174" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="start">A report with positive cumulative progress sets the booking and project status to IN_PROGRESS when that changes the current status.</text>
+<rect x="32" y="1206" width="1516" height="30" fill="#e6edf8" stroke="none" rx="6"/>
+<text x="46" y="1226" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">else  [Final results]</text>
+<path d="M1110 1264 h32 v14 h-31" fill="none" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<text x="1116" y="1257" font-size="13" fill="#2457a6" font-weight="400" text-anchor="start">Require 100% recorded progress and final photos</text>
+<line x1="1110" y1="1303" x2="1430" y2="1303" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1143" y="1283" width="254" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="1296" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Save final report and set COMPLETED</text>
+<rect x="42" y="1319" width="1496" height="27" fill="#eef3fa" stroke="none" rx="5"/>
+<text x="54" y="1337" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="start">Invalid data, an unassigned job or a closed project returns an error to the portal. Final results use a zero progress increment.</text>
+<rect x="32" y="1369" width="1516" height="30" fill="#e6edf8" stroke="none" rx="6"/>
+<text x="46" y="1389" font-size="15" fill="#2457a6" font-weight="700" text-anchor="start">Notify and refresh after a successful submission</text>
+<line x1="1430" y1="1427" x2="1110" y2="1427" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="1171" y="1407" width="198" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="1420" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return the committed report</text>
+<line x1="1110" y1="1457" x2="1430" y2="1457" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1139.5" y="1437" width="261" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="1450" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Write admin and client notifications</text>
+<line x1="1110" y1="1487" x2="790" y2="1487" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="844" y="1467" width="212" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="950" y="1480" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">201 Created with saved report</text>
+<line x1="790" y1="1517" x2="1110" y2="1517" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="830" y="1497" width="240" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="950" y="1510" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">GET /api/tech to refresh job data</text>
+<line x1="1110" y1="1547" x2="1430" y2="1547" stroke="#2457a6" stroke-width="1.5" marker-end="url(#request)"/>
+<rect x="1139.5" y="1527" width="261" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="1540" font-size="13" fill="#2457a6" font-weight="400" text-anchor="middle">Read updated assignments and reports</text>
+<line x1="1430" y1="1577" x2="1110" y2="1577" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="1195.5" y="1557" width="149" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="1270" y="1570" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Updated booking data</text>
+<line x1="1110" y1="1607" x2="790" y2="1607" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="872" y="1587" width="156" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="950" y="1600" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Return refreshed jobs</text>
+<line x1="790" y1="1637" x2="150" y2="1637" stroke="#4b5a70" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#response)"/>
+<rect x="350" y="1617" width="240" height="17" fill="#f6f8fc" stroke="none" rx="0"/>
+<text x="470" y="1630" font-size="13" fill="#4b5a70" font-weight="400" text-anchor="middle">Show confirmation and updated job</text>
+<text x="32" y="1697" font-size="14" fill="#4b5a70" font-weight="400" text-anchor="start">Solid arrow = request or action  /  Dashed arrow = response</text>
+</svg>
