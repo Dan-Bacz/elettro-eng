@@ -40,16 +40,16 @@ export function hasSikatPayLiveReadAccess() {
     process.env.SIKATPAY_API_URL?.trim() === apiUrl
 }
 
-export async function readSikatPayLiveCredit(order: {
+export async function readSikatPayLiveCredit(record: {
   id: string
-  total: number
-  shipping: number
-  sikatPayPaymentId: string
+  amount: number
+  paymentId: string
+  checkoutOnly?: boolean
 }) {
   const key = process.env.SIKATPAY_API_KEY?.trim()
   if (!hasSikatPayLiveReadAccess() || !key) throw new Error('SikatPay live reads are not configured.')
 
-  const response = await fetch(`${apiUrl}/${encodeURIComponent(order.sikatPayPaymentId)}`, {
+  const response = await fetch(`${apiUrl}/${encodeURIComponent(record.paymentId)}`, {
     headers: { Authorization: `Bearer ${key}` },
     cache: 'no-store',
     redirect: 'error',
@@ -59,11 +59,14 @@ export async function readSikatPayLiveCredit(order: {
 
   const payment = await response.json()
   if (payment?.status !== 'paid' || payment.livemode !== true) return null
+  const reference = typeof payment.order_id === 'string' ? payment.order_id : null
+  const checkoutId = sikatPayOrderId(reference, true, true)
+  const orderId = record.checkoutOnly ? checkoutId : checkoutId ?? sikatPayOrderId(reference, true)
   if (
-    payment.id !== order.sikatPayPaymentId ||
-    (sikatPayOrderId(payment.order_id, true) ?? sikatPayOrderId(payment.order_id, true, true)) !== order.id ||
+    payment.id !== record.paymentId ||
+    orderId !== record.id ||
     payment.currency !== 'PHP' ||
-    payment.amount !== orderAmountCentavos(order) ||
+    payment.amount !== record.amount ||
     !Number.isSafeInteger(payment.net_amount) ||
     payment.net_amount <= 0 ||
     payment.net_amount > payment.amount ||
@@ -71,7 +74,12 @@ export async function readSikatPayLiveCredit(order: {
     !Number.isFinite(Date.parse(payment.paid_at))
   ) throw new Error('SikatPay payment details could not be verified.')
 
-  return { id: order.id, paidAt: new Date(payment.paid_at), netAmount: Number(payment.net_amount) }
+  return {
+    id: record.id,
+    paidAt: new Date(payment.paid_at),
+    netAmount: Number(payment.net_amount),
+    awaitingOrder: record.checkoutOnly === true,
+  }
 }
 
 export function validSikatPayAmount(amount: number) {

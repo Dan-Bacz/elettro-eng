@@ -4,7 +4,8 @@ import PageHeader from '@/components/admin/PageHeader'
 import { WalletIcon } from '@/components/admin/icons'
 import { getSessionUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { hasSikatPayLiveReadAccess, readSikatPayLiveCredit } from '@/lib/sikatpay-test'
+import { hasSikatPayLiveReadAccess, orderAmountCentavos, readSikatPayLiveCredit } from '@/lib/sikatpay-test'
+import { SIKATPAY_LIVE_PENDING } from '@/lib/sikatpay-test-status'
 
 const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
 const paymentDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' })
@@ -18,20 +19,40 @@ export default async function AdminEWalletPage() {
   if (user?.role !== 'ADMIN' || user.status !== 'ACTIVE') redirect('/admin/login')
 
   const canSync = hasSikatPayLiveReadAccess()
-  const orders = canSync ? await prisma.order.findMany({
+  const candidates = canSync ? await prisma.$transaction(async tx => {
+    const orders = await tx.order.findMany({
       where: {
         paymentMethod: 'GCASH',
-        paymentStatus: 'PAID',
+        paymentStatus: { in: ['PAID', SIKATPAY_LIVE_PENDING] },
         status: { not: 'CANCELLED' },
         sikatPayPaymentId: { not: null },
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: syncLimit,
-      select: { id: true, total: true, shipping: true, sikatPayPaymentId: true },
+      select: { id: true, total: true, shipping: true, sikatPayPaymentId: true, createdAt: true },
+    })
+    const checkouts = await tx.sikatPayCheckout.findMany({
+      where: { state: 'PENDING', paymentId: { not: null } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: syncLimit,
+      select: { id: true, amount: true, paymentId: true, createdAt: true },
+    })
+    const linkedOrders = checkouts.length ? await tx.order.findMany({
+      where: { id: { in: checkouts.map(checkout => checkout.id) } },
+      select: { id: true },
     }) : []
-  const results = await Promise.allSettled(orders.map(async order =>
-    order.sikatPayPaymentId ? readSikatPayLiveCredit({ ...order, sikatPayPaymentId: order.sikatPayPaymentId }) : null,
-  ))
+    const linkedIds = new Set(linkedOrders.map(order => order.id))
+
+    return [
+      ...orders.flatMap(order => order.sikatPayPaymentId ? [{
+        id: order.id, createdAt: order.createdAt, paymentId: order.sikatPayPaymentId, amount: orderAmountCentavos(order),
+      }] : []),
+      ...checkouts.flatMap(checkout => checkout.paymentId && !linkedIds.has(checkout.id) ? [{
+        ...checkout, paymentId: checkout.paymentId, checkoutOnly: true,
+      }] : []),
+    ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, syncLimit)
+  }, { isolationLevel: 'RepeatableRead' }) : []
+  const results = await Promise.allSettled(candidates.map(readSikatPayLiveCredit))
   const credits = results.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : [])
     .sort((a, b) => b.paidAt.getTime() - a.paidAt.getTime())
   const syncFailures = results.filter(result => result.status === 'rejected').length
@@ -58,7 +79,7 @@ export default async function AdminEWalletPage() {
             {hasSyncedAmounts ? peso.format(netCollections / 100) : 'Unavailable'}
           </p>
           <p className="mt-2 text-sm text-slate-600">
-            After SikatPay fees, across {credits.length} verified payments from up to {syncLimit} recent orders.
+            After SikatPay fees, across {credits.length} verified payments from up to {syncLimit} recent orders and checkouts.
           </p>
           {!canSync && <p role="status" className="mt-2 text-sm text-amber-800">Live SikatPay credentials are required to sync.</p>}
           {syncFailures > 0 && <p role="status" className="mt-2 text-sm text-amber-800">Could not verify {syncFailures} payments. Reload to retry.</p>}
@@ -104,7 +125,10 @@ export default async function AdminEWalletPage() {
               <tbody className="divide-y divide-slate-100">
                 {credits.map(credit => (
                   <tr key={credit.id}>
-                    <td className="whitespace-nowrap px-5 py-3 font-semibold">ORD-{credit.id.slice(0, 8).toUpperCase()}</td>
+                    <td className="whitespace-nowrap px-5 py-3">
+                      <span className="font-semibold">ORD-{credit.id.slice(0, 8).toUpperCase()}</span>
+                      {credit.awaitingOrder && <p className="text-xs text-slate-600">Order confirmation pending</p>}
+                    </td>
                     <td className="whitespace-nowrap px-5 py-3">{paymentDate.format(credit.paidAt)}</td>
                     <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{peso.format(credit.netAmount / 100)}</td>
                   </tr>
