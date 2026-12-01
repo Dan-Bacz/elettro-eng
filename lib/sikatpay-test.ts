@@ -35,6 +35,45 @@ export function orderAmountCentavos(order: { total: number; shipping: number }) 
   return Math.round((order.total + order.shipping) * 100)
 }
 
+export function hasSikatPayLiveReadAccess() {
+  return /^mk_[a-f0-9]{48}$/i.test(process.env.SIKATPAY_API_KEY?.trim() ?? '') &&
+    process.env.SIKATPAY_API_URL?.trim() === apiUrl
+}
+
+export async function readSikatPayLiveCredit(order: {
+  id: string
+  total: number
+  shipping: number
+  sikatPayPaymentId: string
+}) {
+  const key = process.env.SIKATPAY_API_KEY?.trim()
+  if (!hasSikatPayLiveReadAccess() || !key) throw new Error('SikatPay live reads are not configured.')
+
+  const response = await fetch(`${apiUrl}/${encodeURIComponent(order.sikatPayPaymentId)}`, {
+    headers: { Authorization: `Bearer ${key}` },
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.timeout(5000),
+  })
+  if (!response.ok) throw new Error('Could not read the SikatPay payment.')
+
+  const payment = await response.json()
+  if (payment?.status !== 'paid' || payment.livemode !== true) return null
+  if (
+    payment.id !== order.sikatPayPaymentId ||
+    (sikatPayOrderId(payment.order_id, true) ?? sikatPayOrderId(payment.order_id, true, true)) !== order.id ||
+    payment.currency !== 'PHP' ||
+    payment.amount !== orderAmountCentavos(order) ||
+    !Number.isSafeInteger(payment.net_amount) ||
+    payment.net_amount <= 0 ||
+    payment.net_amount > payment.amount ||
+    typeof payment.paid_at !== 'string' ||
+    !Number.isFinite(Date.parse(payment.paid_at))
+  ) throw new Error('SikatPay payment details could not be verified.')
+
+  return { id: order.id, paidAt: new Date(payment.paid_at), netAmount: Number(payment.net_amount) }
+}
+
 export function validSikatPayAmount(amount: number) {
   return Number.isSafeInteger(amount) && amount >= minAmount && amount <= maxAmount
 }
