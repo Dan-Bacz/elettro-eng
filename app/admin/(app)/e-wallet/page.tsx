@@ -62,6 +62,7 @@ export default async function AdminEWalletPage() {
   const creditsPastHold = credits
     .filter(credit => credit.paidAt.getTime() <= holdingCutoff)
     .reduce((sum, credit) => sum + credit.netAmount, 0)
+  const creditsOnHold = netCollections - creditsPastHold
   const hasSyncedAmounts = canSync && (credits.length > 0 || syncFailures === 0)
 
   return (
@@ -70,9 +71,16 @@ export default async function AdminEWalletPage() {
         title="E-Wallet"
         subtitle="Verified live SikatPay order payments"
         icon={<WalletIcon className="h-5 w-5" />}
+        actions={
+          <form action="/admin/e-wallet" method="get">
+            <button type="submit" className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+              Refresh from SikatPay
+            </button>
+          </form>
+        }
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-3">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-sm font-semibold text-slate-600">Net earned from SikatPay orders</h2>
           <p className="mt-2 text-3xl font-black text-slate-950">
@@ -83,6 +91,16 @@ export default async function AdminEWalletPage() {
           </p>
           {!canSync && <p role="status" className="mt-2 text-sm text-amber-800">Live SikatPay credentials are required to sync.</p>}
           {syncFailures > 0 && <p role="status" className="mt-2 text-sm text-amber-800">Could not verify {syncFailures} payments. Reload to retry.</p>}
+        </section>
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
+          <h2 className="text-sm font-semibold text-amber-900">On hold</h2>
+          <p className="mt-2 text-3xl font-black text-slate-950">
+            {hasSyncedAmounts ? peso.format(creditsOnHold / 100) : 'Unavailable'}
+          </p>
+          <p className="mt-2 text-sm text-slate-700">
+            Net credits from verified Elettro payments within the {holdingPeriodDays}-day hold.
+            See SikatPay for the merchant account’s exact on-hold balance.
+          </p>
         </section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-sm font-semibold text-slate-600">Available for payout</h2>
