@@ -10,6 +10,8 @@ const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP'
 const paymentDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' })
 const syncLimit = 50
 const payoutMinimum = 500
+const holdingPeriodDays = 3
+const holdingPeriodMs = holdingPeriodDays * 24 * 60 * 60 * 1000
 
 export default async function AdminEWalletPage() {
   const user = await getSessionUser((await cookies()).get('token')?.value)
@@ -35,6 +37,11 @@ export default async function AdminEWalletPage() {
   const syncFailures = results.filter(result => result.status === 'rejected').length
 
   const netCollections = credits.reduce((sum, credit) => sum + credit.netAmount, 0)
+  const holdingCutoff = Date.now() - holdingPeriodMs
+  const creditsPastHold = credits
+    .filter(credit => credit.paidAt.getTime() <= holdingCutoff)
+    .reduce((sum, credit) => sum + credit.netAmount, 0)
+  const hasSyncedAmounts = canSync && (credits.length > 0 || syncFailures === 0)
 
   return (
     <div className="space-y-6">
@@ -46,9 +53,9 @@ export default async function AdminEWalletPage() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-600">Net SikatPay credits</h2>
+          <h2 className="text-sm font-semibold text-slate-600">Net earned from SikatPay orders</h2>
           <p className="mt-2 text-3xl font-black text-slate-950">
-            {canSync && (credits.length > 0 || syncFailures === 0) ? peso.format(netCollections / 100) : 'Unavailable'}
+            {hasSyncedAmounts ? peso.format(netCollections / 100) : 'Unavailable'}
           </p>
           <p className="mt-2 text-sm text-slate-600">
             After SikatPay fees, across {credits.length} verified payments from up to {syncLimit} recent orders.
@@ -57,10 +64,17 @@ export default async function AdminEWalletPage() {
           {syncFailures > 0 && <p role="status" className="mt-2 text-sm text-amber-800">Could not verify {syncFailures} payments. Reload to retry.</p>}
         </section>
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-600">Available balance and GCash payouts</h2>
-          <p className="my-3 text-sm text-slate-600">
-            Funds become available 3 days after payment. The configured payout threshold is {peso.format(payoutMinimum)} in available funds.
-            Check your current available balance and payout eligibility in SikatPay.
+          <h2 className="text-sm font-semibold text-slate-600">Available for payout</h2>
+          <p className="mt-2 text-xl font-black text-slate-950">Check in SikatPay</p>
+          <p className="mt-2 text-sm text-slate-600">
+            The SikatPay dashboard shows the current withdrawable balance.
+          </p>
+          <p className="mt-3 text-sm text-slate-700">
+            <span className="font-semibold">Verified credits past the {holdingPeriodDays}-day hold</span>
+            {' · '}{hasSyncedAmounts ? peso.format(creditsPastHold / 100) : 'Unavailable'}
+          </p>
+          <p className="mb-3 mt-1 text-sm text-slate-600">
+            This subtotal is before payouts and other balance adjustments. The payout threshold is {peso.format(payoutMinimum)} in available funds.
           </p>
           <a
             href="https://payment.sikatpinoy.net/login"
