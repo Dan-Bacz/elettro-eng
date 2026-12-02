@@ -37,7 +37,6 @@ function ServiceBookingForm({ service }: { service: Service }) {
   const [selectedOfferings, setSelectedOfferings] = useState<string[]>([])
   const [otherSelected, setOtherSelected] = useState(false)
   const [otherSpecified, setOtherSpecified] = useState("")
-  const [formOpen, setFormOpen] = useState(false)
   const [form, setForm] = useState<FormState>(INITIAL_FORM)
   const [attachment, setAttachment] = useState<string>("")
   const [attachmentName, setAttachmentName] = useState("")
@@ -205,8 +204,8 @@ function ServiceBookingForm({ service }: { service: Service }) {
 
   if (result) {
     return (
-      <section className="mt-10">
-        <div className="rounded-2xl bg-white border border-gray-200 shadow-xl p-4 sm:p-10 text-center">
+      <section aria-live="polite">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center sm:p-10">
           <div className="mx-auto flex items-center justify-center w-20 h-20 rounded-full bg-green-100">
             <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -235,7 +234,6 @@ function ServiceBookingForm({ service }: { service: Service }) {
                 setOtherSpecified("")
                 setAttachment("")
                 setAttachmentName("")
-                setFormOpen(false)
               }}
               className="px-6 py-3 rounded-lg bg-yellow-400 text-black text-sm font-bold hover:bg-yellow-300 transition-colors"
             >
@@ -254,10 +252,9 @@ function ServiceBookingForm({ service }: { service: Service }) {
   }
 
   return (
-    <>
-      {/* Selectable offerings */}
-      <div className="mt-5">
-        <h3 className="text-sm font-bold text-slate-900">Select the work you need</h3>
+    <form onSubmit={handleSubmit} className="client-mobile-fields space-y-6 [&_input]:min-w-0 [&_select]:min-w-0">
+      <fieldset>
+        <legend className="text-base font-black text-slate-950">Select the work you need</legend>
         <p className="mt-1 text-xs text-gray-500">
           Choose one or multiple {service.title.toLowerCase()} offerings below.
         </p>
@@ -326,306 +323,345 @@ function ServiceBookingForm({ service }: { service: Service }) {
           </div>
         )}
         {errors.offerings && <p className="mt-1.5 text-xs text-red-600">{errors.offerings}</p>}
-      </div>
+      </fieldset>
 
-      {/* Actions */}
-      <div className="mt-8 flex flex-wrap gap-4">
-        <button
-          type="button"
-          onClick={() => setFormOpen((v) => !v)}
-          className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg bg-yellow-400 text-black text-sm font-bold hover:bg-yellow-300 transition-colors shadow-lg shadow-yellow-400/25"
-        >
-          {formOpen ? "Close Booking Form" : "Book This Service"}
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-          </svg>
-        </button>
-        <a
-          href="/contact"
-          className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg border border-gray-300 text-gray-700 text-sm font-bold hover:border-gray-900 hover:text-gray-900 transition-colors"
-        >
-          Ask a Question
-        </a>
-      </div>
-
-      {/* Booking form */}
-      {formOpen && (
-        <div className="mt-8 min-w-0 rounded-2xl border border-gray-200 bg-[#f5f5ef] p-4 sm:p-8">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-yellow-400/10 border border-yellow-400/30">
-              <svg className="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
+      <div className="space-y-5 rounded-2xl border border-slate-200 bg-[#f5f5ef] p-4 sm:p-6">
+        <p className="text-xs text-slate-600">Fields marked with * are required.</p>
+        {/* Contact */}
+        <h4 className="text-sm font-black tracking-tight text-slate-900">Contact Information</h4>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-name">
+              Full Name <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="ib-name"
+              value={form.clientName}
+              readOnly
+              placeholder="John Doe"
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
+            />
+            {errors.clientName && <p className="mt-1 text-xs text-red-600">{errors.clientName}</p>}
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-email">
+              Gmail / Email <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="ib-email"
+              type="email"
+              value={form.email}
+              readOnly
+              placeholder="john@gmail.com"
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
+            />
+            {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-phone">
+              Mobile Number <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="ib-phone"
+              value={form.phone}
+              readOnly
+              placeholder="+63 900 000 0000"
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
+            />
+            {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone}</p>}
+          </div>
+          <div className="sm:col-span-2">
+            <div className="mb-2 flex items-end justify-between gap-3">
+              <div>
+                <h5 className="text-sm font-bold text-gray-800">Booking Address</h5>
+                <p className="mt-0.5 text-xs text-gray-500">Select a service location within Mindanao, then enter the complete address.</p>
+              </div>
+              {locationLoading && <span className="text-xs font-semibold text-gray-500">Loading locations…</span>}
             </div>
-            <div>
-              <h3 className="font-bold text-gray-900">Complete Your Booking</h3>
-              <p className="text-xs text-gray-500">Fields marked with * are required.</p>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-province">Province <span className="text-red-500">*</span></label>
+                <select
+                  id="ib-province"
+                  value={form.province}
+                  onChange={(e) => {
+                    updateField("province", e.target.value)
+                    setForm((current) => ({ ...current, province: e.target.value, cityMunicipality: "", barangay: "" }))
+                  }}
+                  disabled={locationLoading || Boolean(locationError)}
+                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
+                >
+                  <option value="">{locationLoading ? "Loading provinces…" : "Select province"}</option>
+                  {locations.map((location) => <option key={location.code} value={location.province}>{location.province}</option>)}
+                </select>
+                {errors.province && <p className="mt-1 text-xs text-red-600">{errors.province}</p>}
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-city">City / Municipality <span className="text-red-500">*</span></label>
+                <select
+                  id="ib-city"
+                  value={form.cityMunicipality}
+                  onChange={(e) => {
+                    updateField("cityMunicipality", e.target.value)
+                    setForm((current) => ({ ...current, cityMunicipality: e.target.value, barangay: "" }))
+                  }}
+                  disabled={!form.province || locationLoading}
+                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
+                >
+                  <option value="">{form.province ? "Select city / municipality" : "Select province first"}</option>
+                  {municipalityOptions.map((municipality) => <option key={municipality.code} value={municipality.name}>{municipality.name}</option>)}
+                </select>
+                {errors.cityMunicipality && <p className="mt-1 text-xs text-red-600">{errors.cityMunicipality}</p>}
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-barangay">Barangay <span className="text-red-500">*</span></label>
+                <select
+                  id="ib-barangay"
+                  value={form.barangay}
+                  onChange={(e) => updateField("barangay", e.target.value)}
+                  disabled={!form.cityMunicipality || locationLoading}
+                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
+                >
+                  <option value="">{form.cityMunicipality ? "Select barangay" : "Select city first"}</option>
+                  {barangayOptions.map((barangay) => <option key={barangay.code} value={barangay.name}>{barangay.name}</option>)}
+                </select>
+                {errors.barangay && <p className="mt-1 text-xs text-red-600">{errors.barangay}</p>}
+              </div>
+              <div className="lg:col-span-3">
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-address">Full Address <span className="text-red-500">*</span></label>
+                <input
+                  id="ib-address"
+                  value={form.address}
+                  onChange={(e) => updateField("address", e.target.value)}
+                  placeholder="House / building number, street, subdivision or purok"
+                  autoComplete="street-address"
+                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm placeholder-gray-400 focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                />
+                {errors.address && <p className="mt-1 text-xs text-red-600">{errors.address}</p>}
+              </div>
             </div>
+            {locationError && <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{locationError} Please refresh the page and try again.</p>}
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-building">
+              Building Type <span className="text-red-500">*</span>
+            </label>
+            <select
+              id="ib-building"
+              value={form.buildingType}
+              onChange={(e) => updateField("buildingType", e.target.value)}
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
+            >
+              <option value="Residential">Residential</option>
+              <option value="Commercial">Commercial</option>
+            </select>
+            {errors.buildingType && <p className="mt-1 text-xs text-red-600">{errors.buildingType}</p>}
           </div>
 
-          {error && (
-            <div className="mt-5 rounded-xl p-4 text-sm font-medium bg-red-50 text-red-800 border border-red-200">
-              {error}
+          {/* Selected offerings */}
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">
+              Selected Offerings <span className="text-red-500">*</span>
+            </label>
+            <div className="min-h-[46px] rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700">
+              {selectedOfferingList().length === 0 ? (
+                <span className="text-gray-400 font-normal">Select from the options above</span>
+              ) : (
+                selectedOfferingList().join(", ")
+              )}
             </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="client-mobile-fields mt-6 space-y-5 [&_input]:min-w-0 [&_select]:min-w-0">
-            {/* Contact */}
-            <h4 className="text-sm font-black tracking-tight text-slate-900">Contact Information</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-name">
-                  Full Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="ib-name"
-                  value={form.clientName}
-                  readOnly
-                  placeholder="John Doe"
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
-                />
-                {errors.clientName && <p className="mt-1 text-xs text-red-600">{errors.clientName}</p>}
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-email">
-                  Gmail / Email <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="ib-email"
-                  type="email"
-                  value={form.email}
-                  readOnly
-                  placeholder="john@gmail.com"
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
-                />
-                {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-phone">
-                  Mobile Number <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="ib-phone"
-                  value={form.phone}
-                  readOnly
-                  placeholder="+63 900 000 0000"
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
-                />
-                {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone}</p>}
-              </div>
-              <div className="sm:col-span-2">
-                <div className="mb-2 flex items-end justify-between gap-3">
-                  <div>
-                    <h5 className="text-sm font-bold text-gray-800">Booking Address</h5>
-                    <p className="mt-0.5 text-xs text-gray-500">Select a service location within Mindanao, then enter the complete address.</p>
-                  </div>
-                  {locationLoading && <span className="text-xs font-semibold text-gray-500">Loading locations…</span>}
-                </div>
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-province">Province <span className="text-red-500">*</span></label>
-                    <select
-                      id="ib-province"
-                      value={form.province}
-                      onChange={(e) => {
-                        updateField("province", e.target.value)
-                        setForm((current) => ({ ...current, province: e.target.value, cityMunicipality: "", barangay: "" }))
-                      }}
-                      disabled={locationLoading || Boolean(locationError)}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
-                    >
-                      <option value="">{locationLoading ? "Loading provinces…" : "Select province"}</option>
-                      {locations.map((location) => <option key={location.code} value={location.province}>{location.province}</option>)}
-                    </select>
-                    {errors.province && <p className="mt-1 text-xs text-red-600">{errors.province}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-city">City / Municipality <span className="text-red-500">*</span></label>
-                    <select
-                      id="ib-city"
-                      value={form.cityMunicipality}
-                      onChange={(e) => {
-                        updateField("cityMunicipality", e.target.value)
-                        setForm((current) => ({ ...current, cityMunicipality: e.target.value, barangay: "" }))
-                      }}
-                      disabled={!form.province || locationLoading}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
-                    >
-                      <option value="">{form.province ? "Select city / municipality" : "Select province first"}</option>
-                      {municipalityOptions.map((municipality) => <option key={municipality.code} value={municipality.name}>{municipality.name}</option>)}
-                    </select>
-                    {errors.cityMunicipality && <p className="mt-1 text-xs text-red-600">{errors.cityMunicipality}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-barangay">Barangay <span className="text-red-500">*</span></label>
-                    <select
-                      id="ib-barangay"
-                      value={form.barangay}
-                      onChange={(e) => updateField("barangay", e.target.value)}
-                      disabled={!form.cityMunicipality || locationLoading}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
-                    >
-                      <option value="">{form.cityMunicipality ? "Select barangay" : "Select city first"}</option>
-                      {barangayOptions.map((barangay) => <option key={barangay.code} value={barangay.name}>{barangay.name}</option>)}
-                    </select>
-                    {errors.barangay && <p className="mt-1 text-xs text-red-600">{errors.barangay}</p>}
-                  </div>
-                  <div className="lg:col-span-3">
-                    <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-address">Full Address <span className="text-red-500">*</span></label>
-                    <input
-                      id="ib-address"
-                      value={form.address}
-                      onChange={(e) => updateField("address", e.target.value)}
-                      placeholder="House / building number, street, subdivision or purok"
-                      autoComplete="street-address"
-                      className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm placeholder-gray-400 focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400"
-                    />
-                    {errors.address && <p className="mt-1 text-xs text-red-600">{errors.address}</p>}
-                  </div>
-                </div>
-                {locationError && <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{locationError} Please refresh the page and try again.</p>}
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-building">
-                  Building Type <span className="text-red-500">*</span>
-                </label>
-                <select
-                  id="ib-building"
-                  value={form.buildingType}
-                  onChange={(e) => updateField("buildingType", e.target.value)}
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
-                >
-                  <option value="Residential">Residential</option>
-                  <option value="Commercial">Commercial</option>
-                </select>
-                {errors.buildingType && <p className="mt-1 text-xs text-red-600">{errors.buildingType}</p>}
-              </div>
-
-              {/* Selected offerings */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-                  Selected Offerings <span className="text-red-500">*</span>
-                </label>
-                <div className="min-h-[46px] rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700">
-                  {selectedOfferingList().length === 0 ? (
-                    <span className="text-gray-400 font-normal">Select from the options above</span>
-                  ) : (
-                    selectedOfferingList().join(", ")
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Schedule */}
-            <h4 className="text-sm font-black tracking-tight text-slate-900">Required Site Visit</h4>
-            <p className="text-sm text-gray-600">Choose a preferred date and time in Philippine time. Elettro will confirm the visit and assign a technician to assess the work before project approval.</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-date">
-                  Preferred site visit date <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="ib-date"
-                  type="date"
-                  min={manilaVisitInput(new Date()).slice(0, 10)}
-                  value={form.preferredDate}
-                  onChange={(e) => {
-                    const value = e.target.value
-                    const chosen = new Date(`${value}T00:00:00.000Z`)
-                    updateField("preferredDate", value)
-                    if (value && (chosen.getUTCDay() === 0 || blackoutDates.has(value))) {
-                      setErrors((current) => ({ ...current, preferredDate: chosen.getUTCDay() === 0 ? "Bookings are unavailable every Sunday." : "This date is fully booked." }))
-                    }
-                  }}
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
-                />
-                <p className="mt-1 text-xs font-medium text-gray-500">Available Monday–Saturday. Fully booked dates are unavailable.</p>
-                {errors.preferredDate && <p className="mt-1 text-xs text-red-600">{errors.preferredDate}</p>}
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-time">
-                  Preferred site visit time
-                </label>
-                <input
-                  id="ib-time"
-                  type="time"
-                  min="06:00"
-                  max="18:00"
-                  step="1800"
-                  value={form.preferredTime}
-                  onChange={(e) => updateField("preferredTime", e.target.value)}
-                  className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
-                />
-                <p className="mt-1 text-xs font-medium text-gray-500">Service hours: 6:00 AM–6:00 PM.</p>
-                {errors.preferredTime && <p className="mt-1 text-xs text-red-600">{errors.preferredTime}</p>}
-              </div>
-            </div>
-
-            {/* Description */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-desc">
-                Project Description
-              </label>
-              <textarea
-                id="ib-desc"
-                value={form.description}
-                onChange={(e) => updateField("description", e.target.value)}
-                placeholder="Describe the work needed, special requirements, or any other details..."
-                rows={4}
-                className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors resize-y"
-              />
-            </div>
-
-            {/* Optional attachment */}
-            <div>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 px-4 py-3 rounded-lg border border-dashed border-gray-400 text-sm font-semibold text-gray-600 hover:border-yellow-400 hover:text-yellow-600 transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                </svg>
-                {attachmentName || "Add Photo / Attachment (optional)"}
-              </button>
-              <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
-              <p className="mt-2 text-xs text-gray-400">
-                Attach photos of your project site if helpful. Images are only used by our team to prepare your quote.
-              </p>
-            </div>
-
-            {/* Submit */}
-            <div className="pt-4 border-t border-gray-200">
-              <button
-                type="submit"
-                disabled={sending}
-                className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-10 py-4 rounded-lg bg-yellow-400 text-black text-sm font-bold hover:bg-yellow-300 transition-colors shadow-lg shadow-yellow-400/25 disabled:opacity-60"
-              >
-                {sending ? (
-                  <>
-                    <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    Submitting...
-                  </>
-                ) : (
-                  <>
-                    Submit Booking Request
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                    </svg>
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+          </div>
         </div>
+
+        {/* Schedule */}
+        <h4 className="text-sm font-black tracking-tight text-slate-900">Required Site Visit</h4>
+        <p className="text-sm text-gray-600">Choose a preferred date and time in Philippine time. Elettro will confirm the visit and assign a technician to assess the work before project approval.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-date">
+              Preferred site visit date <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="ib-date"
+              type="date"
+              min={manilaVisitInput(new Date()).slice(0, 10)}
+              value={form.preferredDate}
+              onChange={(e) => {
+                const value = e.target.value
+                const chosen = new Date(`${value}T00:00:00.000Z`)
+                updateField("preferredDate", value)
+                if (value && (chosen.getUTCDay() === 0 || blackoutDates.has(value))) {
+                  setErrors((current) => ({ ...current, preferredDate: chosen.getUTCDay() === 0 ? "Bookings are unavailable every Sunday." : "This date is fully booked." }))
+                }
+              }}
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
+            />
+            <p className="mt-1 text-xs font-medium text-gray-500">Available Monday–Saturday. Fully booked dates are unavailable.</p>
+            {errors.preferredDate && <p className="mt-1 text-xs text-red-600">{errors.preferredDate}</p>}
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-time">
+              Preferred site visit time
+            </label>
+            <input
+              id="ib-time"
+              type="time"
+              min="06:00"
+              max="18:00"
+              step="1800"
+              value={form.preferredTime}
+              onChange={(e) => updateField("preferredTime", e.target.value)}
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
+            />
+            <p className="mt-1 text-xs font-medium text-gray-500">Service hours: 6:00 AM–6:00 PM.</p>
+            {errors.preferredTime && <p className="mt-1 text-xs text-red-600">{errors.preferredTime}</p>}
+          </div>
+        </div>
+
+        {/* Description */}
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-desc">
+            Project Description
+          </label>
+          <textarea
+            id="ib-desc"
+            value={form.description}
+            onChange={(e) => updateField("description", e.target.value)}
+            placeholder="Describe the work needed, special requirements, or any other details..."
+            rows={4}
+            className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors resize-y"
+          />
+        </div>
+
+        {/* Optional attachment */}
+        <div>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-lg border border-dashed border-gray-400 text-sm font-semibold text-gray-600 hover:border-yellow-400 hover:text-yellow-600 transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            {attachmentName || "Add Photo / Attachment (optional)"}
+          </button>
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+          <p className="mt-2 text-xs text-gray-400">
+            Attach photos of your project site if helpful. Images are only used by our team to prepare your quote.
+          </p>
+        </div>
+
+      </div>
+
+      {(error || Object.values(errors).some(Boolean)) && (
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {error || "Review the highlighted fields before submitting your request."}
+        </p>
       )}
-    </>
+
+      {/* Submit */}
+      <div className="pt-4 border-t border-gray-200">
+        <button
+          type="submit"
+          disabled={sending}
+          className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-10 py-4 rounded-lg bg-yellow-400 text-black text-sm font-bold hover:bg-yellow-300 transition-colors shadow-lg shadow-yellow-400/25 disabled:opacity-60"
+        >
+          {sending ? (
+            <>
+              <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              Submitting...
+            </>
+          ) : (
+            <>
+              Submit Booking Request
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+            </>
+          )}
+        </button>
+      </div>
+    </form>
   )
 }
 
 export default function ServiceBookingSection({ service }: { service: Service }) {
-  return <ClientSessionGate><ServiceBookingForm service={service} /></ClientSessionGate>
+  const dialog = useRef<HTMLDialogElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [opened, setOpened] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    function syncHash() {
+      const shouldOpen = window.location.hash === "#booking"
+      setOpened(shouldOpen)
+      if (shouldOpen) setLoaded(true)
+    }
+
+    syncHash()
+    window.addEventListener("hashchange", syncHash)
+    return () => window.removeEventListener("hashchange", syncHash)
+  }, [])
+
+  useEffect(() => {
+    const modal = dialog.current
+    if (!opened || !modal) {
+      if (modal?.open) {
+        modal.close()
+        trigger.current?.focus({ preventScroll: true })
+      }
+      return
+    }
+
+    if (!modal.open) modal.showModal()
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [opened])
+
+  function openBooking() {
+    window.history.replaceState(window.history.state, "", "#booking")
+    setLoaded(true)
+    setOpened(true)
+  }
+
+  function closeBooking() {
+    if (window.location.hash === "#booking") {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search)
+    }
+    setOpened(false)
+  }
+
+  return (
+    <>
+      <button ref={trigger} type="button" aria-haspopup="dialog" onClick={openBooking} className="mt-8 inline-flex w-fit items-center gap-5 rounded-full bg-yellow-400 px-6 py-3.5 text-sm font-black text-slate-950 transition-colors hover:bg-yellow-300">
+        Book this service <span aria-hidden>&rarr;</span>
+      </button>
+      <dialog
+        ref={dialog}
+        aria-labelledby="booking-dialog-title"
+        aria-describedby="booking-dialog-service"
+        onCancel={(event) => { event.preventDefault(); closeBooking() }}
+        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-none w-full max-w-none overflow-hidden rounded-t-[1.75rem] border border-slate-200 bg-white p-0 text-slate-950 shadow-2xl backdrop:bg-slate-950/65 backdrop:backdrop-blur-sm sm:inset-0 sm:m-auto sm:h-fit sm:w-[calc(100%_-_3rem)] sm:max-w-3xl sm:rounded-[1.75rem]"
+      >
+        <div className="flex max-h-[94dvh] flex-col sm:max-h-[88dvh]">
+          <div className="flex shrink-0 items-start justify-between gap-4 border-b-4 border-yellow-400 bg-[#101918] px-5 py-5 text-white sm:px-8 sm:py-6">
+            <div className="min-w-0">
+              <h2 id="booking-dialog-title" className="text-xl font-black tracking-tight sm:text-2xl">Book a site visit</h2>
+              <p id="booking-dialog-service" className="mt-1 text-sm text-slate-300">{service.title}</p>
+            </div>
+            <button type="button" autoFocus aria-label="Close booking form" onClick={closeBooking} className="grid size-10 shrink-0 place-items-center rounded-full border border-white/25 text-2xl leading-none transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400">
+              <span aria-hidden>&times;</span>
+            </button>
+          </div>
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-8 sm:py-7">
+            {loaded && <ClientSessionGate><ServiceBookingForm service={service} /></ClientSessionGate>}
+          </div>
+        </div>
+      </dialog>
+    </>
+  )
 }

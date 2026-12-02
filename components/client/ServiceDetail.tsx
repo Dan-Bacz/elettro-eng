@@ -21,9 +21,11 @@ export default function ServiceDetail({ service, clientMode = false }: { service
             <span aria-hidden className="mb-7 h-1 w-12 rounded-full bg-yellow-400" />
             <h1 className="max-w-2xl text-balance text-4xl font-black leading-[1.03] tracking-[-0.045em] sm:text-6xl">{service.title}</h1>
             <p className="mt-5 max-w-md text-pretty text-base leading-relaxed text-slate-300 sm:text-lg">{service.short}</p>
-            <Link href={clientMode ? "#booking" : "/client/services/" + service.slug + "#booking"} className="mt-8 inline-flex w-fit items-center gap-5 rounded-full bg-yellow-400 px-6 py-3.5 text-sm font-black text-slate-950 transition-colors hover:bg-yellow-300">
-              Book this service <span aria-hidden>&rarr;</span>
-            </Link>
+            {clientMode ? <ServiceBookingSection key={service.slug} service={service} /> : (
+              <Link href={"/client/services/" + service.slug + "#booking"} className="mt-8 inline-flex w-fit items-center gap-5 rounded-full bg-yellow-400 px-6 py-3.5 text-sm font-black text-slate-950 transition-colors hover:bg-yellow-300">
+                Book this service <span aria-hidden>&rarr;</span>
+              </Link>
+            )}
           </div>
           <div className="relative aspect-[16/9] min-h-52 bg-slate-800 lg:aspect-auto lg:min-h-[26rem]">
             <Image src={service.image} alt="" fill loading="eager" sizes="(min-width: 1280px) 590px, (min-width: 1024px) 50vw, 100vw" className="object-cover" />
@@ -43,12 +45,6 @@ export default function ServiceDetail({ service, clientMode = false }: { service
                 ))}
               </ul>
             </section>
-            {clientMode && (
-              <section id="booking" className="scroll-mt-24 rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
-                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">Book a site visit</h2>
-                <ServiceBookingSection key={service.slug} service={service} />
-              </section>
-            )}
           </div>
 
           <aside className="rounded-[1.75rem] bg-[#172522] p-6 text-white sm:p-7 xl:sticky xl:top-24">
