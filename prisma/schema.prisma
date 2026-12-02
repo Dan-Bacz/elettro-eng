@@ -26,6 +26,7 @@ model User {
   rejectionReason         String?
   createdAt               DateTime                 @default(now())
   bookings                Booking[]
+  serviceRequests         ServiceRequest[]
   reports                 Report[]
   assignedBookings        Booking[]                @relation("AssignedBookings")
   technicianActivities    TechnicianActivity[]
@@ -104,6 +105,49 @@ model Booking {
   materialUsages       ProjectMaterialUsage[]
   staffRatings         StaffRating[]
   project              Project?
+}
+
+model ServiceCatalogEntry {
+  slug        String           @id
+  title       String
+  description String
+  available   Boolean          @default(true)
+  details     Json
+  requests    ServiceRequest[]
+}
+
+model ServiceRequest {
+  id           String              @id
+  clientId     String
+  client       User                @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  serviceSlug  String
+  service      ServiceCatalogEntry @relation(fields: [serviceSlug], references: [slug], onDelete: Restrict)
+  status       ServiceRequestStatus @default(DRAFT)
+  details      Json
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  submittedAt  DateTime?
+  attachments  ServiceRequestAttachment[]
+
+  @@index([clientId, updatedAt])
+  @@index([status, submittedAt])
+}
+
+enum ServiceRequestStatus {
+  DRAFT
+  SUBMITTED
+}
+
+model ServiceRequestAttachment {
+  id        String         @id
+  requestId String
+  request   ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  filename  String
+  mediaType String
+  contents  Bytes
+  createdAt DateTime       @default(now())
+
+  @@index([requestId])
 }
 
 model BookingBlackoutDate {

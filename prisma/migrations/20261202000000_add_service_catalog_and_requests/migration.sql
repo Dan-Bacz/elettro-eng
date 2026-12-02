@@ -1,0 +1,31 @@
+BEGIN;
+
+CREATE TYPE "ServiceRequestStatus" AS ENUM ('DRAFT', 'SUBMITTED');
+CREATE TABLE "ServiceCatalogEntry" (
+  "slug" TEXT PRIMARY KEY, "title" TEXT NOT NULL, "description" TEXT NOT NULL,
+  "available" BOOLEAN NOT NULL DEFAULT true, "details" JSONB NOT NULL
+);
+CREATE TABLE "ServiceRequest" (
+  "id" TEXT PRIMARY KEY, "clientId" TEXT NOT NULL, "serviceSlug" TEXT NOT NULL,
+  "status" "ServiceRequestStatus" NOT NULL DEFAULT 'DRAFT', "details" JSONB NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL, "submittedAt" TIMESTAMP(3),
+  CONSTRAINT "ServiceRequest_clientId_fkey" FOREIGN KEY ("clientId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "ServiceRequest_serviceSlug_fkey" FOREIGN KEY ("serviceSlug") REFERENCES "ServiceCatalogEntry"("slug") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+CREATE INDEX "ServiceRequest_clientId_updatedAt_idx" ON "ServiceRequest"("clientId", "updatedAt");
+CREATE INDEX "ServiceRequest_status_submittedAt_idx" ON "ServiceRequest"("status", "submittedAt");
+CREATE TABLE "ServiceRequestAttachment" (
+  "id" TEXT PRIMARY KEY, "requestId" TEXT NOT NULL, "filename" TEXT NOT NULL,
+  "mediaType" TEXT NOT NULL, "contents" BYTEA NOT NULL, "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "ServiceRequestAttachment_requestId_fkey" FOREIGN KEY ("requestId") REFERENCES "ServiceRequest"("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+CREATE INDEX "ServiceRequestAttachment_requestId_idx" ON "ServiceRequestAttachment"("requestId");
+INSERT INTO "ServiceCatalogEntry" ("slug", "title", "description", "details") VALUES
+  ('electrical-installation', 'Electrical Installation', 'We design and install complete electrical systems that meet local codes and safety standards. From new construction wiring to tenant improvements, our licensed electricians handle everything from service panels and circuits to outlets, switches, and appliances.', '{"short":"Complete electrical installation for residential, commercial, and industrial buildings.","imageUrl":"/installation.png","options":["Household Wiring","Residential Wiring","Commercial Wiring","Service Panel Installation","Circuit Breaker Installation","Outlet & Switch Installation","Lighting Installation","Appliance Wiring","Electrical Rewiring"],"inclusions":["Residential & commercial wiring","Service panel installation","Circuit and outlet installation","Code-compliant workmanship"],"requirements":["New installation, renovation, or upgrade","Property size and number of floors","Available electrical plans"]}'),
+  ('electrical-maintenance', 'Electrical Maintenance', 'Regular maintenance prevents costly breakdowns. Our teams perform scheduled inspections, testing, and servicing of your electrical infrastructure so you stay safe, compliant, and running without interruption.', '{"short":"Preventive maintenance programs that keep your systems reliable year-round.","imageUrl":"/maintenance.png","options":["Preventive Maintenance","Electrical Inspection","Panel Inspection","Circuit Testing","Equipment Maintenance","Wiring Inspection"],"inclusions":["Scheduled inspections","Thermographic scanning","Panel and breaker servicing","Preventive maintenance plans"],"requirements":["Existing electrical system","Last maintenance date","Preventive or corrective maintenance","Preferred recurrence"]}'),
+  ('electrical-repair', 'Electrical Repair', 'When something goes wrong, we respond fast. Our technicians diagnose and repair electrical faults, tripping breakers, power outages, and defective components with precision and minimal downtime.', '{"short":"Fast, dependable repairs for faults, outages, and defective equipment.","imageUrl":"/repair.png","options":["Power Outage Diagnosis","Circuit Breaker Repair","Short Circuit Repair","Outlet Repair","Wiring Repair","Electrical Equipment Repair"],"inclusions":["Fault diagnosis","Emergency call-outs","Breaker & wiring repairs","Equipment replacement"],"requirements":["Affected area","Electrical concern and urgency","Previous repair history"]}'),
+  ('lighting-solutions', 'Lighting Solutions', 'From energy-efficient LED retrofits to decorative outdoor lighting, we design lighting systems that are bright, efficient, and beautiful. Reduce your power bill while improving visibility and security.', '{"short":"Indoor and outdoor lighting design and installation for efficiency and ambiance.","imageUrl":"/light.jpg","options":["Indoor Lighting","Outdoor Lighting","LED Lighting","Security Lighting","Lighting Design","Lighting Replacement"],"inclusions":["LED retrofit & upgrade","Indoor & outdoor lighting","Security & flood lights","Smart lighting control"],"requirements":["Indoor or outdoor area","Lighting preferences and existing lighting","Energy-efficiency and design preferences"]}'),
+  ('industrial-electrical-works', 'Industrial Electrical Works', 'We deliver heavy-duty electrical solutions for factories, plants, and commercial facilities — motor control centers, high-capacity panels, three-phase systems, and industrial-grade wiring built to endure.', '{"short":"Heavy-duty electrical systems for plants, machinery, and production lines.","imageUrl":"/industrial.jpg","options":["Industrial Wiring","Motor Installation","Control Panel Installation","Machine Wiring","Power Distribution"],"inclusions":["Motor control centers","Three-phase systems","High-capacity panels","Industrial-grade wiring"],"requirements":["Facility and equipment","Available engineering documents","Operating schedule restrictions"]}'),
+  ('renewable-energy-systems', 'Renewable Energy Systems', 'Future-proof your property with solar power. We handle solar panel installation, inverters, and battery storage systems that reduce your dependence on the grid and save you money for years.', '{"short":"Solar and renewable energy installations that cut costs and carbon footprint.","imageUrl":"/solar.jpg","options":["Solar Panel Installation","Solar Inverter Installation","Solar Battery Systems","Solar Wiring","Solar Maintenance"],"inclusions":["Solar panel installation","Inverter & battery storage","Grid-tie & off-grid systems","Energy efficiency audits"],"requirements":["Monthly electricity consumption","Energy requirements and preferences","Available site information"]}');
+
+COMMIT;
