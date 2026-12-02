@@ -204,82 +204,85 @@ function ServiceBookingForm({ service }: { service: Service }) {
 
   return (
     <form onSubmit={handleSubmit} className="client-mobile-fields space-y-5 sm:space-y-7 [&_input]:min-w-0 [&_select]:min-w-0">
-      <fieldset>
-        <legend className="text-base font-black text-slate-950">Select the work you need</legend>
-        <p className="mt-1 text-xs text-gray-500">
-          Choose one or multiple {service.title.toLowerCase()} offerings below.
-        </p>
-        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {service.offerings.map((offering) => {
-            const active = selectedOfferings.includes(offering.name)
-            return (
-              <button
-                key={offering.name}
-                type="button"
-                onClick={() => toggleOffering(offering.name)}
-                aria-pressed={active}
-                className={`inline-flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
-                  active
-                    ? "border-yellow-500 bg-yellow-100 text-slate-950"
-                    : "border-slate-200 bg-[#f5f5ef] text-slate-800 hover:border-yellow-500"
-                }`}
-              >
-                <span
-                  className={`flex size-5 shrink-0 items-center justify-center rounded border ${
-                    active ? "border-black bg-black text-yellow-400" : "border-gray-400 text-transparent"
-                  } text-[10px] font-black`}
+      <section id="booking-work" aria-labelledby="booking-work-title" className="scroll-mt-24 space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-8">
+        <fieldset>
+          <legend id="booking-work-title" className="text-xl font-black tracking-tight sm:text-2xl">Select the work you need</legend>
+          <p className="mt-1 text-xs text-gray-500">
+            Choose one or multiple {service.title.toLowerCase()} offerings below.
+          </p>
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {service.offerings.map((offering) => {
+              const active = selectedOfferings.includes(offering.name)
+              return (
+                <button
+                  key={offering.name}
+                  type="button"
+                  onClick={() => toggleOffering(offering.name)}
+                  aria-pressed={active}
+                  className={`inline-flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
+                    active
+                      ? "border-yellow-500 bg-yellow-100 text-slate-950"
+                      : "border-slate-200 bg-[#f5f5ef] text-slate-800 hover:border-yellow-500"
+                  }`}
                 >
-                  ✓
-                </span>
-                <span className="text-left">{offering.name}</span>
-              </button>
-            )
-          })}
-          <button
-            type="button"
-            onClick={() => setOtherSelected((v) => !v)}
-            aria-pressed={otherSelected}
-            className={`inline-flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
-              otherSelected
-                ? "border-yellow-500 bg-yellow-100 text-slate-950"
-                : "border-slate-200 bg-[#f5f5ef] text-slate-800 hover:border-yellow-500"
-            }`}
-          >
-            <span
-              className={`flex size-5 shrink-0 items-center justify-center rounded border ${
-                otherSelected ? "border-black bg-black text-yellow-400" : "border-gray-400 text-transparent"
-              } text-[10px] font-black`}
+                  <span
+                    className={`flex size-5 shrink-0 items-center justify-center rounded border ${
+                      active ? "border-black bg-black text-yellow-400" : "border-gray-400 text-transparent"
+                    } text-[10px] font-black`}
+                  >
+                    ✓
+                  </span>
+                  <span className="text-left">{offering.name}</span>
+                </button>
+              )
+            })}
+            <button
+              type="button"
+              onClick={() => setOtherSelected((v) => !v)}
+              aria-pressed={otherSelected}
+              className={`inline-flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
+                otherSelected
+                  ? "border-yellow-500 bg-yellow-100 text-slate-950"
+                  : "border-slate-200 bg-[#f5f5ef] text-slate-800 hover:border-yellow-500"
+              }`}
             >
-              ✓
-            </span>
-            Other
-          </button>
-        </div>
-        {otherSelected && (
-          <div className="mt-4 max-w-lg">
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-other">
-              Please specify your requirement
-            </label>
-            <input
-              id="ib-other"
-              value={otherSpecified}
-              onChange={(e) => {
-                setOtherSpecified(e.target.value)
-                setErrors((prev) => ({ ...prev, other: "" }))
-              }}
-              placeholder="Describe the offering you need..."
-              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
-            />
-            {errors.other && <p className="mt-1 text-xs text-red-600">{errors.other}</p>}
+              <span
+                className={`flex size-5 shrink-0 items-center justify-center rounded border ${
+                  otherSelected ? "border-black bg-black text-yellow-400" : "border-gray-400 text-transparent"
+                } text-[10px] font-black`}
+              >
+                ✓
+              </span>
+              Other
+            </button>
           </div>
-        )}
-        {errors.offerings && <p className="mt-1.5 text-xs text-red-600">{errors.offerings}</p>}
-      </fieldset>
+          {otherSelected && (
+            <div className="mt-4 max-w-lg">
+              <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-other">
+                Please specify your requirement
+              </label>
+              <input
+                id="ib-other"
+                value={otherSpecified}
+                onChange={(e) => {
+                  setOtherSpecified(e.target.value)
+                  setErrors((prev) => ({ ...prev, other: "" }))
+                }}
+                placeholder="Describe the offering you need..."
+                className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-slate-50 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
+              />
+              {errors.other && <p className="mt-1 text-xs text-red-600">{errors.other}</p>}
+            </div>
+          )}
+          {errors.offerings && <p className="mt-1.5 text-xs text-red-600">{errors.offerings}</p>}
+        </fieldset>
+      </section>
 
-      <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-8">
-        <p className="text-xs text-slate-600">Fields marked with * are required.</p>
-        {/* Contact */}
-        <h4 className="text-sm font-black tracking-tight text-slate-900">Contact Information</h4>
+      <section id="booking-project" aria-labelledby="booking-project-title" className="scroll-mt-24 space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-8">
+        <div>
+          <h2 id="booking-project-title" className="text-xl font-black tracking-tight sm:text-2xl">Contact and project details</h2>
+          <p className="mt-1 text-sm text-slate-600">Your contact information comes from your account. Fields marked with * are required.</p>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-name">
@@ -290,7 +293,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
               value={form.clientName}
               readOnly
               placeholder="John Doe"
-              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-slate-50 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
             />
             {errors.clientName && <p className="mt-1 text-xs text-red-600">{errors.clientName}</p>}
           </div>
@@ -304,7 +307,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
               value={form.email}
               readOnly
               placeholder="john@gmail.com"
-              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-slate-50 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
             />
             {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
           </div>
@@ -317,14 +320,14 @@ function ServiceBookingForm({ service }: { service: Service }) {
               value={form.phone}
               readOnly
               placeholder="+63 900 000 0000"
-              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
+              className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-slate-50 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
             />
             {errors.phone && <p className="mt-1 text-xs text-red-600">{errors.phone}</p>}
           </div>
           <div className="sm:col-span-2">
             <div className="mb-2 flex items-end justify-between gap-3">
               <div>
-                <h5 className="text-sm font-bold text-gray-800">Booking Address</h5>
+                <h3 className="text-base font-bold text-slate-900">Project address</h3>
                 <p className="mt-0.5 text-xs text-gray-500">Select a service location within Mindanao, then enter the complete address.</p>
               </div>
               {locationLoading && <span className="text-xs font-semibold text-gray-500">Loading locations…</span>}
@@ -340,7 +343,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
                     setForm((current) => ({ ...current, province: e.target.value, cityMunicipality: "", barangay: "" }))
                   }}
                   disabled={locationLoading || Boolean(locationError)}
-                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
                 >
                   <option value="">{locationLoading ? "Loading provinces…" : "Select province"}</option>
                   {locations.map((location) => <option key={location.code} value={location.province}>{location.province}</option>)}
@@ -357,7 +360,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
                     setForm((current) => ({ ...current, cityMunicipality: e.target.value, barangay: "" }))
                   }}
                   disabled={!form.province || locationLoading}
-                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
                 >
                   <option value="">{form.province ? "Select city / municipality" : "Select province first"}</option>
                   {municipalityOptions.map((municipality) => <option key={municipality.code} value={municipality.name}>{municipality.name}</option>)}
@@ -371,7 +374,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
                   value={form.barangay}
                   onChange={(e) => updateField("barangay", e.target.value)}
                   disabled={!form.cityMunicipality || locationLoading}
-                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400"
                 >
                   <option value="">{form.cityMunicipality ? "Select barangay" : "Select city first"}</option>
                   {barangayOptions.map((barangay) => <option key={barangay.code} value={barangay.name}>{barangay.name}</option>)}
@@ -386,7 +389,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
                   onChange={(e) => updateField("address", e.target.value)}
                   placeholder="House / building number, street, subdivision or purok"
                   autoComplete="street-address"
-                  className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm placeholder-gray-400 focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+                  className="w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm placeholder-gray-400 focus:border-yellow-400 focus:outline-none focus:ring-2 focus:ring-yellow-400"
                 />
                 {errors.address && <p className="mt-1 text-xs text-red-600">{errors.address}</p>}
               </div>
@@ -409,24 +412,48 @@ function ServiceBookingForm({ service }: { service: Service }) {
             {errors.buildingType && <p className="mt-1 text-xs text-red-600">{errors.buildingType}</p>}
           </div>
 
-          {/* Selected offerings */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">
-              Selected Offerings <span className="text-red-500">*</span>
-            </label>
-            <div className="min-h-[46px] rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700">
-              {selectedOfferingList().length === 0 ? (
-                <span className="text-gray-400 font-normal">Select from the options above</span>
-              ) : (
-                selectedOfferingList().join(", ")
-              )}
-            </div>
-          </div>
         </div>
 
-        {/* Schedule */}
-        <h4 className="text-sm font-black tracking-tight text-slate-900">Required Site Visit</h4>
-        <p className="text-sm text-gray-600">Choose a preferred date and time in Philippine time. Elettro will confirm the visit and assign a technician to assess the work before project approval.</p>
+        {/* Description */}
+        <div>
+          <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-desc">
+            Project Description
+          </label>
+          <textarea
+            id="ib-desc"
+            value={form.description}
+            onChange={(e) => updateField("description", e.target.value)}
+            placeholder="Describe the work needed, special requirements, or any other details..."
+            rows={4}
+            className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-slate-50 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors resize-y"
+          />
+        </div>
+
+        {/* Optional attachment */}
+        <div>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-lg border border-dashed border-gray-400 text-sm font-semibold text-gray-600 hover:border-yellow-400 hover:text-yellow-600 transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            {attachmentName || "Add Photo / Attachment (optional)"}
+          </button>
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+          <p className="mt-2 text-xs text-gray-400">
+            Attach photos of your project site if helpful. Images are only used by our team to prepare your quote.
+          </p>
+        </div>
+
+      </section>
+
+      <section id="booking-visit" aria-labelledby="booking-visit-title" className="scroll-mt-24 space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-8">
+        <div>
+          <h2 id="booking-visit-title" className="text-xl font-black tracking-tight sm:text-2xl">Site visit schedule</h2>
+          <p className="mt-1 text-sm text-slate-600">Choose your preferred date and time in Philippine time. Elettro will confirm your schedule.</p>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-date">
@@ -452,7 +479,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
           </div>
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-time">
-              Preferred site visit time
+              Preferred site visit time <span className="text-red-500">*</span>
             </label>
             <input
               id="ib-time"
@@ -468,41 +495,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
             {errors.preferredTime && <p className="mt-1 text-xs text-red-600">{errors.preferredTime}</p>}
           </div>
         </div>
-
-        {/* Description */}
-        <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-desc">
-            Project Description
-          </label>
-          <textarea
-            id="ib-desc"
-            value={form.description}
-            onChange={(e) => updateField("description", e.target.value)}
-            placeholder="Describe the work needed, special requirements, or any other details..."
-            rows={4}
-            className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors resize-y"
-          />
-        </div>
-
-        {/* Optional attachment */}
-        <div>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-4 py-3 rounded-lg border border-dashed border-gray-400 text-sm font-semibold text-gray-600 hover:border-yellow-400 hover:text-yellow-600 transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-            </svg>
-            {attachmentName || "Add Photo / Attachment (optional)"}
-          </button>
-          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
-          <p className="mt-2 text-xs text-gray-400">
-            Attach photos of your project site if helpful. Images are only used by our team to prepare your quote.
-          </p>
-        </div>
-
-      </div>
+      </section>
 
       {(error || Object.values(errors).some(Boolean)) && (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -511,7 +504,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
       )}
 
       {/* Submit */}
-      <div className="pt-4 border-t border-gray-200">
+      <div className="flex justify-end rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <button
           type="submit"
           disabled={sending}

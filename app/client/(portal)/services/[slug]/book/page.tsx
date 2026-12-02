@@ -1,9 +1,16 @@
-﻿import Link from "next/link"
+import Image from "next/image"
+import Link from "next/link"
 import { notFound } from "next/navigation"
 import ServiceBookingSection from "@/components/client/ServiceBookingSection"
 import { SERVICES } from "@/components/client/siteData"
 
 export const metadata = { title: "Book a site visit | Elettro Engineering" }
+
+const formSections = [
+  { id: "booking-work", label: "Work needed" },
+  { id: "booking-project", label: "Contact and project details" },
+  { id: "booking-visit", label: "Site visit schedule" },
+]
 
 export default async function BookServicePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -11,18 +18,46 @@ export default async function BookServicePage({ params }: { params: Promise<{ sl
   if (!service) notFound()
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-10">
-      <Link href={"/client/services/" + service.slug} className="inline-flex items-center gap-2 text-sm font-bold text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-950">
-        <span aria-hidden>&larr;</span> Back to {service.title}
-      </Link>
-      <header className="rounded-[1.75rem] border-b-4 border-yellow-400 bg-gradient-to-br from-[#1d3630] to-[#101918] px-5 py-7 text-white sm:px-9 sm:py-9">
-        <p className="text-sm font-semibold text-yellow-300">{service.title}</p>
-        <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">Book a site visit</h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-200">Choose the work you need, enter your project address, and select a preferred date and time for the visit.</p>
-      </header>
-      <section aria-label="Booking form" className="rounded-[1.75rem] border border-slate-200 bg-[#f5f5ef] p-4 shadow-sm sm:p-8">
-        <ServiceBookingSection service={service} />
-      </section>
+    <div className="-mx-4 -my-5 bg-[#f5f5ef] px-4 py-6 text-slate-950 sm:-mx-6 sm:-my-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div className="mx-auto max-w-7xl pb-8">
+        <Link href={"/client/services/" + service.slug} className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-slate-950">
+          <span aria-hidden>&larr;</span> Back to {service.title}
+        </Link>
+
+        <header className="overflow-hidden rounded-[1.75rem] bg-[#101918] text-white shadow-lg shadow-slate-900/10 sm:grid sm:grid-cols-[1.3fr_1fr]">
+          <div className="p-6 sm:p-9 xl:p-11">
+            <p className="text-sm font-semibold text-yellow-300">{service.title}</p>
+            <h1 className="mt-3 text-balance text-4xl font-black tracking-[-0.04em] lg:text-5xl">Book a site visit</h1>
+            <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-slate-200 sm:text-base">Tell us what work you need and choose a time for an on-site assessment.</p>
+          </div>
+          <div className="relative aspect-[3/1] bg-[#1d3630] sm:aspect-auto sm:min-h-52">
+            <Image src={service.image} alt="" fill loading="eager" sizes="(min-width: 1280px) 530px, (min-width: 640px) 45vw, 100vw" className="object-cover" />
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-[#101918]/45 to-transparent sm:bg-gradient-to-r" />
+          </div>
+        </header>
+
+        <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
+          <section aria-label="Booking form" className="min-w-0">
+            <ServiceBookingSection service={service} />
+          </section>
+          <aside className="rounded-2xl border border-slate-200 bg-white p-5 xl:sticky xl:top-24">
+            <nav aria-label="Booking form sections" className="hidden xl:block">
+              <h2 className="text-sm font-black">On this page</h2>
+              <ul className="mt-3 space-y-1">
+                {formSections.map(({ id, label }) => (
+                  <li key={id}>
+                    <a href={"#" + id} className="block rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-[#f5f5ef] hover:text-slate-950">{label}</a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div className="xl:mt-4 xl:border-t xl:border-slate-200 xl:pt-4">
+              <h2 className="text-sm font-black">After you submit</h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">Elettro reviews your request and confirms the visit schedule. You can follow updates in My Bookings.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
     </div>
   )
 }
