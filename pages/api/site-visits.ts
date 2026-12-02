@@ -80,13 +80,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           { userId: visit.booking.clientId, type: 'BOOKING', title: 'Site visit confirmed', message: visit.booking.title + ' on ' + when, link: '/client/bookings#booking-' + bookingId },
         ] })
       } else {
-        if (!visit.scheduledAt || visit.scheduledAt.getTime() > Date.now()) return 'Submit the audit after the scheduled visit starts.'
         const findings = typeof req.body.findings === 'string' ? req.body.findings.trim() : ''
         const materials = typeof req.body.materials === 'string' ? req.body.materials.trim() : ''
-        const tasks = typeof req.body.tasks === 'string' ? req.body.tasks.split(/\r?\n/).map((task: string) => task.trim()).filter(Boolean) : []
+        const entries: unknown[] = Array.isArray(req.body.tasks) ? req.body.tasks
+          : typeof req.body.tasks === 'string' ? req.body.tasks.split(/\r?\n/) : []
+        if (entries.some(task => typeof task !== 'string')) return 'Enter each work item as text.'
+        const tasks = (entries as string[]).map(task => task.trim()).filter(Boolean)
         if (!findings || findings.length > 6000 || materials.length > 6000 || !tasks.length ||
             tasks.length > 50 || tasks.some((task: string) => task.length > 300) || new Set(tasks).size !== tasks.length) {
-          return 'Enter findings and 1 to 50 distinct tasks, one per line. Each task can have up to 300 characters.'
+          return 'Enter findings and add 1 to 50 distinct work items. Each item can have up to 300 characters.'
         }
         await tx.siteVisit.update({ where: { bookingId }, data: { findings, materials, tasks, submittedAt: new Date() } })
         const admins = await tx.user.findMany({ where: { role: 'ADMIN', status: 'ACTIVE' }, select: { id: true } })

@@ -30,14 +30,33 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [tasks, setTasks] = useState<string[]>([])
+  const [taskText, setTaskText] = useState('')
   const admin = technicians !== undefined
+
+  function addTask() {
+    const task = taskText.trim()
+    if (!task || tasks.length >= 50) return
+    if (tasks.includes(task)) {
+      setError('This work item is already on the checklist.')
+      return
+    }
+    setTasks([...tasks, task])
+    setTaskText('')
+    setError('')
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = Object.fromEntries(new FormData(event.currentTarget))
-    await save(admin ? 'assign' : 'submit', fields)
+    if (!admin && (!tasks.length || taskText.trim())) {
+      setError(taskText.trim() ? 'Add the work item you typed before submitting.' : 'Add at least one work item before submitting.')
+      return
+    }
+    await save(admin ? 'assign' : 'submit', admin ? fields : { ...fields, tasks })
   }
 
-  async function save(action: string, fields: Record<string, FormDataEntryValue> = {}) {
+  async function save(action: string, fields: Record<string, FormDataEntryValue | string[]> = {}) {
     setBusy(true)
     setError('')
     try {
@@ -104,9 +123,31 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
           <label className="block text-sm font-semibold">Materials, estimated quantities and price references
             <textarea name="materials" rows={3} maxLength={6000} className={control} />
           </label>
-          <label className="block text-sm font-semibold">Work to be completed (one task per line)
-            <textarea required name="tasks" rows={5} maxLength={15050} className={control} />
-          </label>
+          <fieldset className="space-y-2 rounded-xl border border-slate-200 p-3">
+            <legend className="px-1 text-sm font-bold">Work to be completed</legend>
+            <p className="text-xs text-slate-600">Add each item separately. The project technician will check off these items in My Jobs.</p>
+            {tasks.length > 0 && <ol className="divide-y divide-slate-200">
+              {tasks.map((task) => <li key={task} className="flex items-start justify-between gap-3 py-2 text-sm">
+                <span className="min-w-0 break-words">{task}</span>
+                <button type="button" disabled={busy} aria-label={`Remove ${task}`} onClick={() => {
+                  setTasks(tasks.filter(item => item !== task))
+                  setError('')
+                }} className="shrink-0 font-semibold text-red-700 disabled:opacity-50">Remove</button>
+              </li>)}
+            </ol>}
+            <label htmlFor={`visit-task-${visit.bookingId}`} className="block text-sm font-semibold">New work item</label>
+            <div className="flex flex-wrap items-center gap-2">
+              <input id={`visit-task-${visit.bookingId}`} value={taskText} maxLength={300} disabled={busy || tasks.length >= 50}
+                onChange={event => setTaskText(event.target.value)} onKeyDown={event => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                    addTask()
+                  }
+                }} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <button type="button" disabled={busy || !taskText.trim() || tasks.length >= 50} onClick={addTask} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold disabled:opacity-50">Add work item</button>
+            </div>
+            <p className="text-xs text-slate-600">{tasks.length} of 50 work items added</p>
+          </fieldset>
         </>}
         <button disabled={busy} className="rounded-lg bg-yellow-400 px-4 py-2 text-sm font-bold disabled:opacity-50">
           {busy ? 'Saving...' : admin ? 'Confirm site visit assignment' : 'Submit site visit audit'}
