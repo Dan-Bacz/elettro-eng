@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import PageHeader from '@/components/admin/PageHeader'
-import { WalletIcon } from '@/components/admin/icons'
+import { ArrowRightIcon, WalletIcon } from '@/components/admin/icons'
 import { getSessionUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { hasSikatPayLiveReadAccess, orderAmountCentavos, readSikatPayLiveCredit } from '@/lib/sikatpay-test'
@@ -86,21 +86,32 @@ export default async function AdminEWalletPage() {
         }
       />
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-600">Net earned</h2>
-          <p className="mt-2 text-3xl font-black text-slate-950">
-            {hasSyncedAmounts ? peso.format(netCollections / 100) : 'Unavailable'}
-          </p>
-          <p className="mt-2 text-sm text-slate-600">
-            After SikatPay fees, across {credits.length} verified payments from up to {syncLimit} recent orders, checkouts, and site visits.
-          </p>
-          {!canSync && <p role="status" className="mt-2 text-sm text-amber-800">Live SikatPay credentials are required to sync.</p>}
-          {syncFailures > 0 && <p role="status" className="mt-2 text-sm text-amber-800">Could not verify {syncFailures} payments. Reload to retry.</p>}
+      <section aria-labelledby="net-earned" className="relative isolate overflow-hidden rounded-3xl border border-emerald-950 bg-gradient-to-br from-[#101918] to-[#173830] p-6 text-white shadow-lg shadow-slate-900/10 sm:p-9">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-28 -z-10 size-80 rounded-full border-[44px] border-white/5" />
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 id="net-earned" className="text-sm font-bold text-emerald-100">Net earned</h2>
+            <p className="mt-2 break-words text-4xl font-black tracking-tight tabular-nums sm:text-5xl">
+              {hasSyncedAmounts ? peso.format(netCollections / 100) : 'Unavailable'}
+            </p>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-200">
+              After SikatPay fees, across {credits.length} verified payments from up to {syncLimit} recent orders, checkouts, and site visits.
+            </p>
+            {!canSync && <p role="status" className="mt-2 text-sm text-amber-200">Live SikatPay credentials are required to sync.</p>}
+            {syncFailures > 0 && <p role="status" className="mt-2 text-sm text-amber-200">Could not verify {syncFailures} payments. Reload to retry.</p>}
+          </div>
+          <div className="shrink-0 border-t border-white/15 pt-5 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
+            <a href="https://payment.sikatpinoy.net/login" className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-yellow-400 px-5 py-3 text-sm font-black text-slate-950 transition-colors hover:bg-yellow-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-300 sm:w-auto">
+              Withdraw <ArrowRightIcon aria-hidden="true" className="h-4 w-4" />
+            </a>
+            <p className="mt-2 text-xs text-slate-200">Opens the SikatPay merchant dashboard</p>
+          </div>
+        </div>
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-100 px-5 py-4">
-          <h2 className="font-bold text-slate-950">Verified SikatPay transactions</h2>
+        <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
+          <h2 className="text-lg font-black tracking-tight text-slate-950">Verified SikatPay transactions</h2>
         </div>
         {credits.length === 0 ? (
           <p className="px-5 py-6 text-sm text-slate-600">
@@ -115,7 +126,7 @@ export default async function AdminEWalletPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-700">
-              <thead className="bg-slate-50 text-slate-600">
+              <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
                   <th scope="col" className="px-5 py-3">Reference</th>
                   <th scope="col" className="px-5 py-3">Paid on</th>
@@ -124,14 +135,14 @@ export default async function AdminEWalletPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {credits.map(credit => (
-                  <tr key={(credit.siteVisit ? 'visit-' : 'order-') + credit.id}>
+                  <tr key={(credit.siteVisit ? 'visit-' : 'order-') + credit.id} className="transition-colors hover:bg-slate-50">
                     <td className="whitespace-nowrap px-5 py-3">
                       <span className="font-semibold">{credit.siteVisit ? 'ELT' : 'ORD'}-{credit.id.replaceAll('-', '').slice(0, 8).toUpperCase()}</span>
-                      {credit.siteVisit && <p className="text-xs text-slate-600">Site-visit convenience fee</p>}
+                      <p className="mt-1 text-xs text-slate-600">{credit.siteVisit ? 'Site-visit convenience fee' : 'Product order'}</p>
                       {credit.awaitingOrder && <p className="text-xs text-slate-600">Order confirmation pending</p>}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3">{paymentDate.format(credit.paidAt)}</td>
-                    <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{peso.format(credit.netAmount / 100)}</td>
+                    <td className="whitespace-nowrap px-5 py-3 text-right font-bold tabular-nums text-emerald-800">{peso.format(credit.netAmount / 100)}</td>
                   </tr>
                 ))}
               </tbody>
