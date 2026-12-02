@@ -26,7 +26,7 @@ export type ClientBooking = {
 }
 
 export const bookingLabels: Record<string, string> = {
-  PENDING: "Under review", APPROVED: "Approved", ASSIGNED: "Technician assigned",
+  PENDING: "Under review", UNDER_OBSERVATION: "Under observation", FOR_CONFIRMATION: "For confirmation",
   IN_PROGRESS: "In progress", COMPLETED: "Completed", CANCELLED: "Cancelled",
 }
 
@@ -36,8 +36,19 @@ function date(value: string, time = false) {
   return new Intl.DateTimeFormat(undefined, time ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }).format(new Date(value))
 }
 
-function bookingStatus(booking: ClientBooking) {
-  return booking.awaitingClientDecision ? "Budget ready for review" : bookingLabels[booking.status] || booking.status
+export function clientBookingStage(booking: ClientBooking, decision?: string) {
+  const status = decision ?? booking.status
+  if (status === "PENDING") {
+    if (booking.awaitingClientDecision) return "FOR_CONFIRMATION"
+    if (booking.siteVisit?.scheduledAt && booking.siteVisit.technician) return "UNDER_OBSERVATION"
+  }
+  if (status === "APPROVED" || status === "ASSIGNED") return "IN_PROGRESS"
+  return status
+}
+
+function bookingStatus(booking: ClientBooking, decision?: string) {
+  const stage = clientBookingStage(booking, decision)
+  return bookingLabels[stage] || stage
 }
 
 function technicianNames(booking: ClientBooking) {
@@ -213,7 +224,7 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
             )}
             {decisionError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{decisionError}</p>}
             <dl className="grid gap-3 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-2">
-              <div><dt className="font-bold">Status</dt><dd>{selected.awaitingClientDecision && selectedDecision ? bookingLabels[selectedDecision] : bookingStatus(selected)}</dd></div>
+              <div><dt className="font-bold">Status</dt><dd>{bookingStatus(selected, selected.awaitingClientDecision ? selectedDecision : undefined)}</dd></div>
               {selected.siteVisit && <div>
                 <dt className="font-bold">{selected.siteVisit.scheduledAt ? 'Confirmed site visit' : 'Requested site visit'}</dt>
                 <dd>{visitDate.format(new Date(selected.siteVisit.scheduledAt ?? selected.siteVisit.requestedAt))} (PH time)</dd>

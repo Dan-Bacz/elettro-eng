@@ -77,7 +77,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const when = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }).format(scheduledAt)
         await tx.notification.createMany({ data: [
           { userId: technicianId, type: 'ASSIGNMENT', title: 'Site visit assigned', message: visit.booking.title + ' on ' + when, link: '/technician/site-visits' },
-          { userId: visit.booking.clientId, type: 'BOOKING', title: 'Site visit confirmed', message: visit.booking.title + ' on ' + when, link: '/client/bookings' },
+          { userId: visit.booking.clientId, type: 'BOOKING', title: 'Site visit confirmed', message: visit.booking.title + ' on ' + when, link: '/client/bookings#booking-' + bookingId },
         ] })
       } else {
         if (!visit.scheduledAt || visit.scheduledAt.getTime() > Date.now()) return 'Submit the audit after the scheduled visit starts.'

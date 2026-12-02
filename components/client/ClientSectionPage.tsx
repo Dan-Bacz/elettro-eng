@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 
-import ClientBookingsTable, { bookingLabels, type BookingContact, type ClientBooking as Booking } from "@/components/client/ClientBookingsTable"
+import ClientBookingsTable, { bookingLabels, clientBookingStage, type BookingContact, type ClientBooking as Booking } from "@/components/client/ClientBookingsTable"
 import BookingConfirmation from "@/components/client/BookingConfirmation"
 import { watchOrderUpdates } from "@/lib/order-refresh"
 
@@ -80,7 +80,7 @@ export default function ClientSectionPage({ section, submittedBookingId, visitPa
 
   const bookings = useMemo(() => (data?.bookings || []).filter((item) => {
     const matchesQuery = !query.trim() || `${item.reference} ${item.title} ${item.description || ""}`.toLowerCase().includes(query.trim().toLowerCase())
-    return matchesQuery && (filter === "ALL" || item.status === filter)
+    return matchesQuery && (filter === "ALL" || clientBookingStage(item) === filter)
   }), [data?.bookings, filter, query])
 
   const orders = useMemo(() => (data?.orders || []).filter((item) => {

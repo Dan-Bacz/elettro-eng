@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { formatDeliveryTime, riderDeliveryLabel } from "@/lib/rider-delivery-status"
 import { watchOrderUpdates } from "@/lib/order-refresh"
 
-import ClientBookingsTable, { bookingLabels as BOOKING_STATUS_LABELS, type BookingContact, type ClientBooking as Booking } from "@/components/client/ClientBookingsTable"
+import ClientBookingsTable, { bookingLabels as BOOKING_STATUS_LABELS, clientBookingStage, type BookingContact, type ClientBooking as Booking } from "@/components/client/ClientBookingsTable"
 import StaffRatingForm, { type StaffRating } from "@/components/client/StaffRatingForm"
 
 type Order = {
@@ -201,7 +201,7 @@ export default function ClientDashboardPage() {
   const filteredBookings = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (data?.bookings ?? []).filter((booking) =>
-      (bookingStatus === "ALL" || booking.status === bookingStatus) &&
+      (bookingStatus === "ALL" || clientBookingStage(booking) === bookingStatus) &&
       (!q || `${booking.reference} ${booking.title} ${booking.description || ""}`.toLowerCase().includes(q)),
     )
   }, [bookingStatus, data?.bookings, search])
