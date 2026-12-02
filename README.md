@@ -49,16 +49,6 @@ Riders use the delivery workflow to view assigned deliveries, update delivery st
 
 ## Core workflows
 
-### Structured service requests
-
-The public and client Services pages use the same catalog. Admins can edit the six existing categories under **Service Catalog**, including the image, service options, requirements, availability, and terms. Pricing, duration, inspection policy, and warranty are displayed when configured by Elettro.
-
-Verified clients can open **Request Service**, save and resume a draft, and submit the reviewed request. A submission keeps its own reference and notifies active administrators. **My Service Requests** shows the client's drafts and submissions. **Service Requests** in the admin sidebar shows submitted requests and supporting files. A preferred inspection date and time is a Manila-time preference pending confirmation.
-
-Requests accept up to three JPEG, PNG, or PDF attachments of 1 MB each. Attachments are stored in PostgreSQL and downloaded through an authenticated endpoint. Clients can download their own files, and active admins can download files from submitted requests.
-
-For staging, use a separate PostgreSQL database with the existing migration history and apply the additive `20261202000000_add_service_catalog_and_requests` migration with `npx prisma migrate deploy`. Regenerate Prisma Client and verify both existing bookings and the new request flow before deploying the application. Apply the schema before deploying the new service routes. If an application rollback is needed, redeploy the prior application version and retain the new tables and any saved requests. Existing bookings, product orders, and payment records use their existing workflows.
-
 ### Service booking
 
 ```text

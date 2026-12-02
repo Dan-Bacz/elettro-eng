@@ -15,7 +15,6 @@ type ClientShellProps = {
 }
 
 const navItems = [
-  { label: "My Service Requests", href: "/client/service-requests", icon: "▤" },
   { label: "Dashboard", href: "/client/dashboard", icon: "▦" },
   { label: "My Bookings", href: "/client/bookings", icon: "▤" },
   { label: "My Orders", href: "/client/orders", icon: "▣" },

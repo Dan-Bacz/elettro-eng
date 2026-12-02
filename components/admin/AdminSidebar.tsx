@@ -9,8 +9,6 @@ const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: GridIcon, href: '/admin/dashboard' },
   { key: 'projects', label: 'Projects', icon: HammerIcon, href: '/admin/projects' },
   { key: 'bookings', label: 'Bookings', icon: InboxIcon, href: '/admin/bookings' },
-  { key: 'service-requests', label: 'Service Requests', icon: InboxIcon, href: '/admin/service-requests' },
-  { key: 'service-catalog', label: 'Service Catalog', icon: GearIcon, href: '/admin/service-catalog' },
   { key: 'sales', label: 'Sales', icon: CartIcon, href: '/admin/sales' },
   { key: 'e-wallet', label: 'E-Wallet', icon: WalletIcon, href: '/admin/e-wallet' },
   { key: 'materials-requests', label: 'Materials Requests', icon: PackageIcon, href: '/admin/materials-requests' },

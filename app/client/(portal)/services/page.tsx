@@ -1,9 +1,7 @@
-import { prisma } from '@/lib/prisma'
-import { ServiceCatalog } from '@/components/client/ServiceCatalog'
+import ServicesPage from "../../../(public)/services/page"
 
-export const dynamic = 'force-dynamic'
+export const metadata = { title: "Services | Client Portal | Elettro Engineering" }
 
-export default async function ServicesPage() {
-  const services = await prisma.serviceCatalogEntry.findMany({ where: { available: true }, orderBy: { title: 'asc' } })
-  return <ServiceCatalog services={services} clientMode={true} />
+export default function ClientServicesPage() {
+  return <ServicesPage clientMode />
 }

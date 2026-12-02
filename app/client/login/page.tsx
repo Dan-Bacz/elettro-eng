@@ -17,10 +17,6 @@ function ClientLoginForm() {
   const [message, setMessage] = useState("")
   const checkoutPrompt = searchParams?.get("reason") === "checkout"
   const cartPrompt = searchParams?.get("reason") === "cart"
-  const requestedService = searchParams?.get("service") ?? ""
-  const destination = /^[a-z0-9-]{1,80}$/.test(requestedService)
-    ? "/client/service-requests?service=" + encodeURIComponent(requestedService)
-    : "/client/dashboard"
 
   useEffect(() => {
     setEmail(searchParams?.get("email") || "")
@@ -28,11 +24,11 @@ function ClientLoginForm() {
       .then(async (response) => response.ok ? response.json() : null)
       .then((data) => {
         if (data?.user?.role === "CLIENT" && data.user.status === "ACTIVE" && data.user.emailVerifiedAt) {
-          router.replace(destination)
+          router.replace("/client/dashboard")
         }
       })
       .catch(() => {})
-  }, [destination, router, searchParams])
+  }, [router, searchParams])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -47,7 +43,7 @@ function ClientLoginForm() {
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || "Could not sign in.")
-      router.replace(destination)
+      router.replace("/client/dashboard")
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not sign in.")
     } finally {
