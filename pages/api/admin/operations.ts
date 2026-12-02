@@ -10,6 +10,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!user) return
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
 
+  const fullHistory = req.query.history === 'all'
+
   try {
     const [inventory, sales, movements, releases, orders] = await Promise.all([
       prisma.inventoryItem.findMany({
@@ -19,12 +21,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }),
       prisma.salesSale.findMany({
         orderBy: { createdAt: 'desc' },
-        take: 200,
+        ...(fullHistory ? {} : { take: 200 }),
         include: { items: true, createdBy: { select: { id: true, name: true } } },
       }),
       prisma.inventoryMovement.findMany({
         orderBy: { createdAt: 'desc' },
-        take: 200,
+        ...(fullHistory ? {} : { take: 200 }),
         include: {
           inventoryItem: { select: { id: true, name: true, sku: true, unit: true } },
           worker: { select: { id: true, name: true, role: true } },
@@ -34,7 +36,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }),
       prisma.warehouseRelease.findMany({
         orderBy: { createdAt: 'desc' },
-        take: 100,
+        ...(fullHistory ? {} : { take: 100 }),
         include: {
           releasedBy: { select: { id: true, name: true } },
           salesRecipient: { select: { id: true, name: true } },
@@ -45,7 +47,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       prisma.order.findMany({
         where: { paymentStatus: { notIn: SIKATPAY_UNPLACED_STATUSES } },
         orderBy: { createdAt: 'desc' },
-        take: 100,
+        ...(fullHistory ? {} : { take: 100 }),
         select: { id: true, clientName: true, status: true, total: true, createdAt: true, items: { select: { name: true, quantity: true } }, warehouseRequest: { select: { status: true } } },
       }),
     ])
@@ -56,6 +58,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     return res.status(200).json({
       syncedAt: new Date().toISOString(),
+      preparedBy: { name: user.name, role: user.role },
       summary: {
         warehouseItems: inventory.length,
         warehouseUnits: inventory.reduce((sum, item) => sum + item.quantity, 0),
