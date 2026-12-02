@@ -38,9 +38,9 @@ export default function ServiceDetail({ service, clientMode = false }: { service
               <h2 className="text-2xl font-black tracking-tight sm:text-3xl">What’s included</h2>
               <p className="mt-3 max-w-3xl text-pretty leading-relaxed text-slate-600">{service.description}</p>
               <ul className="mt-6 grid gap-2 sm:grid-cols-2">
-                {(clientMode ? service.features : service.offerings.map((offering) => offering.name)).map((item) => (
-                  <li key={item} className="flex items-start gap-3 rounded-xl bg-[#f5f5ef] px-4 py-3 text-sm font-semibold">
-                    <span aria-hidden className="font-black text-emerald-800">✓</span>{item}
+                {service.offerings.map(({ name }) => (
+                  <li key={name} className="flex items-start gap-3 rounded-xl bg-[#f5f5ef] px-4 py-3 text-sm font-semibold">
+                    <span aria-hidden className="font-black text-emerald-800">✓</span>{name}
                   </li>
                 ))}
               </ul>

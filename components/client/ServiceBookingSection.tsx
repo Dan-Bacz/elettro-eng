@@ -252,13 +252,13 @@ function ServiceBookingForm({ service }: { service: Service }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="client-mobile-fields space-y-6 [&_input]:min-w-0 [&_select]:min-w-0">
+    <form onSubmit={handleSubmit} className="client-mobile-fields space-y-5 sm:space-y-7 [&_input]:min-w-0 [&_select]:min-w-0">
       <fieldset>
         <legend className="text-base font-black text-slate-950">Select the work you need</legend>
         <p className="mt-1 text-xs text-gray-500">
           Choose one or multiple {service.title.toLowerCase()} offerings below.
         </p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {service.offerings.map((offering) => {
             const active = selectedOfferings.includes(offering.name)
             return (
@@ -325,7 +325,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
         {errors.offerings && <p className="mt-1.5 text-xs text-red-600">{errors.offerings}</p>}
       </fieldset>
 
-      <div className="space-y-5 rounded-2xl border border-slate-200 bg-[#f5f5ef] p-4 sm:p-6">
+      <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-8">
         <p className="text-xs text-slate-600">Fields marked with * are required.</p>
         {/* Contact */}
         <h4 className="text-sm font-black tracking-tight text-slate-900">Contact Information</h4>
@@ -596,7 +596,8 @@ export default function ServiceBookingSection({ service }: { service: Service })
 
   useEffect(() => {
     function syncHash() {
-      const shouldOpen = window.location.hash === "#booking"
+      const bookingPath = "/client/services/" + service.slug
+      const shouldOpen = window.location.pathname.replace(/\/$/, "") === bookingPath && window.location.hash === "#booking"
       setOpened(shouldOpen)
       if (shouldOpen) setLoaded(true)
     }
@@ -604,7 +605,7 @@ export default function ServiceBookingSection({ service }: { service: Service })
     syncHash()
     window.addEventListener("hashchange", syncHash)
     return () => window.removeEventListener("hashchange", syncHash)
-  }, [])
+  }, [service.slug])
 
   useEffect(() => {
     const modal = dialog.current
@@ -623,7 +624,6 @@ export default function ServiceBookingSection({ service }: { service: Service })
   }, [opened])
 
   function openBooking() {
-    window.history.replaceState(window.history.state, "", "#booking")
     setLoaded(true)
     setOpened(true)
   }
@@ -645,19 +645,19 @@ export default function ServiceBookingSection({ service }: { service: Service })
         aria-labelledby="booking-dialog-title"
         aria-describedby="booking-dialog-service"
         onCancel={(event) => { event.preventDefault(); closeBooking() }}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-none w-full max-w-none overflow-hidden rounded-t-[1.75rem] border border-slate-200 bg-white p-0 text-slate-950 shadow-2xl backdrop:bg-slate-950/65 backdrop:backdrop-blur-sm sm:inset-0 sm:m-auto sm:h-fit sm:w-[calc(100%_-_3rem)] sm:max-w-3xl sm:rounded-[1.75rem]"
+        className="fixed inset-x-0 bottom-0 top-auto m-0 h-[97dvh] max-h-none w-full max-w-none overflow-hidden rounded-t-[1.5rem] border border-slate-200 bg-[#f5f5ef] p-0 text-slate-950 shadow-2xl backdrop:bg-slate-950/70 backdrop:backdrop-blur-sm sm:inset-0 sm:m-auto sm:h-[min(94dvh,60rem)] sm:w-[calc(100%_-_2.5rem)] sm:max-w-6xl sm:rounded-[1.75rem]"
       >
-        <div className="flex max-h-[94dvh] flex-col sm:max-h-[88dvh]">
-          <div className="flex shrink-0 items-start justify-between gap-4 border-b-4 border-yellow-400 bg-[#101918] px-5 py-5 text-white sm:px-8 sm:py-6">
+        <div className="flex h-full flex-col">
+          <div className="flex shrink-0 items-start justify-between gap-4 border-b-4 border-yellow-400 bg-gradient-to-br from-[#1d3630] to-[#101918] px-5 py-5 text-white sm:px-10 sm:py-7">
             <div className="min-w-0">
-              <h2 id="booking-dialog-title" className="text-xl font-black tracking-tight sm:text-2xl">Book a site visit</h2>
-              <p id="booking-dialog-service" className="mt-1 text-sm text-slate-300">{service.title}</p>
+              <h2 id="booking-dialog-title" className="text-2xl font-black tracking-tight sm:text-4xl">Book a site visit</h2>
+              <p id="booking-dialog-service" className="mt-1 text-sm font-medium text-slate-200 sm:mt-2 sm:text-base">{service.title}</p>
             </div>
-            <button type="button" autoFocus aria-label="Close booking form" onClick={closeBooking} className="grid size-10 shrink-0 place-items-center rounded-full border border-white/25 text-2xl leading-none transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400">
+            <button type="button" autoFocus aria-label="Close booking form" onClick={closeBooking} className="grid size-11 shrink-0 place-items-center rounded-full border border-white/25 bg-white/5 text-2xl leading-none transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400">
               <span aria-hidden>&times;</span>
             </button>
           </div>
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-8 sm:py-7">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-10 sm:py-8">
             {loaded && <ClientSessionGate><ServiceBookingForm service={service} /></ClientSessionGate>}
           </div>
         </div>
