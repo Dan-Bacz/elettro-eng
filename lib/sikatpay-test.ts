@@ -46,6 +46,7 @@ export async function readSikatPayLiveCredit(record: {
   amount: number
   paymentId: string
   checkoutOnly?: boolean
+  siteVisitReferences?: readonly string[]
 }) {
   const key = process.env.SIKATPAY_API_KEY?.trim()
   if (!hasSikatPayLiveReadAccess() || !key) throw new Error('SikatPay live reads are not configured.')
@@ -65,7 +66,7 @@ export async function readSikatPayLiveCredit(record: {
   const orderId = record.checkoutOnly ? checkoutId : checkoutId ?? sikatPayOrderId(reference, true)
   if (
     payment.id !== record.paymentId ||
-    orderId !== record.id ||
+    (record.siteVisitReferences ? !reference || !record.siteVisitReferences.includes(reference) : orderId !== record.id) ||
     payment.currency !== 'PHP' ||
     payment.amount !== record.amount ||
     !Number.isSafeInteger(payment.net_amount) ||
@@ -80,6 +81,7 @@ export async function readSikatPayLiveCredit(record: {
     paidAt: new Date(payment.paid_at),
     netAmount: Number(payment.net_amount),
     awaitingOrder: record.checkoutOnly === true,
+    siteVisit: record.siteVisitReferences !== undefined,
   }
 }
 

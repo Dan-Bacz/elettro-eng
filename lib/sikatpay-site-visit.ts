@@ -7,6 +7,10 @@ const prefix = 'ELETTRO-VISIT-'
 const draftPrefix = 'ELETTRO-VISIT-CHECKOUT-'
 export const SITE_VISIT_FEE_CENTAVOS = SITE_VISIT_FEE_PHP * 100
 
+export function siteVisitPaymentReferences(bookingId: string, attempt: number) {
+  return [draftPrefix + bookingId, prefix + bookingId + '-' + attempt]
+}
+
 type SiteVisitDraft = { title: string; description: string; requestedAt: string }
 
 export async function verifyPaidSiteVisit(paymentId: string, reference: string, amount: number) {

@@ -6,13 +6,11 @@ import { getSessionUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { hasSikatPayLiveReadAccess, orderAmountCentavos, readSikatPayLiveCredit } from '@/lib/sikatpay-test'
 import { SIKATPAY_LIVE_PENDING } from '@/lib/sikatpay-test-status'
+import { SITE_VISIT_FEE_CENTAVOS, siteVisitPaymentReferences } from '@/lib/sikatpay-site-visit'
 
 const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
 const paymentDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' })
 const syncLimit = 50
-const payoutMinimum = 500
-const holdingPeriodDays = 3
-const holdingPeriodMs = holdingPeriodDays * 24 * 60 * 60 * 1000
 
 export default async function AdminEWalletPage() {
   const user = await getSessionUser((await cookies()).get('token')?.value)
@@ -42,6 +40,12 @@ export default async function AdminEWalletPage() {
       select: { id: true },
     }) : []
     const linkedIds = new Set(linkedOrders.map(order => order.id))
+    const visits = await tx.siteVisit.findMany({
+      where: { feeSikatPayRequired: true, feeVerifiedAt: { not: null }, feeSikatPayPaymentId: { not: null } },
+      orderBy: [{ feeVerifiedAt: 'desc' }, { bookingId: 'desc' }],
+      take: syncLimit,
+      select: { bookingId: true, feeVerifiedAt: true, feeSikatPayPaymentId: true, feeCheckoutAttempt: true },
+    })
 
     return [
       ...orders.flatMap(order => order.sikatPayPaymentId ? [{
@@ -49,6 +53,13 @@ export default async function AdminEWalletPage() {
       }] : []),
       ...checkouts.flatMap(checkout => checkout.paymentId && !linkedIds.has(checkout.id) ? [{
         ...checkout, paymentId: checkout.paymentId, checkoutOnly: true,
+      }] : []),
+      ...visits.flatMap(visit => visit.feeSikatPayPaymentId && visit.feeVerifiedAt ? [{
+        id: visit.bookingId,
+        createdAt: visit.feeVerifiedAt,
+        paymentId: visit.feeSikatPayPaymentId,
+        amount: SITE_VISIT_FEE_CENTAVOS,
+        siteVisitReferences: siteVisitPaymentReferences(visit.bookingId, visit.feeCheckoutAttempt),
       }] : []),
     ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, syncLimit)
   }, { isolationLevel: 'RepeatableRead' }) : []
@@ -58,18 +69,13 @@ export default async function AdminEWalletPage() {
   const syncFailures = results.filter(result => result.status === 'rejected').length
 
   const netCollections = credits.reduce((sum, credit) => sum + credit.netAmount, 0)
-  const holdingCutoff = Date.now() - holdingPeriodMs
-  const creditsPastHold = credits
-    .filter(credit => credit.paidAt.getTime() <= holdingCutoff)
-    .reduce((sum, credit) => sum + credit.netAmount, 0)
-  const creditsOnHold = netCollections - creditsPastHold
-  const hasSyncedAmounts = canSync && (credits.length > 0 || (candidates.length > 0 && syncFailures === 0))
+  const hasSyncedAmounts = canSync && (credits.length > 0 || syncFailures === 0)
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="E-Wallet"
-        subtitle="Verified live SikatPay order payments"
+        subtitle="Verified live SikatPay payments for orders and site visits"
         icon={<WalletIcon className="h-5 w-5" />}
         actions={
           <form action="/admin/e-wallet" method="get">
@@ -80,49 +86,17 @@ export default async function AdminEWalletPage() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-600">Net earned from SikatPay orders</h2>
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-600">Net earned</h2>
           <p className="mt-2 text-3xl font-black text-slate-950">
             {hasSyncedAmounts ? peso.format(netCollections / 100) : 'Unavailable'}
           </p>
           <p className="mt-2 text-sm text-slate-600">
-            After SikatPay fees, across {credits.length} verified payments from up to {syncLimit} recent orders and checkouts.
+            After SikatPay fees, across {credits.length} verified payments from up to {syncLimit} recent orders, checkouts, and site visits.
           </p>
           {!canSync && <p role="status" className="mt-2 text-sm text-amber-800">Live SikatPay credentials are required to sync.</p>}
           {syncFailures > 0 && <p role="status" className="mt-2 text-sm text-amber-800">Could not verify {syncFailures} payments. Reload to retry.</p>}
-        </section>
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-amber-900">On hold</h2>
-          <p className="mt-2 text-3xl font-black text-slate-950">
-            {hasSyncedAmounts ? peso.format(creditsOnHold / 100) : 'Unavailable'}
-          </p>
-          <p className="mt-2 text-sm text-slate-700">
-            Net credits from verified Elettro payments within the {holdingPeriodDays}-day hold.
-            See SikatPay for the merchant account’s exact on-hold balance.
-          </p>
-        </section>
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-600">Available for payout</h2>
-          <p className="mt-2 text-xl font-black text-slate-950">Check in SikatPay</p>
-          <p className="mt-2 text-sm text-slate-600">
-            The SikatPay dashboard shows the current withdrawable balance.
-          </p>
-          <p className="mt-3 text-sm text-slate-700">
-            <span className="font-semibold">Verified credits past the {holdingPeriodDays}-day hold</span>
-            {' · '}{hasSyncedAmounts ? peso.format(creditsPastHold / 100) : 'Unavailable'}
-          </p>
-          <p className="mb-3 mt-1 text-sm text-slate-600">
-            This subtotal is before payouts and other balance adjustments. The payout threshold is {peso.format(payoutMinimum)} in available funds.
-          </p>
-          <a
-            href="https://payment.sikatpinoy.net/login"
-            className="inline-flex rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            Open SikatPay merchant dashboard
-          </a>
-        </section>
-      </div>
+      </section>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-100 px-5 py-4">
@@ -135,24 +109,25 @@ export default async function AdminEWalletPage() {
               : syncFailures > 0
                 ? 'SikatPay did not verify all linked payments. Refresh to retry.'
                 : candidates.length === 0
-                  ? 'Elettro has no eligible orders or checkouts linked to a SikatPay payment.'
-                  : 'SikatPay returned no live paid credits for the linked orders and checkouts.'}
+                  ? 'Elettro has no eligible orders or site visits linked to a SikatPay payment.'
+                  : 'SikatPay returned no live paid credits for the linked transactions.'}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-700">
               <thead className="bg-slate-50 text-slate-600">
                 <tr>
-                  <th scope="col" className="px-5 py-3">Order</th>
+                  <th scope="col" className="px-5 py-3">Reference</th>
                   <th scope="col" className="px-5 py-3">Paid on</th>
                   <th scope="col" className="px-5 py-3 text-right">Net credit</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {credits.map(credit => (
-                  <tr key={credit.id}>
+                  <tr key={(credit.siteVisit ? 'visit-' : 'order-') + credit.id}>
                     <td className="whitespace-nowrap px-5 py-3">
-                      <span className="font-semibold">ORD-{credit.id.slice(0, 8).toUpperCase()}</span>
+                      <span className="font-semibold">{credit.siteVisit ? 'ELT' : 'ORD'}-{credit.id.replaceAll('-', '').slice(0, 8).toUpperCase()}</span>
+                      {credit.siteVisit && <p className="text-xs text-slate-600">Site-visit convenience fee</p>}
                       {credit.awaitingOrder && <p className="text-xs text-slate-600">Order confirmation pending</p>}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3">{paymentDate.format(credit.paidAt)}</td>
