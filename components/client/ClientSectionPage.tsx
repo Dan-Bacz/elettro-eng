@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 
 import ClientBookingsTable, { bookingLabels, type ClientBooking as Booking } from "@/components/client/ClientBookingsTable"
+import BookingConfirmation from "@/components/client/BookingConfirmation"
 import { watchOrderUpdates } from "@/lib/order-refresh"
 
 import ClientOrdersTable, { orderLabels, type ClientOrder as Order, type ClientOrderAction } from "@/components/client/ClientOrdersTable"
@@ -16,7 +17,7 @@ type DashboardResult = {
 
 
 
-export default function ClientSectionPage({ section }: { section: "bookings" | "orders" }) {
+export default function ClientSectionPage({ section, submittedBookingId }: { section: "bookings" | "orders"; submittedBookingId?: string }) {
   const [data, setData] = useState<DashboardResult | null>(null)
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState("ALL")
@@ -88,6 +89,7 @@ export default function ClientSectionPage({ section }: { section: "bookings" | "
   }
 
   const isBookings = section === "bookings"
+  const submittedBooking = submittedBookingId && data?.bookings.find((booking) => booking.id === submittedBookingId)
   const total = isBookings ? data?.counts.bookings || 0 : data?.counts.orders || 0
   const active = isBookings ? data?.counts.activeBookings || 0 : data?.counts.awaitingOrders || 0
   const title = isBookings ? "My service bookings" : "My product orders"
@@ -97,6 +99,7 @@ export default function ClientSectionPage({ section }: { section: "bookings" | "
 
   return (
     <div className="-mx-4 -my-5 min-h-full bg-[#edf2f7] px-4 py-5 sm:-mx-6 sm:-my-6 sm:px-6 sm:py-6 lg:-mx-8 lg:-my-6 lg:px-8">
+      {submittedBooking && <BookingConfirmation key={submittedBooking.id} reference={submittedBooking.reference} />}
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="relative overflow-hidden rounded-[2rem] bg-[#0b1118] p-6 text-white shadow-[0_24px_60px_-28px_rgba(15,23,42,.85)] sm:p-8">
           <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl" /><div className="absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-yellow-400/10 blur-3xl" />

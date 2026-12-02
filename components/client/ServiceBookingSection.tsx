@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useMemo, useRef, useState } from "react"
 import type { Service } from "./siteData"
+import { useRouter } from "next/navigation"
 import ClientSessionGate from "./ClientSessionGate"
 import { loadMindanaoLocations, type MindanaoLocation } from "@/lib/mindanaoLocations"
 import { manilaVisitInput, parseManilaVisitTime } from "@/lib/site-visit"
@@ -34,6 +35,7 @@ const INITIAL_FORM: FormState = {
 }
 
 function ServiceBookingForm({ service }: { service: Service }) {
+  const router = useRouter()
   const [selectedOfferings, setSelectedOfferings] = useState<string[]>([])
   const [otherSelected, setOtherSelected] = useState(false)
   const [otherSpecified, setOtherSpecified] = useState("")
@@ -43,7 +45,6 @@ function ServiceBookingForm({ service }: { service: Service }) {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
   const [error, setError] = useState("")
-  const [result, setResult] = useState<{ reference: string } | null>(null)
   const [locations, setLocations] = useState<MindanaoLocation[]>([])
   const [locationLoading, setLocationLoading] = useState(true)
   const [locationError, setLocationError] = useState("")
@@ -194,61 +195,11 @@ function ServiceBookingForm({ service }: { service: Service }) {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data?.error || "Failed to submit booking")
-      setResult({ reference: data.reference || data.id })
+      router.replace("/client/bookings?submitted=" + encodeURIComponent(data.id))
     } catch (err: any) {
       setError(err?.message || "Failed to submit booking. Please try again.")
-    } finally {
       setSending(false)
     }
-  }
-
-  if (result) {
-    return (
-      <section aria-live="polite">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center sm:p-10">
-          <div className="mx-auto flex items-center justify-center w-20 h-20 rounded-full bg-green-100">
-            <svg className="w-10 h-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <h2 className="mt-6 text-2xl font-black text-gray-900">Booking Request Submitted</h2>
-          <p className="mt-4 text-gray-600 leading-relaxed max-w-xl mx-auto">
-            Your booking is currently under review. Our team will review your request and contact
-            you through your email or mobile number for confirmation.
-          </p>
-          <div className="mt-6 inline-block rounded-xl bg-yellow-400/10 border border-yellow-400/40 px-6 py-4">
-            <div className="text-xs font-bold uppercase tracking-wider text-yellow-700">Your Reference Number</div>
-            <div className="mt-1 text-2xl font-black text-black">{result.reference}</div>
-          </div>
-          <p className="mt-5 text-sm text-gray-500">
-            Keep this reference number for any future correspondence. We may send a confirmation email to {form.email} when email delivery is available.
-          </p>
-          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
-            <button
-              type="button"
-              onClick={() => {
-                setResult(null)
-                setForm(INITIAL_FORM)
-                setSelectedOfferings([])
-                setOtherSelected(false)
-                setOtherSpecified("")
-                setAttachment("")
-                setAttachmentName("")
-              }}
-              className="px-6 py-3 rounded-lg bg-yellow-400 text-black text-sm font-bold hover:bg-yellow-300 transition-colors"
-            >
-              Submit Another Booking
-            </button>
-            <a
-              href="/client/dashboard"
-              className="px-6 py-3 rounded-lg border border-gray-300 text-gray-700 text-sm font-bold hover:border-gray-900 transition-colors"
-            >
-              Back to Dashboard
-            </a>
-          </div>
-        </div>
-      </section>
-    )
   }
 
   return (
@@ -589,79 +540,5 @@ function ServiceBookingForm({ service }: { service: Service }) {
 }
 
 export default function ServiceBookingSection({ service }: { service: Service }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
-  const [opened, setOpened] = useState(false)
-  const [loaded, setLoaded] = useState(false)
-
-  useEffect(() => {
-    function syncHash() {
-      const bookingPath = "/client/services/" + service.slug
-      const shouldOpen = window.location.pathname.replace(/\/$/, "") === bookingPath && window.location.hash === "#booking"
-      setOpened(shouldOpen)
-      if (shouldOpen) setLoaded(true)
-    }
-
-    syncHash()
-    window.addEventListener("hashchange", syncHash)
-    return () => window.removeEventListener("hashchange", syncHash)
-  }, [service.slug])
-
-  useEffect(() => {
-    const modal = dialog.current
-    if (!opened || !modal) {
-      if (modal?.open) {
-        modal.close()
-        trigger.current?.focus({ preventScroll: true })
-      }
-      return
-    }
-
-    if (!modal.open) modal.showModal()
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    return () => { document.body.style.overflow = previousOverflow }
-  }, [opened])
-
-  function openBooking() {
-    setLoaded(true)
-    setOpened(true)
-  }
-
-  function closeBooking() {
-    if (window.location.hash === "#booking") {
-      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search)
-    }
-    setOpened(false)
-  }
-
-  return (
-    <>
-      <button ref={trigger} type="button" aria-haspopup="dialog" onClick={openBooking} className="mt-8 inline-flex w-fit items-center gap-5 rounded-full bg-yellow-400 px-6 py-3.5 text-sm font-black text-slate-950 transition-colors hover:bg-yellow-300">
-        Book this service <span aria-hidden>&rarr;</span>
-      </button>
-      <dialog
-        ref={dialog}
-        aria-labelledby="booking-dialog-title"
-        aria-describedby="booking-dialog-service"
-        onCancel={(event) => { event.preventDefault(); closeBooking() }}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 h-[97dvh] max-h-none w-full max-w-none overflow-hidden rounded-t-[1.5rem] border border-slate-200 bg-[#f5f5ef] p-0 text-slate-950 shadow-2xl backdrop:bg-slate-950/70 backdrop:backdrop-blur-sm sm:inset-0 sm:m-auto sm:h-[min(94dvh,60rem)] sm:w-[calc(100%_-_2.5rem)] sm:max-w-6xl sm:rounded-[1.75rem]"
-      >
-        <div className="flex h-full flex-col">
-          <div className="flex shrink-0 items-start justify-between gap-4 border-b-4 border-yellow-400 bg-gradient-to-br from-[#1d3630] to-[#101918] px-5 py-5 text-white sm:px-10 sm:py-7">
-            <div className="min-w-0">
-              <h2 id="booking-dialog-title" className="text-2xl font-black tracking-tight sm:text-4xl">Book a site visit</h2>
-              <p id="booking-dialog-service" className="mt-1 text-sm font-medium text-slate-200 sm:mt-2 sm:text-base">{service.title}</p>
-            </div>
-            <button type="button" autoFocus aria-label="Close booking form" onClick={closeBooking} className="grid size-11 shrink-0 place-items-center rounded-full border border-white/25 bg-white/5 text-2xl leading-none transition-colors hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400">
-              <span aria-hidden>&times;</span>
-            </button>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-10 sm:py-8">
-            {loaded && <ClientSessionGate><ServiceBookingForm service={service} /></ClientSessionGate>}
-          </div>
-        </div>
-      </dialog>
-    </>
-  )
+  return <ClientSessionGate><ServiceBookingForm service={service} /></ClientSessionGate>
 }
