@@ -121,6 +121,8 @@ model SiteVisit {
   materials String?
   tasks String[] @default([])
   submittedAt DateTime?
+  feePaymentReference String? @unique
+  feeVerifiedAt DateTime?
 
   @@index([technicianId, scheduledAt])
 }

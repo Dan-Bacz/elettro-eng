@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
 import { formatManilaSchedule } from "@/lib/site-visit"
+import { SITE_VISIT_FEE_PHP } from "@/lib/site-visit-fee"
 import { formatPeso } from "./store/storeUtils"
 
 export type ClientBooking = {
@@ -16,7 +17,7 @@ export type ClientBooking = {
   budget?: number | null
   reviewedAt?: string | null
   awaitingClientDecision?: boolean
-  siteVisit?: { requestedAt: string; scheduledAt: string | null; technician: { name: string } | null } | null
+  siteVisit?: { requestedAt: string; scheduledAt: string | null; technician: { name: string } | null; feePaymentReference?: string | null; feeVerifiedAt?: string | null } | null
   createdAt: string
   assignedTechnicians: { id: string; name: string }[]
   latestUpdate: { message: string; createdAt: string } | null
@@ -202,6 +203,11 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
                 <dd>{visitDate.format(new Date(selected.siteVisit.scheduledAt ?? selected.siteVisit.requestedAt))} (PH time)</dd>
                 {selected.siteVisit.technician && <dd>{selected.siteVisit.technician.name}</dd>}
                 {!selected.siteVisit.scheduledAt && selected.status !== 'CANCELLED' && <dd>Awaiting confirmation</dd>}
+              </div>}
+              {selected.siteVisit?.feePaymentReference && <div>
+                <dt className="font-bold">₱{SITE_VISIT_FEE_PHP} GCash convenience fee</dt>
+                <dd>{selected.siteVisit.feeVerifiedAt ? "Payment verified" : "Awaiting payment verification"}</dd>
+                <dd className="break-all text-slate-600">Reference {selected.siteVisit.feePaymentReference}</dd>
               </div>}
               <div><dt className="font-bold">Assigned technician</dt><dd>{technicianNames(selected)}</dd></div>
               <div><dt className="font-bold">Submitted</dt><dd>{date(selected.createdAt)}</dd></div>

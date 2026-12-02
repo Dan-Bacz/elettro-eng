@@ -24,7 +24,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         where: { clientId: client.id },
         orderBy: { createdAt: 'desc' },
         include: {
-          siteVisit: { select: { requestedAt: true, scheduledAt: true, technician: { select: { name: true } } } },
+          siteVisit: { select: { requestedAt: true, scheduledAt: true, feePaymentReference: true, feeVerifiedAt: true, technician: { select: { name: true } } } },
           assignedTo: { select: { id: true, name: true } },
           project: {
             include: {

@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireActiveRole } from '@/lib/department-auth'
 import { prisma } from '@/lib/prisma'
 import { parseManilaVisitTime } from '@/lib/site-visit'
+import { SITE_VISIT_FEE_PHP } from '@/lib/site-visit-fee'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const user = await requireActiveRole(req, res, ['ADMIN', 'TECH'])
@@ -21,7 +22,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         technician: { select: { name: true } },
       },
     })
-    return res.json({ visits })
+    return res.json({ visits: user.role === 'ADMIN' ? visits : visits.map(({ feePaymentReference, ...visit }) => visit) })
   }
 
   if (req.method !== 'POST') {
@@ -30,8 +31,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   const { bookingId, action, technicianId, schedule } = req.body ?? {}
   if (typeof bookingId !== 'string' || !bookingId) return res.status(400).json({ error: 'Select a booking.' })
-  if (action !== 'assign' && action !== 'submit') return res.status(400).json({ error: 'Unknown site visit action.' })
-  if ((action === 'assign' && user.role !== 'ADMIN') || (action === 'submit' && user.role !== 'TECH')) return res.status(403).end()
+  if (action !== 'assign' && action !== 'submit' && action !== 'verify-fee') return res.status(400).json({ error: 'Unknown site visit action.' })
+  if (user.role !== (action === 'submit' ? 'TECH' : 'ADMIN')) return res.status(403).end()
 
   try {
     const error = await prisma.$transaction(async tx => {
@@ -40,6 +41,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       })
       if (!visit || (user.role === 'TECH' && visit.technicianId !== user.id)) return 'Site visit not found.'
       if (visit.booking.status !== 'PENDING' || visit.submittedAt) return 'This site visit is closed for changes.'
+
+      if (action === 'verify-fee') {
+        if (!visit.feePaymentReference) return 'There is no site visit fee to verify.'
+        if (visit.feeVerifiedAt) return null
+        await tx.siteVisit.update({ where: { bookingId }, data: { feeVerifiedAt: new Date() } })
+        await tx.notification.create({ data: {
+          userId: visit.booking.clientId, type: 'BOOKING', title: 'Site visit fee verified',
+          message: `Your ₱${SITE_VISIT_FEE_PHP} GCash payment for "${visit.booking.title}" was verified.`,
+          link: '/client/bookings#booking-' + bookingId,
+        } })
+        return null
+      }
+      if (visit.feePaymentReference && !visit.feeVerifiedAt) return 'Verify the site visit fee before assigning or completing the visit.'
 
       if (action === 'assign') {
         if (typeof technicianId !== 'string' || typeof schedule !== 'string') return 'Select a technician and a visit time.'

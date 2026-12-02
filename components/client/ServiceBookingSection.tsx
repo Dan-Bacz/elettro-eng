@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import ClientSessionGate from "./ClientSessionGate"
 import { loadMindanaoLocations, type MindanaoLocation } from "@/lib/mindanaoLocations"
 import { manilaVisitInput, parseManilaVisitTime } from "@/lib/site-visit"
+import { gcashRecipient, normalizeSiteVisitPaymentReference, SITE_VISIT_FEE_PHP } from "@/lib/site-visit-fee"
 
 type FormState = {
   clientName: string
@@ -41,6 +42,8 @@ function ServiceBookingForm({ service }: { service: Service }) {
   const [bookingMode, setBookingMode] = useState<"site-visit" | "direct">("site-visit")
   const [quantities, setQuantities] = useState<Record<string, string>>({})
   const direct = bookingMode === "direct"
+  const [feePaymentReference, setFeePaymentReference] = useState("")
+  const gcashAvailable = Boolean(gcashRecipient.name && gcashRecipient.number)
   const [selectedOfferings, setSelectedOfferings] = useState<string[]>([])
   const [otherSelected, setOtherSelected] = useState(false)
   const [otherSpecified, setOtherSpecified] = useState("")
@@ -157,6 +160,8 @@ function ServiceBookingForm({ service }: { service: Service }) {
       }
       if (!form.description.trim()) next.description = "Describe what needs to be done and where the work is needed."
       if (!form.clientMaterials.trim()) next.clientMaterials = "List the materials you already have, including quantities and specifications."
+    } else if (!normalizeSiteVisitPaymentReference(feePaymentReference)) {
+      next.feePaymentReference = "Enter the reference number from your GCash transfer."
     }
     if (!form.preferredDate) next.preferredDate = "Please choose a preferred date."
     if (form.preferredDate) {
@@ -197,7 +202,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
           ...(direct ? {
             quantities: [...selectedOfferings, ...(otherSelected ? ["Other"] : [])].map((name) => Number(quantities[name])),
             clientMaterials: form.clientMaterials,
-          } : {}),
+          } : { feePaymentReference }),
           province: form.province,
           cityMunicipality: form.cityMunicipality,
           barangay: form.barangay,
@@ -557,6 +562,31 @@ function ServiceBookingForm({ service }: { service: Service }) {
         </div>
       </section>
 
+      {!direct && <section aria-labelledby="site-visit-fee-title" className="rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="site-visit-fee-title" className="text-xl font-black tracking-tight sm:text-2xl">Site visit convenience fee</h2>
+            <p className="mt-1 text-sm text-slate-600">Pay through GCash. Elettro verifies the transfer before confirming your visit.</p>
+          </div>
+          <span className="rounded-full bg-blue-100 px-4 py-2 text-sm font-black text-blue-900">₱{SITE_VISIT_FEE_PHP}</span>
+        </div>
+        {gcashAvailable ? <>
+          <dl className="mt-4 grid gap-3 rounded-xl bg-blue-50 p-4 text-sm sm:grid-cols-2">
+            <div><dt className="font-semibold text-slate-600">GCash account name</dt><dd className="break-words font-bold">{gcashRecipient.name}</dd></div>
+            <div><dt className="font-semibold text-slate-600">GCash account number</dt><dd className="break-words font-bold">{gcashRecipient.number}</dd></div>
+          </dl>
+          <label htmlFor="visit-gcash-reference" className="mt-4 block text-sm font-bold">GCash reference number <span className="text-red-600">*</span></label>
+          <input id="visit-gcash-reference" inputMode="numeric" autoComplete="off" maxLength={80} value={feePaymentReference}
+            aria-invalid={Boolean(errors.feePaymentReference)} aria-describedby="visit-gcash-help"
+            onChange={(event) => {
+              setFeePaymentReference(event.target.value)
+              setErrors((current) => ({ ...current, feePaymentReference: "" }))
+            }} className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm sm:max-w-sm" />
+          <p id="visit-gcash-help" className="mt-1 text-xs text-slate-600">Enter the reference number shown on your GCash receipt.</p>
+          {errors.feePaymentReference && <p role="alert" className="mt-1 text-xs text-red-700">{errors.feePaymentReference}</p>}
+        </> : <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">GCash payment for site visits is unavailable. Contact Elettro for help.</p>}
+      </section>}
+
       {(error || Object.values(errors).some(Boolean)) && (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           {error || "Review the highlighted fields before submitting your request."}
@@ -567,7 +597,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
       <div className="flex justify-end rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <button
           type="submit"
-          disabled={sending}
+          disabled={sending || (!direct && !gcashAvailable)}
           className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-10 py-4 rounded-lg bg-yellow-400 text-black text-sm font-bold hover:bg-yellow-300 transition-colors shadow-lg shadow-yellow-400/25 disabled:opacity-60"
         >
           {sending ? (
