@@ -26,13 +26,29 @@ export async function verifyPaidSiteVisit(paymentId: string, reference: string, 
   if (payment?.id !== paymentId || payment.order_id !== reference || payment.livemode !== true ||
       payment.amount !== amount || payment.currency !== 'PHP') return false
   if (payment.status === 'pending') throw new Error('SikatPay has not confirmed the transaction yet.')
-  return hasPaidSettlement(payment, amount)
+  return hasPaidSettlement(payment)
 }
 
-function hasPaidSettlement(payment: any, amount: number) {
+function hasPaidSettlement(payment: any) {
   return payment.status === 'paid' && typeof payment.paid_at === 'string' &&
-    Number.isFinite(Date.parse(payment.paid_at)) && Number.isSafeInteger(payment.net_amount) &&
-    payment.net_amount > 0 && payment.net_amount <= amount
+    Number.isFinite(Date.parse(payment.paid_at))
+}
+
+export async function reconcileSiteVisitCheckouts(clientId: string, checkoutId?: string) {
+  const drafts = await prisma.sikatPayCheckout.findMany({
+    where: { clientId, state: 'VISIT_PENDING', paymentId: { not: null }, ...(checkoutId ? { id: checkoutId } : {}) },
+    orderBy: { createdAt: 'desc' },
+    take: checkoutId ? 1 : 5,
+    select: { id: true, paymentId: true, amount: true },
+  })
+  const results = await Promise.allSettled(drafts.map(async ({ id, paymentId, amount }) => {
+    if (!paymentId || !await verifyPaidSiteVisit(paymentId, draftPrefix + id, amount)) return
+    await prisma.$transaction(
+      tx => completeSiteVisitCheckout(tx, id, paymentId, amount),
+      { isolationLevel: 'Serializable' },
+    )
+  }))
+  return results.some(result => result.status === 'rejected')
 }
 
 export function siteVisitCheckoutId(reference: string | null | undefined) {
@@ -171,7 +187,7 @@ export async function startSiteVisitPayment(bookingId: string, clientId: string)
       throw new Error('Could not verify the existing SikatPay payment.')
     }
     if (payment.status === 'paid') {
-      if (!hasPaidSettlement(payment, payment.amount)) throw new Error('SikatPay has not confirmed settlement.')
+      if (!hasPaidSettlement(payment)) throw new Error('SikatPay has not confirmed settlement.')
       await prisma.$transaction(tx => confirmSiteVisitPayment(tx, { bookingId, attempt }, paymentId, payment.amount), { isolationLevel: 'Serializable' })
       return { checkoutUrl: null }
     }

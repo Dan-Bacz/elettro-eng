@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireVerifiedClient } from '@/lib/client-auth'
-import { startSiteVisitPayment } from '@/lib/sikatpay-site-visit'
+import { reconcileSiteVisitCheckouts, startSiteVisitPayment } from '@/lib/sikatpay-site-visit'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'private, no-store')
@@ -12,6 +12,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const client = await requireVerifiedClient(req, res)
     if (!client) return
+    if (req.body?.action === 'reconcile') {
+      const checkoutId = req.body.checkoutId
+      if (checkoutId !== undefined && (typeof checkoutId !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(checkoutId))) {
+        return res.status(400).json({ error: 'Invalid site visit checkout reference.' })
+      }
+      const pending = await reconcileSiteVisitCheckouts(client.id, checkoutId)
+      return res.json({ pending })
+    }
     const bookingId = req.body?.bookingId
     if (typeof bookingId !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(bookingId)) {
       return res.status(400).json({ error: 'Select a site visit booking.' })

@@ -27,6 +27,7 @@ export default function ClientSectionPage({ section, submittedBookingId, visitPa
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [checkingVisitPayment, setCheckingVisitPayment] = useState(false)
+  const [visitPaymentError, setVisitPaymentError] = useState("")
   const [busyId, setBusyId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<{ orderId: string; message: string } | null>(null)
 
@@ -44,21 +45,38 @@ export default function ClientSectionPage({ section, submittedBookingId, visitPa
     }
   }
 
+  async function recoverVisitPayment() {
+    setCheckingVisitPayment(true)
+    setVisitPaymentError("")
+    try {
+      const response = await fetch("/api/client/site-visit-payment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reconcile", checkoutId: visitPaymentId }),
+      })
+      if (!response.ok) throw new Error("Payment could not be checked right now. Try again shortly.")
+    } catch {
+      setVisitPaymentError("Payment could not be checked right now. Try again shortly.")
+    } finally {
+      await load()
+      setCheckingVisitPayment(false)
+    }
+  }
+
   useEffect(() => {
-    void load()
+    if (section === "bookings") void recoverVisitPayment()
+    else void load()
     return watchOrderUpdates(load)
-  }, [section])
+  }, [section, visitPaymentId])
 
   const paidVisit = data?.bookings.find((booking) => booking.id === visitPaymentId && booking.siteVisit?.feeVerifiedAt)
   useEffect(() => {
     if (!visitPaymentId || paidVisit) return
-    setCheckingVisitPayment(true)
     let attempts = 0
     const timer = window.setInterval(() => {
       void load()
       if (++attempts >= 6) {
         window.clearInterval(timer)
-        setCheckingVisitPayment(false)
       }
     }, 2500)
     return () => window.clearInterval(timer)
@@ -120,9 +138,12 @@ export default function ClientSectionPage({ section, submittedBookingId, visitPa
     <div className="-mx-4 -my-5 min-h-full bg-[#edf2f7] px-4 py-5 sm:-mx-6 sm:-my-6 sm:px-6 sm:py-6 lg:-mx-8 lg:-my-6 lg:px-8">
       {submittedBooking && <BookingConfirmation key={submittedBooking.id} reference={submittedBooking.reference} />}
       {visitCheckoutCanceled && <p role="status" className="mx-auto mb-4 max-w-7xl rounded-xl bg-amber-50 p-4 text-sm text-amber-900">You left SikatPay checkout. A site visit is booked only after payment is confirmed.</p>}
-      {visitPaymentId && !paidVisit && <p role="status" className="mx-auto mb-4 max-w-7xl rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
-        {checkingVisitPayment ? "Waiting for SikatPay to confirm your payment…" : "Payment confirmation is pending. Refresh My Bookings shortly. If you already paid, please do not pay again."}
+      {section === "bookings" && ((visitPaymentId && !paidVisit) || visitPaymentError) && <p role="status" className="mx-auto mb-4 max-w-7xl rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
+        {checkingVisitPayment ? "Checking your original payment with SikatPay…" : visitPaymentError || "Payment confirmation is pending. If you already paid, please do not pay again."}
       </p>}
+      {isBookings && !paidVisit && <button type="button" disabled={checkingVisitPayment} onClick={() => void recoverVisitPayment()} className="mx-auto mb-4 block rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 hover:bg-slate-50 disabled:opacity-60">
+        {checkingVisitPayment ? "Checking payment…" : "Check site visit payment"}
+      </button>}
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="relative overflow-hidden rounded-[2rem] bg-[#0b1118] p-6 text-white shadow-[0_24px_60px_-28px_rgba(15,23,42,.85)] sm:p-8">
           <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl" /><div className="absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-yellow-400/10 blur-3xl" />
