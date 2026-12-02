@@ -122,9 +122,7 @@ export default function AdminReportsPage() {
     if (shows('workforce')) filtered.users.forEach(item => rows.push(['Worker', item.name, item.status, item.role, '', '', dateLabel(item.createdAt)]))
     if (shows('technician')) filtered.technicianReports.forEach(item => rows.push(['Technician progress report', item.booking?.title || '', item.progress == null ? '' : `${item.progress}%`, item.author?.name || '', '', '', dateLabel(item.createdAt)]))
     if (shows('movement')) filtered.movements.forEach(item => rows.push(['Inventory movement', item.inventoryItem?.name || '', item.type, item.worker?.name || '', String(item.quantity), '', dateLabel(item.createdAt)]))
-    const preparer = data.preparedBy.name
-    const safePreparer = /^[\s=+@-]/.test(preparer) ? "'" + preparer : preparer
-    const csv = rows.map((row, index) => [...row, index === 0 ? 'Prepared by' : safePreparer]).map(row => row.map(cell => `"${String(cell || '').replaceAll('"', '""')}"`).join(',')).join('\n')
+    const csv = rows.map(row => row.map(cell => `"${String(cell || '').replaceAll('"', '""')}"`).join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
     const link = document.createElement('a')
     link.href = url
@@ -134,13 +132,13 @@ export default function AdminReportsPage() {
   }
 
   const summary = data?.summary || {}
-  const cards = [
-    ['Total sales income', money(summary.totalSalesRevenue), 'POS + successful client orders', 'from-cyan-400 to-blue-500'],
-    ['Client orders', summary.totalOrders || 0, `${summary.deliveredOrders || 0} delivered`, 'from-violet-400 to-indigo-500'],
-    ['Warehouse stock', summary.inventoryCount || 0, `${summary.lowStockCount || 0} low stock`, 'from-emerald-400 to-teal-500'],
-    ['Projects', summary.totalProjects || 0, `${summary.completedProjects || 0} completed`, 'from-amber-300 to-orange-500'],
-    ['Bookings', summary.totalBookings || 0, `${summary.completedBookings || 0} completed`, 'from-pink-400 to-rose-500'],
-    ['Workers', summary.totalWorkers || 0, `${summary.activeWorkers || 0} active`, 'from-slate-400 to-slate-700'],
+  const metrics = [
+    ['Total sales income', money(summary.totalSalesRevenue), 'POS + successful client orders'],
+    ['Client orders', summary.totalOrders || 0, `${summary.deliveredOrders || 0} delivered`],
+    ['Warehouse stock', summary.inventoryCount || 0, `${summary.lowStockCount || 0} low stock`],
+    ['Projects', summary.totalProjects || 0, `${summary.completedProjects || 0} completed`],
+    ['Bookings', summary.totalBookings || 0, `${summary.completedBookings || 0} completed`],
+    ['Workers', summary.totalWorkers || 0, `${summary.activeWorkers || 0} active`],
   ] as const
 
   return (
@@ -150,15 +148,25 @@ export default function AdminReportsPage() {
       <section className="reports-print-hidden relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-[#122b35] to-[#08727f] p-6 text-white shadow-[0_28px_60px_-30px_rgba(15,23,42,0.85)] sm:p-8">
         <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-cyan-300/20 blur-3xl" /><div className="absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-amber-300/10 blur-3xl" />
         <div className="relative flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between"><div className="max-w-2xl"><div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-100"><span className="h-2 w-2 rounded-full bg-emerald-300" /> Executive reporting</div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">Reports</h1><p className="mt-3 text-sm leading-6 text-slate-300">One printable view of sales, warehouse, deliveries, projects, technicians, clients, and workforce activity across Elettro.</p></div><div className="reports-print-hidden flex flex-wrap gap-3"><button type="button" onClick={() => void printReport()} disabled={loading || !data || Boolean(error)} className="rounded-xl bg-white px-4 py-3 text-xs font-black text-slate-900 transition hover:bg-cyan-50 disabled:opacity-50">Print selected report</button><button type="button" onClick={exportCsv} disabled={loading || !data || Boolean(error)} className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-black text-white transition hover:bg-white/20">Export CSV</button></div></div>
+        {report === 'all' && !loading && !error && data && (
+          <dl className="relative mt-7 grid grid-cols-2 gap-x-5 gap-y-5 border-t border-white/20 pt-5 sm:grid-cols-3 2xl:grid-cols-6">
+            {metrics.map(([label, value, note]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-xs font-semibold text-cyan-100">{label}</dt>
+                <dd className="mt-1 break-words text-2xl font-black tabular-nums">{value}</dd>
+                <dd className="mt-1 text-xs text-slate-300">{note}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </section>
 
-      <section className="reports-print-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-700">Report controls</p><h2 className="mt-1 text-lg font-black text-slate-950">Choose a reporting period</h2><p className="mt-1 text-xs text-slate-500">Leave both dates blank to include the complete system history.</p></div><div className="flex flex-col gap-3 sm:flex-row sm:items-end"><label className="text-xs font-bold text-slate-600">From<input type="date" value={startDate} onChange={event => setStartDate(event.target.value)} className="mt-1 block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-cyan-500" /></label><label className="text-xs font-bold text-slate-600">To<input type="date" value={endDate} onChange={event => setEndDate(event.target.value)} className="mt-1 block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-cyan-500" /></label><button type="button" onClick={() => void load(startDate, endDate)} className="rounded-xl bg-slate-950 px-4 py-3 text-xs font-black text-white transition hover:bg-cyan-800">Generate report</button></div></div><div className="mt-4 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]"><label className="text-xs font-bold text-slate-600">Report type<select value={report} onChange={event => setReport(event.target.value as ReportType)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-cyan-500">{Object.entries(REPORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label className="text-xs font-bold text-slate-600">Search records<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Filter records by name, reference, role, status, or department…" className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-cyan-500 focus:bg-white" /></label></div></section>
+      <section className="reports-print-hidden border-b border-slate-200 px-1 pb-5"><div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-700">Report controls</p><h2 className="mt-1 text-lg font-black text-slate-950">Choose a reporting period</h2><p className="mt-1 text-xs text-slate-500">Leave both dates blank to include the complete system history.</p></div><div className="flex flex-col gap-3 sm:flex-row sm:items-end"><label className="text-xs font-bold text-slate-600">From<input type="date" value={startDate} onChange={event => setStartDate(event.target.value)} className="mt-1 block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-cyan-500" /></label><label className="text-xs font-bold text-slate-600">To<input type="date" value={endDate} onChange={event => setEndDate(event.target.value)} className="mt-1 block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-cyan-500" /></label><button type="button" onClick={() => void load(startDate, endDate)} className="rounded-xl bg-slate-950 px-4 py-3 text-xs font-black text-white transition hover:bg-cyan-800">Generate report</button></div></div><div className="mt-4 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]"><label className="text-xs font-bold text-slate-600">Report type<select value={report} onChange={event => setReport(event.target.value as ReportType)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-cyan-500">{Object.entries(REPORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label className="text-xs font-bold text-slate-600">Search records<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Filter records by name, reference, role, status, or department…" className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-cyan-500 focus:bg-white" /></label></div></section>
 
       {error && <div role="alert" className="reports-print-hidden rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</div>}
-      {loading && <div className="reports-print-hidden grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[1, 2, 3, 4, 5, 6].map(item => <div key={item} className="h-32 animate-pulse rounded-2xl bg-slate-200" />)}</div>}
+      {loading && <p role="status" className="reports-print-hidden text-sm text-slate-600">Loading report?</p>}
 
       {!loading && !error && data && <>
-        <p className="reports-print-hidden text-sm text-slate-600"><strong>Prepared by</strong> {data.preparedBy.name}</p>
         {!error && (
           <DepartmentReportPrint
             title={report === 'all' ? 'Administration Report' : REPORTS[report]}
@@ -167,7 +175,17 @@ export default function AdminReportsPage() {
             filterNote={query.trim() ? `Search filter: "${query.trim()}"${report === 'all' ? '. Summary covers the full reporting period.' : ''}` : undefined}
           />
         )}
-        {report === 'all' && <div className="department-print-summary grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{cards.map(([label, value, note, accent]) => <div key={label} className="reports-print-card group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_18px_35px_-22px_rgba(15,23,42,0.7)] transition hover:-translate-y-1"><div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accent}`} /><p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">{label}</p><p className="mt-3 text-2xl font-black text-slate-950">{value}</p><p className="mt-1 text-xs font-medium text-slate-500">{note}</p></div>)}</div>}
+        {report === 'all' && (
+          <div className="department-print-summary [@media_screen]:hidden">
+            {metrics.map(([label, value, note]) => (
+              <div key={label} className="reports-print-card">
+                <p>{label}</p>
+                <p className="font-bold">{value}</p>
+                <p>{note}</p>
+              </div>
+            ))}
+          </div>
+        )}
 
         {report === 'all' && <section className="reports-print-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex flex-col gap-1 border-b border-slate-100 pb-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-700">Report coverage</p><h2 className="mt-1 text-xl font-black text-slate-950">System activity overview</h2></div><span className="text-xs font-bold text-slate-500">{data.period.startDate || data.period.endDate ? `${data.period.startDate || 'Beginning'} → ${data.period.endDate || 'Latest'}` : 'All recorded time'}</span></div><div className="mt-5 grid gap-4 md:grid-cols-4"><div className="rounded-2xl bg-cyan-50 p-4"><p className="text-[10px] font-black uppercase tracking-wider text-cyan-700">Technician reports</p><p className="mt-2 text-2xl font-black text-cyan-950">{summary.technicianReportCount || 0}</p><p className="mt-1 text-xs text-cyan-800">Progress updates submitted</p></div><div className="rounded-2xl bg-amber-50 p-4"><p className="text-[10px] font-black uppercase tracking-wider text-amber-700">Warehouse releases</p><p className="mt-2 text-2xl font-black text-amber-950">{summary.releaseCount || 0}</p><p className="mt-1 text-xs text-amber-800">Materials released</p></div><div className="rounded-2xl bg-emerald-50 p-4"><p className="text-[10px] font-black uppercase tracking-wider text-emerald-700">Inventory movements</p><p className="mt-2 text-2xl font-black text-emerald-950">{summary.movementCount || 0}</p><p className="mt-1 text-xs text-emerald-800">Stock audit events</p></div><div className="rounded-2xl bg-violet-50 p-4"><p className="text-[10px] font-black uppercase tracking-wider text-violet-700">Inventory value</p><p className="mt-2 text-2xl font-black text-violet-950">{money(summary.inventoryValue)}</p><p className="mt-1 text-xs text-violet-800">Based on buy price</p></div></div></section>}
 
@@ -191,5 +209,5 @@ function Status({ value }: { value?: string }) {
 }
 
 function ReportTable({ title, eyebrow, count, children }: { title: string; eyebrow: string; count: number; children: React.ReactNode }) {
-  return <section className="reports-print-card overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="department-print-table-heading flex items-end justify-between border-b border-slate-100 px-5 py-4"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-700">{eyebrow}</p><h2 className="mt-1 text-lg font-black text-slate-950">{title}</h2></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{count} records</span></div><div className="report-table overflow-x-auto">{children}</div></section>
+  return <section className="reports-print-card min-w-0 border-t border-slate-200"><div className="department-print-table-heading flex items-end justify-between border-b border-slate-100 px-5 py-4"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-700">{eyebrow}</p><h2 className="mt-1 text-lg font-black text-slate-950">{title}</h2></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{count} records</span></div><div className="report-table overflow-x-auto">{children}</div></section>
 }
