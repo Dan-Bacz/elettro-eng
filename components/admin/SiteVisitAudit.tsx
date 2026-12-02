@@ -12,6 +12,8 @@ export type SiteVisitRecord = {
   submittedAt: string | null
   feePaymentReference?: string | null
   feeVerifiedAt?: string | null
+  feeSikatPayRequired?: boolean
+  feeSikatPayPaymentId?: string | null
   findings: string | null
   materials: string | null
   tasks: string[]
@@ -55,7 +57,7 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
   }
 
   const closed = visit.booking.status !== 'PENDING'
-  const needsFeeVerification = admin && Boolean(visit.feePaymentReference && !visit.feeVerifiedAt)
+  const needsFeeVerification = admin && Boolean((visit.feeSikatPayRequired || visit.feePaymentReference) && !visit.feeVerifiedAt)
   return <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
     <h2 className="text-sm font-black text-slate-900">{admin ? 'Site visit and audit' : visit.booking.title}</h2>
     {!admin && <>
@@ -65,8 +67,12 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
     <p className="text-sm"><strong>Requested site visit</strong> {time.format(new Date(visit.requestedAt))} (PH time)</p>
     <p className="text-sm"><strong>Confirmed site visit</strong> {visit.scheduledAt ? time.format(new Date(visit.scheduledAt)) : 'Awaiting confirmation'}</p>
     {visit.technician && <p className="text-sm"><strong>Visit technician</strong> {visit.technician.name}</p>}
-    {admin && visit.feePaymentReference && <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm">
-      <p className="font-bold">₱{SITE_VISIT_FEE_PHP} GCash convenience fee</p>
+    {admin && visit.feeSikatPayRequired && <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm">
+      <p className="font-bold">₱{SITE_VISIT_FEE_PHP} SikatPay convenience fee</p>
+      <p>{visit.feeVerifiedAt ? 'Payment confirmed by SikatPay' : 'Awaiting SikatPay confirmation'}</p>
+      {visit.feeSikatPayPaymentId && <p className="break-all">Payment ID <strong>{visit.feeSikatPayPaymentId}</strong></p>}
+    </div>}
+    {admin && !visit.feeSikatPayRequired && visit.feePaymentReference && <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm">
       <p className="break-all">Reference <strong>{visit.feePaymentReference}</strong></p>
       {visit.feeVerifiedAt ? <p className="font-semibold text-emerald-800">Payment verified</p> : <>
         <p>Match the reference and amount against the received GCash transfer.</p>
@@ -81,7 +87,7 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
       {visit.materials && <p className="whitespace-pre-wrap break-words"><strong>Materials and quantities</strong><br />{visit.materials}</p>}
       <h3 className="font-bold">Project work checklist</h3>
       <ol className="list-decimal space-y-1 pl-5">{visit.tasks.map(task => <li key={task}>{task}</li>)}</ol>
-    </div> : closed ? <p className="text-sm text-slate-600">This visit is closed.</p> : needsFeeVerification ? <p className="text-sm text-slate-600">Verify the payment before assigning the visit.</p> :
+    </div> : closed ? <p className="text-sm text-slate-600">This visit is closed.</p> : needsFeeVerification ? <p className="text-sm text-slate-600">The fee must be confirmed before the visit can be assigned.</p> :
       <form className="space-y-3" onSubmit={submit}>
         {admin ? <>
           <label className="block text-sm font-semibold">Visit technician

@@ -1,0 +1,142 @@
+import type { Prisma } from '@prisma/client'
+import { prisma } from './prisma'
+import { canStartSikatPayLive, SIKATPAY_PAYMENT_API } from './sikatpay-test'
+import { SITE_VISIT_FEE_PHP } from './site-visit-fee'
+
+const prefix = 'ELETTRO-VISIT-'
+export const SITE_VISIT_FEE_CENTAVOS = SITE_VISIT_FEE_PHP * 100
+
+export function siteVisitPaymentTarget(reference: string | null | undefined) {
+  const match = /^ELETTRO-VISIT-([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})-(\d{1,9})$/i.exec(reference ?? '')
+  return match ? { bookingId: match[1], attempt: Number(match[2]) } : null
+}
+
+export async function confirmSiteVisitPayment(tx: Prisma.TransactionClient, target: { bookingId: string; attempt: number }, paymentId: string, amount: number) {
+  if (amount !== SITE_VISIT_FEE_CENTAVOS) return
+  const visit = await tx.siteVisit.findUnique({
+    where: { bookingId: target.bookingId },
+    include: { booking: { select: { status: true, clientId: true, title: true } } },
+  })
+  if (!visit?.feeSikatPayRequired) return
+
+  const needsReview = visit.feeCheckoutAttempt !== target.attempt ||
+    Boolean(visit.feeSikatPayPaymentId && visit.feeSikatPayPaymentId !== paymentId)
+  if (!needsReview) {
+    const { count } = await tx.siteVisit.updateMany({
+      where: { bookingId: target.bookingId, feeCheckoutAttempt: target.attempt, feeVerifiedAt: null,
+        OR: [{ feeSikatPayPaymentId: null }, { feeSikatPayPaymentId: paymentId }] },
+      data: { feeVerifiedAt: new Date(), feeSikatPayPaymentId: paymentId },
+    })
+    if (!count) return
+  }
+  if (needsReview || visit.booking.status !== 'PENDING') {
+    const admins = await tx.user.findMany({ where: { role: 'ADMIN', status: 'ACTIVE' }, select: { id: true } })
+    if (admins.length) await tx.notification.createMany({ data: admins.map(({ id }) => ({
+      userId: id, type: 'BOOKING', title: 'Site visit payment needs review',
+      message: `SikatPay received payment ${paymentId} for "${visit.booking.title}". Check the booking and payment before taking further action.`,
+      link: '/admin/bookings/' + target.bookingId,
+    })) })
+    return
+  }
+  await tx.notification.create({ data: {
+    userId: visit.booking.clientId, type: 'BOOKING', title: 'Site visit fee paid',
+    message: `SikatPay confirmed your ₱${SITE_VISIT_FEE_PHP} site visit convenience fee.`,
+    link: '/client/bookings#booking-' + target.bookingId,
+  } })
+}
+
+const merchantOrigin = new URL(SIKATPAY_PAYMENT_API).origin
+
+function checkoutLink(paymentId: string) {
+  const url = new URL('/pay', merchantOrigin)
+  url.searchParams.set('id', paymentId)
+  return url.href
+}
+
+export async function startSiteVisitPayment(bookingId: string, clientId: string) {
+  if (!canStartSikatPayLive()) return { error: 'SikatPay checkout for site visits is unavailable.', status: 503 }
+  const visit = await prisma.siteVisit.findFirst({
+    where: { bookingId, feeSikatPayRequired: true, booking: { clientId } },
+    select: { requestedAt: true, feeVerifiedAt: true, feeSikatPayPaymentId: true, feeCheckoutAttempt: true,
+      booking: { select: { status: true } } },
+  })
+  if (!visit) return { error: 'Site visit not found.', status: 404 }
+  if (visit.feeVerifiedAt) return { checkoutUrl: null }
+  if (visit.booking.status !== 'PENDING') {
+    return { error: 'This visit is no longer open for payment. Contact Elettro for a new schedule.', status: 409 }
+  }
+  let attempt = visit.feeCheckoutAttempt
+  const paymentId = visit.feeSikatPayPaymentId
+  const headers = { Authorization: 'Bearer ' + process.env.SIKATPAY_API_KEY?.trim(), 'Content-Type': 'application/json' }
+  const reference = () => prefix + bookingId + '-' + attempt
+  const matches = (payment: any) => payment?.order_id === reference() && payment.amount === SITE_VISIT_FEE_CENTAVOS && payment.currency === 'PHP'
+
+  if (paymentId) {
+    const lookup = await fetch(SIKATPAY_PAYMENT_API + '/' + encodeURIComponent(paymentId), {
+      headers, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(5000),
+    })
+    const payment = lookup.ok ? await lookup.json() : null
+    if (!matches(payment) || payment.id !== paymentId || payment.livemode !== true) {
+      throw new Error('Could not verify the existing SikatPay payment.')
+    }
+    if (payment.status === 'paid') {
+      await prisma.$transaction(tx => confirmSiteVisitPayment(tx, { bookingId, attempt }, paymentId, payment.amount), { isolationLevel: 'Serializable' })
+      return { checkoutUrl: null }
+    }
+    if (payment.status === 'pending' && visit.requestedAt.getTime() > Date.now()) return { checkoutUrl: checkoutLink(paymentId) }
+    if (payment.status !== 'expired') return { error: 'This payment needs review. Contact Elettro for help.', status: 409 }
+    const advanced = await prisma.siteVisit.updateMany({
+      where: { bookingId, feeCheckoutAttempt: attempt, feeSikatPayPaymentId: paymentId, feeVerifiedAt: null, booking: { clientId, status: 'PENDING' } },
+      data: { feeCheckoutAttempt: { increment: 1 }, feeSikatPayPaymentId: null },
+    })
+    if (!advanced.count) return { error: 'The payment changed. Refresh My Bookings and try again.', status: 409 }
+    attempt += 1
+  }
+
+  if (visit.requestedAt.getTime() <= Date.now()) {
+    return { error: 'The requested visit time has passed. Contact Elettro for a new schedule.', status: 409 }
+  }
+
+  const returnUrl = new URL('/client/bookings#booking-' + bookingId, process.env.NEXT_PUBLIC_APP_URL || 'https://elettro-eng-one.vercel.app')
+  const response = await fetch(SIKATPAY_PAYMENT_API, {
+    method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({
+      amount: SITE_VISIT_FEE_CENTAVOS,
+      order_id: reference(),
+      description: 'Elettro site visit convenience fee',
+      success_url: returnUrl.href,
+      cancel_url: returnUrl.href,
+    }),
+  })
+  if (!response.ok) {
+    const current = await prisma.siteVisit.findUnique({ where: { bookingId }, select: { feeVerifiedAt: true, feeSikatPayPaymentId: true, feeCheckoutAttempt: true } })
+    if (current?.feeVerifiedAt) return { checkoutUrl: null }
+    if (response.status === 409 && current?.feeCheckoutAttempt === attempt && current.feeSikatPayPaymentId) {
+      return { checkoutUrl: checkoutLink(current.feeSikatPayPaymentId) }
+    }
+    throw new Error('Could not open SikatPay checkout.')
+  }
+  const payment = await response.json()
+  if (!matches(payment) || typeof payment.id !== 'string' || !/^[a-z0-9_-]{1,128}$/i.test(payment.id) ||
+      (payment.livemode !== undefined && payment.livemode !== true) || payment.status !== 'pending' || typeof payment.checkout_url !== 'string') {
+    throw new Error('SikatPay returned an invalid payment.')
+  }
+  const checkout = new URL(payment.checkout_url)
+  if (checkout.origin !== merchantOrigin || checkout.pathname !== '/pay' || checkout.searchParams.get('id') !== payment.id) {
+    throw new Error('SikatPay returned an invalid checkout address.')
+  }
+  const linked = await prisma.siteVisit.updateMany({
+    where: { bookingId, feeCheckoutAttempt: attempt, feeSikatPayPaymentId: null, feeVerifiedAt: null, booking: { clientId, status: 'PENDING' } },
+    data: { feeSikatPayPaymentId: payment.id },
+  })
+  if (!linked.count) {
+    const current = await prisma.siteVisit.findUnique({
+      where: { bookingId }, select: { feeVerifiedAt: true, feeSikatPayPaymentId: true, booking: { select: { status: true } } },
+    })
+    if (current?.feeVerifiedAt) return { checkoutUrl: null }
+    if (!current || current.feeSikatPayPaymentId !== payment.id || current.booking.status !== 'PENDING') {
+      return { error: 'This visit is no longer open for payment.', status: 409 }
+    }
+  }
+  return { checkoutUrl: checkout.href }
+}

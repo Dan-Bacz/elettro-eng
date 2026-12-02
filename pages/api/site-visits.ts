@@ -22,7 +22,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         technician: { select: { name: true } },
       },
     })
-    return res.json({ visits: user.role === 'ADMIN' ? visits : visits.map(({ feePaymentReference, ...visit }) => visit) })
+    return res.json({ visits: user.role === 'ADMIN' ? visits : visits.map(({ feePaymentReference, feeSikatPayPaymentId, ...visit }) => visit) })
   }
 
   if (req.method !== 'POST') {
@@ -43,7 +43,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (visit.booking.status !== 'PENDING' || visit.submittedAt) return 'This site visit is closed for changes.'
 
       if (action === 'verify-fee') {
-        if (!visit.feePaymentReference) return 'There is no site visit fee to verify.'
+        if (visit.feeSikatPayRequired || !visit.feePaymentReference) return 'Only previously submitted manual transfers can be verified here.'
         if (visit.feeVerifiedAt) return null
         await tx.siteVisit.update({ where: { bookingId }, data: { feeVerifiedAt: new Date() } })
         await tx.notification.create({ data: {
@@ -53,7 +53,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         } })
         return null
       }
-      if (visit.feePaymentReference && !visit.feeVerifiedAt) return 'Verify the site visit fee before assigning or completing the visit.'
+      if ((visit.feeSikatPayRequired || visit.feePaymentReference) && !visit.feeVerifiedAt) return 'The site visit fee must be confirmed before assigning or completing the visit.'
 
       if (action === 'assign') {
         if (typeof technicianId !== 'string' || typeof schedule !== 'string') return 'Select a technician and a visit time.'

@@ -123,6 +123,9 @@ model SiteVisit {
   submittedAt DateTime?
   feePaymentReference String? @unique
   feeVerifiedAt DateTime?
+  feeSikatPayRequired Boolean @default(false)
+  feeSikatPayPaymentId String? @unique
+  feeCheckoutAttempt Int @default(0)
 
   @@index([technicianId, scheduledAt])
 }

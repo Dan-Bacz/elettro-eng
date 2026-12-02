@@ -4,7 +4,7 @@ import { sendBookingSubmittedNotification } from '../../../lib/email'
 import { sendTextbeeSms, BOOKING_SUBMITTED_SMS_MESSAGE } from '../../../lib/textbee'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { parseManilaVisitTime } from '@/lib/site-visit'
-import { gcashRecipient, normalizeSiteVisitPaymentReference } from '@/lib/site-visit-fee'
+import { canStartSikatPayLive } from '@/lib/sikatpay-test'
 
 const prisma = new PrismaClient()
 
@@ -37,14 +37,12 @@ export default async function handler(req: any, res: any) {
     bookingMode = 'site-visit',
     quantities,
     clientMaterials,
-    feePaymentReference,
   } = req.body || {}
 
   if (bookingMode !== 'site-visit' && bookingMode !== 'direct') {
     return res.status(400).json({ error: 'Choose a booking type.' })
   }
   const direct = bookingMode === 'direct'
-  const paymentReference = normalizeSiteVisitPaymentReference(feePaymentReference)
   const scope = typeof description === 'string' ? description.trim() : ''
   const materials = typeof clientMaterials === 'string' ? clientMaterials.trim() : ''
   if (direct && (!scope || scope.length > 3000 || !materials || materials.length > 3000)) {
@@ -67,11 +65,8 @@ export default async function handler(req: any, res: any) {
   try {
     const client = await requireVerifiedClient(req, res)
     if (!client) return
-    if (!direct) {
-      if (!gcashRecipient.name || !gcashRecipient.number) {
-        return res.status(503).json({ error: 'GCash payment for site visits is unavailable. Contact Elettro for help.' })
-      }
-      if (!paymentReference) return res.status(400).json({ error: 'Enter the GCash reference number for your site visit fee.' })
+    if (!direct && !canStartSikatPayLive()) {
+      return res.status(503).json({ error: 'SikatPay checkout for site visits is unavailable. Contact Elettro for help.' })
     }
 
     const blackout = await prisma.bookingBlackoutDate.findUnique({ where: { date: bookingDay }, select: { reason: true } })
@@ -146,7 +141,7 @@ export default async function handler(req: any, res: any) {
           title,
           description: details || null,
           status: 'PENDING',
-          ...(direct ? { requestedWorkAt: requestedAt } : { siteVisit: { create: { requestedAt, feePaymentReference: paymentReference } } }),
+          ...(direct ? { requestedWorkAt: requestedAt } : { siteVisit: { create: { requestedAt, feeSikatPayRequired: true } } }),
         },
       })
 
@@ -157,7 +152,7 @@ export default async function handler(req: any, res: any) {
           userId: client.id,
           type: 'BOOKING',
           title: 'Service Booking Submitted',
-          message: `Your booking ${reference} was received and is under review.`,
+          message: direct ? `Your booking ${reference} was received and is under review.` : `Complete the SikatPay convenience fee for ${reference} before Elettro can assign a technician.`,
           link: `/client/dashboard#booking-${created.id}`,
         },
       })
@@ -190,9 +185,6 @@ export default async function handler(req: any, res: any) {
       message: `Booking submitted successfully. Your reference number is ${reference}.`,
     })
   } catch (error: any) {
-    if (error.code === 'P2002' && error.meta?.target?.includes('feePaymentReference')) {
-      return res.status(409).json({ error: 'This GCash reference is already linked to a site visit. Check My Bookings or contact Elettro.' })
-    }
     console.error('Public booking API error', error)
     return res.status(500).json({ error: error?.message || 'Failed to submit booking' })
   }

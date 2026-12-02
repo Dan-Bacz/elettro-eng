@@ -1,11 +1,14 @@
 export const SITE_VISIT_FEE_PHP = 50
 
-export const gcashRecipient = {
-  name: process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NAME?.trim() || "",
-  number: process.env.NEXT_PUBLIC_GCASH_ACCOUNT_NUMBER?.trim() || "",
-}
-
-export function normalizeSiteVisitPaymentReference(value: unknown) {
-  const reference = typeof value === "string" ? value.trim().replace(/[\s-]+/g, "") : ""
-  return /^\d{6,40}$/.test(reference) ? reference : null
+export async function openSiteVisitCheckout(bookingId: string) {
+  const response = await fetch("/api/client/site-visit-payment", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bookingId }),
+  })
+  const result = await response.json()
+  if (!response.ok) throw new Error(result.error || "Could not open SikatPay checkout.")
+  if (!result.checkoutUrl) return false
+  window.location.assign(result.checkoutUrl)
+  return true
 }

@@ -3,6 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import ServiceBookingSection from "@/components/client/ServiceBookingSection"
 import { SERVICES } from "@/components/client/siteData"
+import { canStartSikatPayLive } from "@/lib/sikatpay-test"
 
 export const metadata = { title: "Book a service | Elettro Engineering" }
 
@@ -38,7 +39,7 @@ export default async function BookServicePage({ params }: { params: Promise<{ sl
 
         <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
           <section aria-label="Booking form" className="min-w-0">
-            <ServiceBookingSection service={service} />
+            <ServiceBookingSection service={service} siteVisitPaymentAvailable={canStartSikatPayLive()} />
           </section>
           <aside className="rounded-2xl border border-slate-200 bg-white p-5 xl:sticky xl:top-24">
             <nav aria-label="Booking form sections" className="hidden xl:block">

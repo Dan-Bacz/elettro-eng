@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { prisma } from '../../../lib/prisma'
 import { completeSikatPayCheckout } from '../../../lib/sikatpay-checkout'
+import { confirmSiteVisitPayment, siteVisitPaymentTarget } from '../../../lib/sikatpay-site-visit'
 import { orderAmountCentavos, recordCancelledSikatPayPayment, sikatPayOrderId } from '../../../lib/sikatpay-test'
 import { SIKATPAY_CANCEL_REQUESTED, SIKATPAY_CANCELLED, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from '../../../lib/sikatpay-test-status'
 
@@ -95,6 +96,11 @@ export async function POST(request: Request) {
 
       if (count === 0) return true
       const live = event.livemode === true
+      const visit = live && event.sample !== true ? siteVisitPaymentTarget(payment.order_id) : null
+      if (visit) {
+        await confirmSiteVisitPayment(tx, visit, payment.id, payment.amount)
+        return false
+      }
       const checkoutId = live && event.sample !== true ? sikatPayOrderId(payment.order_id, true, true) : null
       if (checkoutId) {
         await completeSikatPayCheckout(tx, checkoutId, payment.id, payment.amount)

@@ -2,7 +2,8 @@ import { prisma } from './prisma'
 import type { Prisma } from '@prisma/client'
 import { SIKATPAY_CANCEL_REQUESTED, SIKATPAY_CANCELLED, SIKATPAY_CANCELLED_PAID, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from './sikatpay-test-status'
 
-const apiUrl = 'https://payment.sikatpinoy.net/api/v1/payments'
+export const SIKATPAY_PAYMENT_API = 'https://payment.sikatpinoy.net/api/v1/payments'
+const apiUrl = SIKATPAY_PAYMENT_API
 const merchantOrderPrefix = 'ELETTRO-TEST-'
 const liveOrderPrefix = 'ELETTRO-LIVE-'
 const checkoutPrefix = 'ELETTRO-CHECKOUT-'

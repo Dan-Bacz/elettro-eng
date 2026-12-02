@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
 import { formatManilaSchedule } from "@/lib/site-visit"
-import { SITE_VISIT_FEE_PHP } from "@/lib/site-visit-fee"
+import { openSiteVisitCheckout, SITE_VISIT_FEE_PHP } from "@/lib/site-visit-fee"
 import { formatPeso } from "./store/storeUtils"
 
 export type ClientBooking = {
@@ -17,7 +17,7 @@ export type ClientBooking = {
   budget?: number | null
   reviewedAt?: string | null
   awaitingClientDecision?: boolean
-  siteVisit?: { requestedAt: string; scheduledAt: string | null; technician: { name: string } | null; feePaymentReference?: string | null; feeVerifiedAt?: string | null } | null
+  siteVisit?: { requestedAt: string; scheduledAt: string | null; technician: { name: string } | null; feePaymentReference?: string | null; feeVerifiedAt?: string | null; feeSikatPayRequired?: boolean } | null
   createdAt: string
   assignedTechnicians: { id: string; name: string }[]
   latestUpdate: { message: string; createdAt: string } | null
@@ -63,6 +63,8 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
   const [busyAction, setBusyAction] = useState<"continue" | "cancel" | null>(null)
   const [decisionError, setDecisionError] = useState("")
   const [savedDecision, setSavedDecision] = useState<{ id: string; status: string } | null>(null)
+  const [openingPayment, setOpeningPayment] = useState(false)
+  const [paymentError, setPaymentError] = useState("")
   const dialog = useRef<HTMLDialogElement>(null)
   const selected = bookings.find(booking => booking.id === selectedId)
   const selectedDecision = savedDecision?.id === selectedId ? savedDecision?.status : undefined
@@ -95,6 +97,19 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
       setDecisionError(error instanceof Error ? error.message : "Could not save your booking decision.")
     } finally {
       setBusyAction(null)
+    }
+  }
+
+  async function paySiteVisit(bookingId: string) {
+    setOpeningPayment(true)
+    setPaymentError("")
+    try {
+      const redirected = await openSiteVisitCheckout(bookingId)
+      if (!redirected) await onRatingSaved()
+    } catch (error) {
+      setPaymentError(error instanceof Error ? error.message : "Could not open SikatPay checkout.")
+    } finally {
+      setOpeningPayment(false)
     }
   }
 
@@ -155,6 +170,7 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
         setSelectedId(null)
         setConfirmCancellation(false)
         setDecisionError("")
+        setPaymentError("")
       }} className="m-auto max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-slate-950/60">
         {selected && <>
           <header className="sticky top-0 flex items-start justify-between gap-3 border-b border-slate-200 bg-white p-4 sm:p-5">
@@ -204,7 +220,17 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
                 {selected.siteVisit.technician && <dd>{selected.siteVisit.technician.name}</dd>}
                 {!selected.siteVisit.scheduledAt && selected.status !== 'CANCELLED' && <dd>Awaiting confirmation</dd>}
               </div>}
-              {selected.siteVisit?.feePaymentReference && <div>
+              {selected.siteVisit?.feeSikatPayRequired && <div>
+                <dt className="font-bold">₱{SITE_VISIT_FEE_PHP} SikatPay convenience fee</dt>
+                <dd>{selected.siteVisit.feeVerifiedAt ? "Payment confirmed" : "Awaiting payment confirmation"}</dd>
+                {!selected.siteVisit.feeVerifiedAt && selected.status === "PENDING" && <dd>
+                  <button type="button" disabled={openingPayment} onClick={() => void paySiteVisit(selected.id)} className="mt-2 rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-60">
+                    {openingPayment ? "Checking SikatPay…" : "Open SikatPay checkout"}
+                  </button>
+                </dd>}
+                {paymentError && <dd role="alert" className="mt-1 text-xs text-red-700">{paymentError}</dd>}
+              </div>}
+              {!selected.siteVisit?.feeSikatPayRequired && selected.siteVisit?.feePaymentReference && <div>
                 <dt className="font-bold">₱{SITE_VISIT_FEE_PHP} GCash convenience fee</dt>
                 <dd>{selected.siteVisit.feeVerifiedAt ? "Payment verified" : "Awaiting payment verification"}</dd>
                 <dd className="break-all text-slate-600">Reference {selected.siteVisit.feePaymentReference}</dd>
