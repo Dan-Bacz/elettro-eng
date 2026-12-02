@@ -414,15 +414,15 @@ export default async function handler(req: any, res: any) {
       if (action === 'decline') {
         const booking = await prisma.booking.findUnique({
           where: { id: bookingId },
-          select: { status: true, title: true, clientId: true, client: true, project: { select: { id: true } } }
+          select: { status: true, title: true, clientId: true, client: true, project: { select: { id: true } }, siteVisit: { select: { bookingId: true } } }
         })
         if (!booking) return res.status(404).json({ error: 'Booking not found' })
-        if (booking.project || booking.status !== 'PENDING') {
-          return res.status(409).json({ error: 'Only pending bookings without a project can be declined.' })
+        if (booking.project || booking.siteVisit || booking.status !== 'PENDING') {
+          return res.status(409).json({ error: 'Only pending bookings without a site survey or project can be declined.' })
         }
 
         const b = await prisma.booking.update({
-          where: { id: bookingId, status: 'PENDING', project: { is: null } },
+          where: { id: bookingId, status: 'PENDING', project: { is: null }, siteVisit: { is: null } },
           data: { status: 'CANCELLED' },
           include: { client: true, assignedTo: true }
         })
@@ -440,12 +440,12 @@ export default async function handler(req: any, res: any) {
       if (action === 'update_status') {
         const previous = await prisma.booking.findUnique({
           where: { id: bookingId },
-          select: { status: true, budget: true, clientId: true, title: true, project: { select: { id: true } } }
+          select: { status: true, budget: true, clientId: true, title: true, project: { select: { id: true } }, siteVisit: { select: { bookingId: true } } }
         })
         if (!previous) return res.status(404).json({ error: 'Booking not found' })
         const adminCancellation = user.role === 'ADMIN' && status === 'CANCELLED' && previous.status !== 'CANCELLED'
-        if (adminCancellation && previous.project) {
-          return res.status(409).json({ error: 'Administrators cannot cancel a project.' })
+        if (adminCancellation && (previous.project || previous.siteVisit)) {
+          return res.status(409).json({ error: 'Administrators cannot cancel a site survey or project.' })
         }
         if (previous.status === 'CANCELLED' && status && status !== previous.status) {
           return res.status(409).json({ error: 'This booking has been cancelled.' })
@@ -457,7 +457,7 @@ export default async function handler(req: any, res: any) {
         }
         const b = await prisma.$transaction(async tx => {
           const updated = await tx.booking.update({
-            where: { id: bookingId, status: previous.status, ...(adminCancellation ? { project: { is: null } } : {}) },
+            where: { id: bookingId, status: previous.status, ...(adminCancellation ? { project: { is: null }, siteVisit: { is: null } } : {}) },
             data: { status, budget },
             include: { client: true, assignedTo: true },
           })
@@ -482,16 +482,20 @@ export default async function handler(req: any, res: any) {
 
       if (action === 'delete_booking') {
         const outcome = await prisma.$transaction(async tx => {
-          const booking = await tx.booking.findUnique({ where: { id: bookingId }, select: { project: { select: { id: true } } } })
+          const booking = await tx.booking.findUnique({
+            where: { id: bookingId }, select: { project: { select: { id: true } }, siteVisit: { select: { bookingId: true } } },
+          })
           if (!booking) return 'missing'
           if (booking.project) return 'project'
+          if (booking.siteVisit) return 'site-survey'
           await tx.technicianActivity.deleteMany({ where: { bookingId } })
           await tx.report.deleteMany({ where: { bookingId } })
-          await tx.booking.delete({ where: { id: bookingId, project: { is: null } } })
+          await tx.booking.delete({ where: { id: bookingId, project: { is: null }, siteVisit: { is: null } } })
           return 'deleted'
         }, { isolationLevel: 'Serializable' })
         if (outcome === 'missing') return res.status(404).json({ error: 'Booking not found.' })
         if (outcome === 'project') return res.status(409).json({ error: 'Administrators cannot delete a project.' })
+        if (outcome === 'site-survey') return res.status(409).json({ error: 'Administrators cannot delete a site survey booking.' })
         return res.json({ success: true, deletedId: bookingId })
       }
 

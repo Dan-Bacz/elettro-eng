@@ -532,15 +532,19 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
               onChange={(e) => {
                 const value = e.target.value
                 const chosen = new Date(`${value}T00:00:00.000Z`)
-                updateField("preferredDate", value)
                 if (value && (chosen.getUTCDay() === 0 || blackoutDates.has(value))) {
-                  setErrors((current) => ({ ...current, preferredDate: chosen.getUTCDay() === 0 ? "Bookings are unavailable every Sunday." : "This date is fully booked." }))
+                  updateField("preferredDate", "")
+                  setErrors((current) => ({ ...current, preferredDate: chosen.getUTCDay() === 0 ? "Bookings are unavailable every Sunday." : "This date is fully booked. Please choose another date." }))
+                  return
                 }
+                updateField("preferredDate", value)
               }}
+              aria-invalid={Boolean(errors.preferredDate)}
+              aria-describedby={errors.preferredDate ? "ib-date-error" : undefined}
               className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors"
             />
             <p className="mt-1 text-xs font-medium text-gray-500">Available Monday–Saturday. Fully booked dates are unavailable.</p>
-            {errors.preferredDate && <p className="mt-1 text-xs text-red-600">{errors.preferredDate}</p>}
+            {errors.preferredDate && <p id="ib-date-error" role="alert" className="mt-1 text-xs text-red-600">{errors.preferredDate}</p>}
           </div>
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-time">

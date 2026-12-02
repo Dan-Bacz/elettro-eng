@@ -57,6 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       if (action === 'assign') {
         if (typeof technicianId !== 'string' || typeof schedule !== 'string') return 'Select a technician and a visit time.'
+        if (visit.technicianId && visit.technicianId !== technicianId) return 'The site survey technician is already assigned.'
         const [date, time, extra] = schedule.split('T')
         const scheduledAt = extra === undefined ? parseManilaVisitTime(date, time) : null
         if (!scheduledAt || scheduledAt.getTime() <= Date.now()) return 'Choose a future visit time in Philippine time.'
@@ -73,7 +74,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           select: { bookingId: true },
         })
         if (conflict) return 'This technician already has a visit at that time.'
-        await tx.siteVisit.update({ where: { bookingId }, data: { technicianId, scheduledAt } })
+        await tx.siteVisit.update({ where: { bookingId, technicianId: visit.technicianId }, data: { technicianId, scheduledAt } })
         const when = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }).format(scheduledAt)
         await tx.notification.createMany({ data: [
           { userId: technicianId, type: 'ASSIGNMENT', title: 'Site visit assigned', message: visit.booking.title + ' on ' + when, link: '/technician/site-visits' },
@@ -101,7 +102,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }, { isolationLevel: 'Serializable' })
     return error ? res.status(409).json({ error }) : res.json({ ok: true })
   } catch (error) {
-    if ((error as { code?: string }).code === 'P2034') return res.status(409).json({ error: 'The site visit changed. Refresh and try again.' })
+    if (['P2025', 'P2034'].includes((error as { code?: string }).code ?? '')) return res.status(409).json({ error: 'The site visit changed. Refresh and try again.' })
     console.error('Could not save site visit', error)
     return res.status(500).json({ error: 'Could not save the site visit.' })
   }

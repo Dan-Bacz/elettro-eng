@@ -108,11 +108,14 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
     </div> : closed ? <p className="text-sm text-slate-600">This visit is closed.</p> : needsFeeVerification ? <p className="text-sm text-slate-600">The fee must be confirmed before the visit can be assigned.</p> :
       <form className="space-y-3" onSubmit={submit}>
         {admin ? <>
-          <label className="block text-sm font-semibold">Visit technician
+          {visit.technicianId ? <>
+            <input type="hidden" name="technicianId" value={visit.technicianId} />
+            <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">Technician assignment is locked. You can update the visit schedule here.</p>
+          </> : <label className="block text-sm font-semibold">Visit technician
             <select name="technicianId" defaultValue={visit.technicianId ?? ''} required className={control}>
               <option value="">Select a technician</option>{technicians.map(technician => <option key={technician.id} value={technician.id}>{technician.name}</option>)}
             </select>
-          </label>
+          </label>}
           <label className="block text-sm font-semibold">Confirm date and time (PH time)
             <input required type="datetime-local" name="schedule" defaultValue={manilaVisitInput(visit.scheduledAt ?? visit.requestedAt)} className={control} />
           </label>
@@ -150,7 +153,7 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
           </fieldset>
         </>}
         <button disabled={busy} className="rounded-lg bg-yellow-400 px-4 py-2 text-sm font-bold disabled:opacity-50">
-          {busy ? 'Saving...' : admin ? 'Confirm site visit assignment' : 'Submit site visit audit'}
+          {busy ? 'Saving...' : admin ? (visit.technicianId ? 'Update visit schedule' : 'Confirm site visit assignment') : 'Submit site visit audit'}
         </button>
       </form>}
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

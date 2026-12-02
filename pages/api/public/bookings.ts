@@ -66,12 +66,12 @@ export default async function handler(req: any, res: any) {
   try {
     const client = await requireVerifiedClient(req, res)
     if (!client) return
+    const blackout = await prisma.bookingBlackoutDate.findUnique({ where: { date: bookingDay }, select: { reason: true } })
+    if (blackout) return res.status(400).json({ error: blackout.reason || 'This date is fully booked. Please choose another date.' })
+
     if (!direct && !canStartSikatPayLive()) {
       return res.status(503).json({ error: 'SikatPay checkout for site visits is unavailable. Contact Elettro for help.' })
     }
-
-    const blackout = await prisma.bookingBlackoutDate.findUnique({ where: { date: bookingDay }, select: { reason: true } })
-    if (blackout) return res.status(400).json({ error: blackout.reason || 'This date is fully booked. Please choose another date.' })
 
     const cleanName = client.name
     const cleanEmail = client.email

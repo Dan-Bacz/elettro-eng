@@ -129,23 +129,22 @@ export default function AdminBookingDetailPage() {
 
   if (!booking) return null
 
+  const protectedBooking = Boolean(visit || booking.project)
   const teamMembers = booking.project?.assignments || []
   const teamLocked = teamMembers.length > 0
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex items-center gap-3">
-          <Link href="/admin/bookings" className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-yellow-600">←</Link>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg font-black text-slate-900">{booking.title}</h1>
-              <StatusBadge status={booking.status === 'PENDING' && booking.reviewedAt ? 'AWAITING_CLIENT' : booking.status} />
-            </div>
-            <div className="mt-1 text-xs text-slate-400">Created {formatDateTime(booking.createdAt)}</div>
+      <header className="flex flex-wrap items-end justify-between gap-5 rounded-[1.75rem] bg-gradient-to-br from-[#101918] to-[#173830] p-5 text-white shadow-lg shadow-slate-900/10 sm:p-8">
+        <div className="min-w-0">
+          <Link href="/admin/bookings" className="text-sm font-bold text-emerald-100 underline decoration-white/35 underline-offset-4 hover:text-yellow-300">&larr; Back to bookings</Link>
+          <h1 className="mt-3 break-words text-3xl font-black tracking-tight sm:text-4xl">{booking.title}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <StatusBadge status={booking.status === 'PENDING' && booking.reviewedAt ? 'AWAITING_CLIENT' : booking.status} />
+            <p className="text-xs text-slate-300">ELT-{booking.id.replaceAll('-', '').slice(0, 8).toUpperCase()} &middot; {formatDateTime(booking.createdAt)}</p>
           </div>
         </div>
-        {!booking.project && (
+        {!protectedBooking && (
           <div className="flex items-center gap-2">
             {booking.status === 'PENDING' && (
               <button
@@ -165,17 +164,17 @@ export default function AdminBookingDetailPage() {
             </button>
           </div>
         )}
-      </div>
+      </header>
 
       {message && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-600">{message}</div>}
       {error && booking && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{error}</div>}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,24rem)]">
         {/* Details */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6">
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="text-sm font-black text-slate-900">Booking Details</h2>
-            <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <h2 className="text-lg font-black tracking-tight text-slate-900">Booking details</h2>
+            <dl className="mt-4 grid gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
               <Detail label="Client" value={
                 booking.client ? `${booking.client.name} (${booking.client.email})${booking.client.phone ? ` · ${booking.client.phone}` : ''}` : '—'
               } />
@@ -308,7 +307,7 @@ export default function AdminBookingDetailPage() {
                 </p>
             ) : (
               <select value={newStatus} onChange={(e) => setNewStatus(e.target.value)} className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-yellow-400">
-                {BOOKING_STATUSES.filter(status => !booking.project || status !== 'CANCELLED' || booking.status === 'CANCELLED').map((s) => <option key={s} value={s}>{s}</option>)}
+                {BOOKING_STATUSES.filter(status => !protectedBooking || status !== 'CANCELLED' || booking.status === 'CANCELLED').map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             )}
             <div className="mt-3">
@@ -371,7 +370,7 @@ function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</dt>
-      <dd className="mt-1 text-xs font-semibold text-slate-700">{value}</dd>
+      <dd className="mt-1 break-words text-sm font-semibold text-slate-800">{value}</dd>
     </div>
   )
 }
