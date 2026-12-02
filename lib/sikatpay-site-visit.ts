@@ -4,7 +4,73 @@ import { canStartSikatPayLive, SIKATPAY_PAYMENT_API } from './sikatpay-test'
 import { SITE_VISIT_FEE_PHP } from './site-visit-fee'
 
 const prefix = 'ELETTRO-VISIT-'
+const draftPrefix = 'ELETTRO-VISIT-CHECKOUT-'
 export const SITE_VISIT_FEE_CENTAVOS = SITE_VISIT_FEE_PHP * 100
+
+type SiteVisitDraft = { title: string; description: string; requestedAt: string }
+
+export function siteVisitCheckoutId(reference: string | null | undefined) {
+  return /^ELETTRO-VISIT-CHECKOUT-([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.exec(reference ?? '')?.[1] ?? null
+}
+
+export async function createSiteVisitCheckout(clientId: string, payload: SiteVisitDraft) {
+  if (!canStartSikatPayLive()) throw new Error('Site visit checkout is unavailable.')
+  const amount = SITE_VISIT_FEE_CENTAVOS
+  const draft = await prisma.sikatPayCheckout.create({
+    data: { clientId, payload, amount, state: 'VISIT_PENDING', expiresAt: new Date(Date.now() + 30 * 60_000) },
+  })
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://elettro-eng-one.vercel.app'
+  const reference = draftPrefix + draft.id
+  const response = await fetch(SIKATPAY_PAYMENT_API, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + process.env.SIKATPAY_API_KEY?.trim(), 'Content-Type': 'application/json' },
+    redirect: 'error',
+    signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({
+      amount, order_id: reference, description: 'Elettro site visit convenience fee',
+      success_url: new URL('/client/bookings?visitPayment=' + draft.id, appUrl).href,
+      cancel_url: new URL('/client/bookings?visitCheckoutCanceled=1', appUrl).href,
+    }),
+  })
+  if (!response.ok) throw new Error('Could not open SikatPay checkout.')
+  const payment = await response.json()
+  if (payment?.order_id !== reference || payment.amount !== amount || payment.currency !== 'PHP' ||
+      payment.status !== 'pending' || payment.livemode === false || typeof payment.id !== 'string' ||
+      !/^[a-z0-9_-]{1,128}$/i.test(payment.id) || typeof payment.checkout_url !== 'string') {
+    throw new Error('SikatPay returned an invalid payment.')
+  }
+  const checkout = new URL(payment.checkout_url)
+  if (checkout.origin !== merchantOrigin || checkout.pathname !== '/pay' || checkout.searchParams.get('id') !== payment.id) {
+    throw new Error('SikatPay returned an invalid checkout address.')
+  }
+  await prisma.sikatPayCheckout.update({ where: { id: draft.id }, data: { paymentId: payment.id } })
+  return checkout.href
+}
+
+export async function completeSiteVisitCheckout(tx: Prisma.TransactionClient, id: string, paymentId: string, amount: number) {
+  if (amount !== SITE_VISIT_FEE_CENTAVOS) return
+  const draft = await tx.sikatPayCheckout.findUnique({ where: { id } })
+  if (!draft || draft.state !== 'VISIT_PENDING' || draft.amount !== amount) return
+  if (draft.paymentId !== paymentId) throw new Error('Payment has not been linked to this site visit checkout.')
+  const payload = draft.payload as unknown as SiteVisitDraft
+  const updated = await tx.sikatPayCheckout.updateMany({
+    where: { id, state: 'VISIT_PENDING', paymentId },
+    data: { state: 'VISIT_COMPLETED', payload: {} },
+  })
+  if (!updated.count) throw new Error('Site visit checkout changed during confirmation.')
+  await tx.booking.create({
+    data: {
+      id, clientId: draft.clientId, title: payload.title, description: payload.description, status: 'PENDING',
+      siteVisit: { create: { requestedAt: new Date(payload.requestedAt), feeSikatPayRequired: true,
+        feeSikatPayPaymentId: paymentId, feeVerifiedAt: new Date() } },
+    },
+  })
+  await tx.notification.create({ data: {
+    userId: draft.clientId, type: 'BOOKING', title: 'Site visit booked and paid',
+    message: `SikatPay confirmed your ₱${SITE_VISIT_FEE_PHP} fee. Elettro will review your site visit request.`,
+    link: '/client/bookings#booking-' + id,
+  } })
+}
 
 export function siteVisitPaymentTarget(reference: string | null | undefined) {
   const match = /^ELETTRO-VISIT-([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})-(\d{1,9})$/i.exec(reference ?? '')
@@ -98,7 +164,7 @@ export async function startSiteVisitPayment(bookingId: string, clientId: string)
   }
 
   const returnUrl = new URL('/client/bookings#booking-' + bookingId, process.env.NEXT_PUBLIC_APP_URL || 'https://elettro-eng-one.vercel.app')
-  const cancelUrl = new URL('/client/bookings?canceled=' + bookingId, process.env.NEXT_PUBLIC_APP_URL || 'https://elettro-eng-one.vercel.app')
+  const cancelUrl = new URL('/client/bookings', process.env.NEXT_PUBLIC_APP_URL || 'https://elettro-eng-one.vercel.app')
   const response = await fetch(SIKATPAY_PAYMENT_API, {
     method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(8000),
     body: JSON.stringify({

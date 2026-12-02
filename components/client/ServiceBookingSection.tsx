@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import ClientSessionGate from "./ClientSessionGate"
 import { loadMindanaoLocations, type MindanaoLocation } from "@/lib/mindanaoLocations"
 import { manilaVisitInput, parseManilaVisitTime } from "@/lib/site-visit"
-import { openSiteVisitCheckout, SITE_VISIT_FEE_PHP } from "@/lib/site-visit-fee"
+import { SITE_VISIT_FEE_PHP } from "@/lib/site-visit-fee"
 
 type FormState = {
   clientName: string
@@ -214,13 +214,11 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data?.error || "Failed to submit booking")
-      const bookingId = encodeURIComponent(data.id)
       if (direct) {
-        router.replace("/client/bookings?submitted=" + bookingId)
-        return
+        router.replace("/client/bookings?submitted=" + encodeURIComponent(data.id))
+      } else {
+        window.location.assign(data.checkoutUrl)
       }
-      const redirected = await openSiteVisitCheckout(data.id).catch(() => false)
-      if (!redirected) router.replace("/client/bookings#booking-" + bookingId)
     } catch (err: any) {
       setError(err?.message || "Failed to submit booking. Please try again.")
       setSending(false)

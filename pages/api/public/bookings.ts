@@ -4,6 +4,7 @@ import { sendBookingSubmittedNotification } from '../../../lib/email'
 import { sendTextbeeSms, BOOKING_SUBMITTED_SMS_MESSAGE } from '../../../lib/textbee'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { parseManilaVisitTime } from '@/lib/site-visit'
+import { createSiteVisitCheckout } from '@/lib/sikatpay-site-visit'
 import { canStartSikatPayLive } from '@/lib/sikatpay-test'
 
 const prisma = new PrismaClient()
@@ -134,6 +135,11 @@ export default async function handler(req: any, res: any) {
       .filter(Boolean)
       .join('\n')
 
+    if (!direct) {
+      const checkoutUrl = await createSiteVisitCheckout(client.id, { title, description: details, requestedAt: requestedAt.toISOString() })
+      return res.status(200).json({ checkoutUrl })
+    }
+
     const booking = await prisma.$transaction(async (tx) => {
       const created = await tx.booking.create({
         data: {
@@ -141,7 +147,7 @@ export default async function handler(req: any, res: any) {
           title,
           description: details || null,
           status: 'PENDING',
-          ...(direct ? { requestedWorkAt: requestedAt } : { siteVisit: { create: { requestedAt, feeSikatPayRequired: true } } }),
+          requestedWorkAt: requestedAt,
         },
       })
 
@@ -152,7 +158,7 @@ export default async function handler(req: any, res: any) {
           userId: client.id,
           type: 'BOOKING',
           title: 'Service Booking Submitted',
-          message: direct ? `Your booking ${reference} was received and is under review.` : `Complete the SikatPay convenience fee for ${reference} before Elettro can assign a technician.`,
+          message: `Your booking ${reference} was received and is under review.`,
           link: `/client/dashboard#booking-${created.id}`,
         },
       })

@@ -13,6 +13,7 @@ export default function BookingConfirmation({ reference }: { reference: string }
   function clearConfirmation() {
     const url = new URL(window.location.href)
     url.searchParams.delete("submitted")
+    url.searchParams.delete("visitPayment")
     window.history.replaceState(window.history.state, "", url)
   }
 

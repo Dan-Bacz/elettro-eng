@@ -18,12 +18,15 @@ type DashboardResult = {
 
 
 
-export default function ClientSectionPage({ section, submittedBookingId, canceledBookingId }: { section: "bookings" | "orders"; submittedBookingId?: string; canceledBookingId?: string }) {
+export default function ClientSectionPage({ section, submittedBookingId, visitPaymentId, visitCheckoutCanceled }: {
+  section: "bookings" | "orders"; submittedBookingId?: string; visitPaymentId?: string; visitCheckoutCanceled?: boolean
+}) {
   const [data, setData] = useState<DashboardResult | null>(null)
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState("ALL")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [checkingVisitPayment, setCheckingVisitPayment] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<{ orderId: string; message: string } | null>(null)
 
@@ -41,35 +44,25 @@ export default function ClientSectionPage({ section, submittedBookingId, cancele
     }
   }
 
-  async function handleCanceledBooking() {
-    if (!canceledBookingId) return
-    try {
-      const response = await fetch("/api/client/bookings", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId: canceledBookingId }),
-      })
-      if (response.ok) {
-        // Booking deleted, reload the page
-        window.location.href = "/client/bookings"
-      } else {
-        const result = await response.json()
-        console.error("Failed to delete canceled booking:", result.error)
-        setError(result.error || "Could not delete canceled booking")
-      }
-    } catch (error) {
-      console.error("Failed to delete canceled booking", error)
-      setError("Could not delete canceled booking")
-    }
-  }
-
   useEffect(() => {
     void load()
-    if (canceledBookingId) {
-      void handleCanceledBooking()
-    }
     return watchOrderUpdates(load)
-  }, [section, canceledBookingId])
+  }, [section])
+
+  const paidVisit = data?.bookings.find((booking) => booking.id === visitPaymentId && booking.siteVisit?.feeVerifiedAt)
+  useEffect(() => {
+    if (!visitPaymentId || paidVisit) return
+    setCheckingVisitPayment(true)
+    let attempts = 0
+    const timer = window.setInterval(() => {
+      void load()
+      if (++attempts >= 6) {
+        window.clearInterval(timer)
+        setCheckingVisitPayment(false)
+      }
+    }, 2500)
+    return () => window.clearInterval(timer)
+  }, [visitPaymentId, paidVisit])
 
   useEffect(() => {
     function keepProductLinksInsidePortal(event: MouseEvent) {
@@ -115,7 +108,7 @@ export default function ClientSectionPage({ section, submittedBookingId, cancele
   }
 
   const isBookings = section === "bookings"
-  const submittedBooking = submittedBookingId && data?.bookings.find((booking) => booking.id === submittedBookingId)
+  const submittedBooking = paidVisit || data?.bookings.find((booking) => booking.id === submittedBookingId)
   const total = isBookings ? data?.counts.bookings || 0 : data?.counts.orders || 0
   const active = isBookings ? data?.counts.activeBookings || 0 : data?.counts.awaitingOrders || 0
   const title = isBookings ? "My service bookings" : "My product orders"
@@ -126,6 +119,10 @@ export default function ClientSectionPage({ section, submittedBookingId, cancele
   return (
     <div className="-mx-4 -my-5 min-h-full bg-[#edf2f7] px-4 py-5 sm:-mx-6 sm:-my-6 sm:px-6 sm:py-6 lg:-mx-8 lg:-my-6 lg:px-8">
       {submittedBooking && <BookingConfirmation key={submittedBooking.id} reference={submittedBooking.reference} />}
+      {visitCheckoutCanceled && <p role="status" className="mx-auto mb-4 max-w-7xl rounded-xl bg-amber-50 p-4 text-sm text-amber-900">You left SikatPay checkout. A site visit is booked only after payment is confirmed.</p>}
+      {visitPaymentId && !paidVisit && <p role="status" className="mx-auto mb-4 max-w-7xl rounded-xl bg-blue-50 p-4 text-sm text-blue-900">
+        {checkingVisitPayment ? "Waiting for SikatPay to confirm your payment…" : "Payment confirmation is pending. Refresh My Bookings shortly. If you already paid, please do not pay again."}
+      </p>}
       <div className="mx-auto max-w-7xl space-y-6">
         <section className="relative overflow-hidden rounded-[2rem] bg-[#0b1118] p-6 text-white shadow-[0_24px_60px_-28px_rgba(15,23,42,.85)] sm:p-8">
           <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl" /><div className="absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-yellow-400/10 blur-3xl" />
