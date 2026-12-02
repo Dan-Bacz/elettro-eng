@@ -2,6 +2,7 @@ import { STATUS_COLORS } from './types'
 
 const LABELS: Record<string, string> = {
   PENDING: 'Under Review',
+  APPROVED: 'Ready for technician assignment',
   AWAITING_CLIENT: 'Awaiting client decision',
 }
 

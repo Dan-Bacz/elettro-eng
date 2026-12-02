@@ -27,6 +27,7 @@ export type ClientBooking = {
 
 export const bookingLabels: Record<string, string> = {
   PENDING: "Under review", UNDER_OBSERVATION: "Under observation", FOR_CONFIRMATION: "For confirmation",
+  APPROVED: "Ready for technician assignment",
   IN_PROGRESS: "In progress", COMPLETED: "Completed", CANCELLED: "Cancelled",
 }
 
@@ -42,7 +43,7 @@ export function clientBookingStage(booking: ClientBooking, decision?: string) {
     if (booking.awaitingClientDecision) return "FOR_CONFIRMATION"
     if (booking.siteVisit?.scheduledAt && booking.siteVisit.technician) return "UNDER_OBSERVATION"
   }
-  if (status === "APPROVED" || status === "ASSIGNED") return "IN_PROGRESS"
+  if (status === "ASSIGNED") return "IN_PROGRESS"
   return status
 }
 
@@ -194,16 +195,17 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
                 <h3 className="text-sm font-bold text-slate-800">Budget allocation</h3>
                 <p className="mt-1 text-2xl font-black text-slate-950">{formatPeso(selected.budget, 2)}</p>
                 {bookingContact && <div className="mt-3 border-t border-yellow-200 pt-3 text-sm text-slate-700">
-                  <p className="font-semibold">Questions about this booking? Contact Elettro admin.</p>
+                  <p className="font-semibold">Questions about the budget or want to request a discount? Contact Elettro admin.</p>
                   <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
                     <a href={"mailto:" + bookingContact.email + "?subject=" + encodeURIComponent("Booking " + selected.reference)} className="break-all font-semibold underline">{bookingContact.email}</a>
                     <a href={"tel:" + bookingContact.phone.replace(/[^+\d]/g, "")} className="font-semibold underline">{bookingContact.phone}</a>
+                    <a href={"sms:" + bookingContact.phone.replace(/[^+\d]/g, "")} className="font-semibold underline">Text admin</a>
                   </div>
                 </div>}
               </section>
             )}
             {selectedDecision && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-              {selectedDecision === "CANCELLED" ? "Your booking has been cancelled." : "Budget accepted. Elettro can now assign a technician."}
+              {selectedDecision === "CANCELLED" ? "Your booking has been cancelled." : "Budget accepted. Your project is ready for technician assignment."}
             </p>}
             {selected.awaitingClientDecision && !selectedDecision && (
               <section className="space-y-2 border-t border-slate-200 pt-4">

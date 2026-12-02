@@ -52,7 +52,7 @@ const PROJECT_STATUSES: BookingStatusValue[] = ['APPROVED', 'ASSIGNED', 'IN_PROG
 
 const STATUS_LABEL: Record<string, string> = {
   PENDING: 'Pending',
-  APPROVED: 'Approved',
+  APPROVED: 'Ready for technician assignment',
   ASSIGNED: 'Assigned',
   IN_PROGRESS: 'In Progress',
   COMPLETED: 'Completed',

@@ -292,14 +292,17 @@ export default async function handler(req: any, res: any) {
       if (action === 'assign') {
         const booking = await prisma.booking.findUnique({
           where: { id: bookingId },
-          select: { assignedToId: true, title: true, description: true, startDate: true, endDate: true, requestedWorkAt: true }
+          select: { assignedToId: true, title: true, description: true, startDate: true, endDate: true, requestedWorkAt: true, reviewedAt: true, status: true }
         })
         if (!booking) return res.status(404).json({ error: 'Booking not found' })
 
+        if (booking.reviewedAt && ['PENDING', 'CANCELLED', 'COMPLETED'].includes(booking.status)) {
+          return res.status(409).json({ error: 'This booking is not ready for technician assignment.' })
+        }
         const dataToUpdate: any = {}
         if (assignToId) {
           dataToUpdate.assignedToId = booking.assignedToId || assignToId
-          dataToUpdate.status = 'ASSIGNED'
+          dataToUpdate.status = booking.reviewedAt || booking.status === 'IN_PROGRESS' ? 'IN_PROGRESS' : 'ASSIGNED'
         } else {
           dataToUpdate.assignedToId = null
           dataToUpdate.status = 'APPROVED'
@@ -309,7 +312,7 @@ export default async function handler(req: any, res: any) {
 
         const { b, assigned } = await prisma.$transaction(async tx => {
           const b = await tx.booking.update({
-            where: { id: bookingId, status: { not: 'CANCELLED' } },
+            where: { id: bookingId, status: booking.status },
             data: dataToUpdate,
             include: { client: true, assignedTo: true }
           })
@@ -321,7 +324,7 @@ export default async function handler(req: any, res: any) {
               description: booking.description,
               startDate: dataToUpdate.startDate,
               endDate: dataToUpdate.endDate,
-              status: assignToId ? 'ASSIGNED' : 'APPROVED'
+              status: b.status
             },
             create: {
               bookingId,
@@ -329,7 +332,7 @@ export default async function handler(req: any, res: any) {
               description: booking.description,
               startDate: dataToUpdate.startDate || null,
               endDate: dataToUpdate.endDate || null,
-              status: assignToId ? 'ASSIGNED' : 'APPROVED'
+              status: b.status
             }
           })
 
@@ -357,33 +360,37 @@ export default async function handler(req: any, res: any) {
         if (!technician) return res.status(400).json({ error: 'Technician is required' })
         const booking = await prisma.booking.findUnique({
           where: { id: bookingId },
-          select: { assignedToId: true, title: true, description: true, startDate: true, endDate: true, status: true, clientId: true }
+          select: { assignedToId: true, title: true, description: true, startDate: true, endDate: true, status: true, clientId: true, reviewedAt: true }
         })
         if (!booking) return res.status(404).json({ error: 'Booking not found' })
         if (booking.status === 'COMPLETED' || booking.status === 'CANCELLED') {
           return res.status(400).json({ error: 'Technicians cannot be added to a finished project.' })
         }
+        if (booking.reviewedAt && booking.status === 'PENDING') {
+          return res.status(409).json({ error: 'The client must accept the booking budget before a technician can be assigned.' })
+        }
 
         const { b, assigned } = await prisma.$transaction(async tx => {
           const b = await tx.booking.update({
-            where: { id: bookingId, status: { not: 'CANCELLED' } },
+            where: { id: bookingId, status: booking.status },
             data: {
               assignedToId: booking.assignedToId || technician.id,
-              ...(booking.status === 'PENDING' || booking.status === 'APPROVED' ? { status: 'ASSIGNED' } : {})
+              ...(booking.status === 'PENDING' || booking.status === 'APPROVED' || (booking.status === 'ASSIGNED' && booking.reviewedAt)
+                ? { status: booking.reviewedAt ? 'IN_PROGRESS' : 'ASSIGNED' } : {})
             },
             include: { client: true, assignedTo: true }
           })
 
           const project = await tx.project.upsert({
             where: { bookingId },
-            update: { title: booking.title, description: booking.description },
+            update: { title: booking.title, description: booking.description, status: b.status },
             create: {
               bookingId,
               title: booking.title,
               description: booking.description,
               startDate: booking.startDate || null,
               endDate: booking.endDate || null,
-              status: 'ASSIGNED'
+              status: b.status
             }
           })
 
@@ -392,9 +399,6 @@ export default async function handler(req: any, res: any) {
             skipDuplicates: true,
           })
 
-          if (project.status === 'APPROVED') {
-            await tx.project.update({ where: { id: project.id }, data: { status: 'ASSIGNED' } })
-          }
           return { b, assigned: count === 1 }
         })
         if (assigned) {

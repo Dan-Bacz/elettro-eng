@@ -194,7 +194,7 @@ export default function AdminProjectDetailPage() {
           <div className="flex items-center justify-between gap-4 text-sm font-semibold"><span>Project progress</span><span>{progress}%</span></div>
           <progress aria-label="Project progress" className="mt-2 h-2 w-full rounded-full accent-cyan-400" value={progress} max={100} />
           {currentStepIndex >= 0 && <ol aria-label="Project stages" className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
-            {STEPS.map((stage, index) => <li key={stage} aria-current={index === currentStepIndex ? 'step' : undefined} className={index === currentStepIndex ? 'font-bold text-cyan-200' : 'text-slate-300'}>{stage.replaceAll('_', ' ').toLowerCase().replace(/^./, first => first.toUpperCase())}</li>)}
+            {STEPS.map((stage, index) => <li key={stage} aria-current={index === currentStepIndex ? 'step' : undefined} className={index === currentStepIndex ? 'font-bold text-cyan-200' : 'text-slate-300'}>{stage === 'APPROVED' ? 'Ready for technician assignment' : stage.replaceAll('_', ' ').toLowerCase().replace(/^./, first => first.toUpperCase())}</li>)}
           </ol>}
         </div>
       </header>
