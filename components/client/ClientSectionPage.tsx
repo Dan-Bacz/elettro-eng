@@ -18,7 +18,7 @@ type DashboardResult = {
 
 
 
-export default function ClientSectionPage({ section, submittedBookingId }: { section: "bookings" | "orders"; submittedBookingId?: string }) {
+export default function ClientSectionPage({ section, submittedBookingId, canceledBookingId }: { section: "bookings" | "orders"; submittedBookingId?: string; canceledBookingId?: string }) {
   const [data, setData] = useState<DashboardResult | null>(null)
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState("ALL")
@@ -41,10 +41,30 @@ export default function ClientSectionPage({ section, submittedBookingId }: { sec
     }
   }
 
+  async function handleCanceledBooking() {
+    if (!canceledBookingId) return
+    try {
+      const response = await fetch("/api/client/bookings", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId: canceledBookingId }),
+      })
+      if (response.ok) {
+        // Booking deleted, reload the page
+        window.location.href = "/client/bookings"
+      }
+    } catch (error) {
+      console.error("Failed to delete canceled booking", error)
+    }
+  }
+
   useEffect(() => {
     void load()
+    if (canceledBookingId) {
+      void handleCanceledBooking()
+    }
     return watchOrderUpdates(load)
-  }, [section])
+  }, [section, canceledBookingId])
 
   useEffect(() => {
     function keepProductLinksInsidePortal(event: MouseEvent) {

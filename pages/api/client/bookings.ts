@@ -5,11 +5,46 @@ import { prisma } from '@/lib/prisma'
 import { manilaVisitInput } from '@/lib/site-visit'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  res.setHeader('Cache-Control', 'private, no-store')
+
+  if (req.method === 'DELETE') {
+    try {
+      const client = await requireVerifiedClient(req, res)
+      if (!client) return
+      const { bookingId } = req.body ?? {}
+      if (typeof bookingId !== 'string' || !bookingId) {
+        return res.status(400).json({ error: 'Select a booking.' })
+      }
+
+      await prisma.$transaction(async (tx) => {
+        const booking = await tx.booking.findFirst({
+          where: { id: bookingId, clientId: client.id },
+          select: { status: true, siteVisit: { select: { feeVerifiedAt: true } } },
+        })
+        if (!booking) throw new Error('Booking not found.')
+
+        // Only delete if it's pending and payment hasn't been verified
+        if (booking.status !== 'PENDING' || booking.siteVisit?.feeVerifiedAt) {
+          throw new Error('This booking cannot be deleted.')
+        }
+
+        // Delete site visit if exists
+        await tx.siteVisit.deleteMany({ where: { bookingId } })
+        // Delete the booking
+        await tx.booking.delete({ where: { id: bookingId } })
+      })
+
+      return res.json({ ok: true })
+    } catch (error) {
+      console.error('Client booking deletion failed', error)
+      return res.status(500).json({ error: 'Could not delete the booking.' })
+    }
+  }
+
   if (req.method !== 'PATCH') {
-    res.setHeader('Allow', 'PATCH')
+    res.setHeader('Allow', 'PATCH, DELETE')
     return res.status(405).json({ error: 'Method not allowed.' })
   }
-  res.setHeader('Cache-Control', 'private, no-store')
 
   try {
     const client = await requireVerifiedClient(req, res)

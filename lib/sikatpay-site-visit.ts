@@ -98,6 +98,7 @@ export async function startSiteVisitPayment(bookingId: string, clientId: string)
   }
 
   const returnUrl = new URL('/client/bookings#booking-' + bookingId, process.env.NEXT_PUBLIC_APP_URL || 'https://elettro-eng-one.vercel.app')
+  const cancelUrl = new URL('/client/bookings?canceled=' + bookingId, process.env.NEXT_PUBLIC_APP_URL || 'https://elettro-eng-one.vercel.app')
   const response = await fetch(SIKATPAY_PAYMENT_API, {
     method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(8000),
     body: JSON.stringify({
@@ -105,7 +106,7 @@ export async function startSiteVisitPayment(bookingId: string, clientId: string)
       order_id: reference(),
       description: 'Elettro site visit convenience fee',
       success_url: returnUrl.href,
-      cancel_url: returnUrl.href,
+      cancel_url: cancelUrl.href,
     }),
   })
   if (!response.ok) {
