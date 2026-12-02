@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { prisma } from '../../../lib/prisma'
 import { completeSikatPayCheckout } from '../../../lib/sikatpay-checkout'
-import { completeSiteVisitCheckout, confirmSiteVisitPayment, siteVisitCheckoutId, siteVisitPaymentTarget } from '../../../lib/sikatpay-site-visit'
+import { completeSiteVisitCheckout, confirmSiteVisitPayment, siteVisitCheckoutId, siteVisitPaymentTarget, verifyPaidSiteVisit } from '../../../lib/sikatpay-site-visit'
 import { orderAmountCentavos, recordCancelledSikatPayPayment, sikatPayOrderId } from '../../../lib/sikatpay-test'
 import { SIKATPAY_CANCEL_REQUESTED, SIKATPAY_CANCELLED, SIKATPAY_LIVE_ORDER_STATUSES, SIKATPAY_LIVE_PENDING, SIKATPAY_TEST_PAID, SIKATPAY_TEST_PENDING } from '../../../lib/sikatpay-test-status'
 
@@ -83,6 +83,12 @@ export async function POST(request: Request) {
   }
 
   try {
+    const live = event.livemode === true
+    const visitCheckout = live && event.sample !== true ? siteVisitCheckoutId(payment.order_id) : null
+    const visit = live && event.sample !== true ? siteVisitPaymentTarget(payment.order_id) : null
+    if ((visitCheckout || visit) && !await verifyPaidSiteVisit(payment.id, payment.order_id, payment.amount)) {
+      return Response.json({ ok: true, ignored: true })
+    }
     const duplicate = await prisma.$transaction(async (tx) => {
       const { count } = await tx.sikatPayWebhookEvent.createMany({
         data: {
@@ -96,13 +102,10 @@ export async function POST(request: Request) {
       })
 
       if (count === 0) return true
-      const live = event.livemode === true
-      const visitCheckout = live && event.sample !== true ? siteVisitCheckoutId(payment.order_id) : null
       if (visitCheckout) {
         await completeSiteVisitCheckout(tx, visitCheckout, payment.id, payment.amount)
         return false
       }
-      const visit = live && event.sample !== true ? siteVisitPaymentTarget(payment.order_id) : null
       if (visit) {
         await confirmSiteVisitPayment(tx, visit, payment.id, payment.amount)
         return false

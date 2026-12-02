@@ -1,3 +1,4 @@
+import { visibleBookingFilter } from '@/lib/site-visit-fee'
 import { PrismaClient } from '@prisma/client'
 import { getSessionUser, getTokenFromRequest } from '../../lib/auth'
 
@@ -11,7 +12,7 @@ export default async function handler(req, res) {
   if (user.role !== 'ADMIN' || user.status !== 'ACTIVE') return res.status(403).json({ error: 'Forbidden' })
 
   if (req.method === 'GET') {
-    const list = await prisma.booking.findMany({})
+    const list = await prisma.booking.findMany({ where: visibleBookingFilter })
     return res.json(list)
   }
 

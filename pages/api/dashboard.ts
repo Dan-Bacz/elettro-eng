@@ -1,3 +1,4 @@
+import { visibleBookingFilter } from '@/lib/site-visit-fee'
 import { getSalesStock } from '../../lib/sales-stock'
 import { SIKATPAY_UNPLACED_STATUSES } from '../../lib/sikatpay-test-status'
 import { PrismaClient } from '@prisma/client'
@@ -52,6 +53,7 @@ export default async function handler(req, res) {
   try {
     const [bookings, inventory, users, projects, admin, recentNotifications, pendingLeaves, activeLeaves, activities, orders, allNotifications, recentSales, recentWarehouseRequests, recentWarehouseReleases, recentMovements, recentUsers, stockThreshold] = await Promise.all([
       prisma.booking.findMany({
+        where: visibleBookingFilter,
         orderBy: { createdAt: 'desc' },
         include: {
           client: { select: { id: true, name: true, email: true, phone: true } },

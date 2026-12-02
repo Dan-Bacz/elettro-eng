@@ -1,3 +1,4 @@
+import { visibleBookingFilter } from '@/lib/site-visit-fee'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireVerifiedClient } from '../../../lib/client-auth'
 import { prisma } from '../../../lib/prisma'
@@ -16,7 +17,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     if (!message) return res.status(400).json({ error: 'Please enter a support question.' })
 
     const bookings = await prisma.booking.findMany({
-      where: { clientId: client.id },
+      where: { clientId: client.id, ...visibleBookingFilter },
       orderBy: { createdAt: 'desc' },
       take: 3,
       select: { title: true, status: true, createdAt: true },

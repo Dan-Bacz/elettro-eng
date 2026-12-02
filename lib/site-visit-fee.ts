@@ -1,5 +1,10 @@
 export const SITE_VISIT_FEE_PHP = 50
 
+// Older checkout code inserted a booking before the fee was paid.
+export const visibleBookingFilter = {
+  NOT: { siteVisit: { is: { feeSikatPayRequired: true, feeVerifiedAt: null } } },
+}
+
 export async function openSiteVisitCheckout(bookingId: string) {
   const response = await fetch("/api/client/site-visit-payment", {
     method: "POST",
