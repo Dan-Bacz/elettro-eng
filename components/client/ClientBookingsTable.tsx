@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
 import { formatManilaSchedule } from "@/lib/site-visit"
-import { openSiteVisitCheckout, SITE_VISIT_FEE_PHP } from "@/lib/site-visit-fee"
+import { LEGACY_SITE_VISIT_FEE_PHP, openSiteVisitCheckout } from "@/lib/site-visit-fee"
 import { formatPeso } from "./store/storeUtils"
 
 export type ClientBooking = {
@@ -234,7 +234,7 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
                 {!selected.siteVisit.scheduledAt && selected.status !== 'CANCELLED' && <dd>Awaiting confirmation</dd>}
               </div>}
               {selected.siteVisit?.feeSikatPayRequired && <div>
-                <dt className="font-bold">₱{SITE_VISIT_FEE_PHP} site visit fee (SikatPay)</dt>
+                <dt className="font-bold">Site visit fee (SikatPay)</dt>
                 <dd>{selected.siteVisit.feeVerifiedAt ? "Payment confirmed" : "Awaiting payment confirmation"}</dd>
                 {!selected.siteVisit.feeVerifiedAt && selected.status === "PENDING" && <dd>
                   <button type="button" disabled={openingPayment} onClick={() => void paySiteVisit(selected.id)} className="mt-2 rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-60">
@@ -244,7 +244,7 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
                 {paymentError && <dd role="alert" className="mt-1 text-xs text-red-700">{paymentError}</dd>}
               </div>}
               {!selected.siteVisit?.feeSikatPayRequired && selected.siteVisit?.feePaymentReference && <div>
-                <dt className="font-bold">₱{SITE_VISIT_FEE_PHP} site visit fee (GCash)</dt>
+                <dt className="font-bold">₱{LEGACY_SITE_VISIT_FEE_PHP} site visit fee (GCash)</dt>
                 <dd>{selected.siteVisit.feeVerifiedAt ? "Payment verified" : "Awaiting payment verification"}</dd>
                 <dd className="break-all text-slate-600">Reference {selected.siteVisit.feePaymentReference}</dd>
               </div>}

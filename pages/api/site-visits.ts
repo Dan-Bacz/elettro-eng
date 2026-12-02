@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireActiveRole } from '@/lib/department-auth'
 import { prisma } from '@/lib/prisma'
 import { parseManilaVisitTime } from '@/lib/site-visit'
-import { SITE_VISIT_FEE_PHP } from '@/lib/site-visit-fee'
+import { LEGACY_SITE_VISIT_FEE_PHP } from '@/lib/site-visit-fee'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const user = await requireActiveRole(req, res, ['ADMIN', 'TECH'])
@@ -48,7 +48,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         await tx.siteVisit.update({ where: { bookingId }, data: { feeVerifiedAt: new Date() } })
         await tx.notification.create({ data: {
           userId: visit.booking.clientId, type: 'BOOKING', title: 'Site visit fee verified',
-          message: `Your ₱${SITE_VISIT_FEE_PHP} GCash payment for "${visit.booking.title}" was verified.`,
+          message: `Your ₱${LEGACY_SITE_VISIT_FEE_PHP} GCash payment for "${visit.booking.title}" was verified.`,
           link: '/client/bookings#booking-' + bookingId,
         } })
         return null

@@ -1,11 +1,12 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from './prisma'
 import { canStartSikatPayLive, hasSikatPayLiveReadAccess, SIKATPAY_PAYMENT_API } from './sikatpay-test'
-import { SITE_VISIT_FEE_PHP } from './site-visit-fee'
+import { LEGACY_SITE_VISIT_FEE_PHP, SITE_VISIT_FEE_PHP } from './site-visit-fee'
 
 const prefix = 'ELETTRO-VISIT-'
 const draftPrefix = 'ELETTRO-VISIT-CHECKOUT-'
 export const SITE_VISIT_FEE_CENTAVOS = SITE_VISIT_FEE_PHP * 100
+export const LEGACY_SITE_VISIT_FEE_CENTAVOS = LEGACY_SITE_VISIT_FEE_PHP * 100
 
 export function siteVisitPaymentReferences(bookingId: string, attempt: number) {
   return [draftPrefix + bookingId, prefix + bookingId + '-' + attempt]
@@ -14,7 +15,7 @@ export function siteVisitPaymentReferences(bookingId: string, attempt: number) {
 type SiteVisitDraft = { title: string; description: string; requestedAt: string }
 
 export async function verifyPaidSiteVisit(paymentId: string, reference: string, amount: number) {
-  if (amount !== SITE_VISIT_FEE_CENTAVOS) return false
+  if (amount !== SITE_VISIT_FEE_CENTAVOS && amount !== LEGACY_SITE_VISIT_FEE_CENTAVOS) return false
   if (!hasSikatPayLiveReadAccess()) throw new Error('SikatPay live verification is unavailable.')
   const response = await fetch(SIKATPAY_PAYMENT_API + '/' + encodeURIComponent(paymentId), {
     headers: { Authorization: 'Bearer ' + process.env.SIKATPAY_API_KEY?.trim() },
@@ -73,7 +74,6 @@ export async function createSiteVisitCheckout(clientId: string, payload: SiteVis
 }
 
 export async function completeSiteVisitCheckout(tx: Prisma.TransactionClient, id: string, paymentId: string, amount: number) {
-  if (amount !== SITE_VISIT_FEE_CENTAVOS) return
   const draft = await tx.sikatPayCheckout.findUnique({ where: { id } })
   if (!draft || draft.state !== 'VISIT_PENDING' || draft.amount !== amount) return
   if (draft.paymentId !== paymentId) throw new Error('Payment has not been linked to this site visit checkout.')
@@ -92,7 +92,7 @@ export async function completeSiteVisitCheckout(tx: Prisma.TransactionClient, id
   })
   await tx.notification.create({ data: {
     userId: draft.clientId, type: 'BOOKING', title: 'Site visit booked and paid',
-    message: `SikatPay confirmed your ₱${SITE_VISIT_FEE_PHP} fee. Elettro will review your site visit request.`,
+    message: `SikatPay confirmed your ₱${amount / 100} fee. Elettro will review your site visit request.`,
     link: '/client/bookings#booking-' + id,
   } })
 }
@@ -103,7 +103,7 @@ export function siteVisitPaymentTarget(reference: string | null | undefined) {
 }
 
 export async function confirmSiteVisitPayment(tx: Prisma.TransactionClient, target: { bookingId: string; attempt: number }, paymentId: string, amount: number) {
-  if (amount !== SITE_VISIT_FEE_CENTAVOS) return
+  if (amount !== LEGACY_SITE_VISIT_FEE_CENTAVOS) return
   const visit = await tx.siteVisit.findUnique({
     where: { bookingId: target.bookingId },
     include: { booking: { select: { status: true, clientId: true, title: true } } },
@@ -131,7 +131,7 @@ export async function confirmSiteVisitPayment(tx: Prisma.TransactionClient, targ
   }
   await tx.notification.create({ data: {
     userId: visit.booking.clientId, type: 'BOOKING', title: 'Site visit fee paid',
-    message: `SikatPay confirmed your ₱${SITE_VISIT_FEE_PHP} site visit fee.`,
+    message: `SikatPay confirmed your ₱${amount / 100} site visit fee.`,
     link: '/client/bookings#booking-' + target.bookingId,
   } })
 }
@@ -160,7 +160,7 @@ export async function startSiteVisitPayment(bookingId: string, clientId: string)
   const paymentId = visit.feeSikatPayPaymentId
   const headers = { Authorization: 'Bearer ' + process.env.SIKATPAY_API_KEY?.trim(), 'Content-Type': 'application/json' }
   const reference = () => prefix + bookingId + '-' + attempt
-  const matches = (payment: any) => payment?.order_id === reference() && payment.amount === SITE_VISIT_FEE_CENTAVOS && payment.currency === 'PHP'
+  const matches = (payment: any) => payment?.order_id === reference() && payment.amount === LEGACY_SITE_VISIT_FEE_CENTAVOS && payment.currency === 'PHP'
 
   if (paymentId) {
     const lookup = await fetch(SIKATPAY_PAYMENT_API + '/' + encodeURIComponent(paymentId), {
@@ -194,7 +194,7 @@ export async function startSiteVisitPayment(bookingId: string, clientId: string)
   const response = await fetch(SIKATPAY_PAYMENT_API, {
     method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(8000),
     body: JSON.stringify({
-      amount: SITE_VISIT_FEE_CENTAVOS,
+      amount: LEGACY_SITE_VISIT_FEE_CENTAVOS,
       order_id: reference(),
       description: 'Elettro site visit fee',
       success_url: returnUrl.href,

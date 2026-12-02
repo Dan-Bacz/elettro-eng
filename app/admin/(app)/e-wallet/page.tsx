@@ -8,7 +8,7 @@ import { getSessionUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { hasSikatPayLiveReadAccess, orderAmountCentavos, readSikatPayLiveCredit } from '@/lib/sikatpay-test'
 import { SIKATPAY_LIVE_PENDING } from '@/lib/sikatpay-test-status'
-import { SITE_VISIT_FEE_CENTAVOS, siteVisitPaymentReferences } from '@/lib/sikatpay-site-visit'
+import { LEGACY_SITE_VISIT_FEE_CENTAVOS, siteVisitPaymentReferences } from '@/lib/sikatpay-site-visit'
 
 const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
 const paymentDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' })
@@ -49,6 +49,11 @@ export default async function AdminEWalletPage() {
       take: syncLimit,
       select: { bookingId: true, feeVerifiedAt: true, feeSikatPayPaymentId: true, feeCheckoutAttempt: true },
     })
+    const visitCheckouts = visits.length ? await tx.sikatPayCheckout.findMany({
+      where: { id: { in: visits.map(visit => visit.bookingId) }, state: 'VISIT_COMPLETED' },
+      select: { id: true, amount: true },
+    }) : []
+    const visitAmounts = new Map(visitCheckouts.map(checkout => [checkout.id, checkout.amount]))
 
     return [
       ...orders.flatMap(order => order.sikatPayPaymentId ? [{
@@ -61,7 +66,7 @@ export default async function AdminEWalletPage() {
         id: visit.bookingId,
         createdAt: visit.feeVerifiedAt,
         paymentId: visit.feeSikatPayPaymentId,
-        amount: SITE_VISIT_FEE_CENTAVOS,
+        amount: visitAmounts.get(visit.bookingId) ?? LEGACY_SITE_VISIT_FEE_CENTAVOS,
         siteVisitReferences: siteVisitPaymentReferences(visit.bookingId, visit.feeCheckoutAttempt),
       }] : []),
     ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, syncLimit)

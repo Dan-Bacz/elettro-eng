@@ -1,4 +1,5 @@
-export const SITE_VISIT_FEE_PHP = 50
+export const SITE_VISIT_FEE_PHP = 20
+export const LEGACY_SITE_VISIT_FEE_PHP = 50
 
 // Older checkout code inserted a booking before the fee was paid.
 export const visibleBookingFilter = {
