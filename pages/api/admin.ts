@@ -47,6 +47,18 @@ function getLoginLink(role: string): string {
   }
 }
 
+async function notifyBudgetReview(booking: { id: string; clientId: string; title: string; client: { phone: string | null } }, revised = false) {
+  const reference = 'ELT-' + booking.id.replace(/-/g, '').slice(0, 8).toUpperCase()
+  const link = '/client/bookings#booking-' + booking.id
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://elettro-eng-one.vercel.app').replace(/\/+$/, '')
+  const title = revised ? 'Booking budget updated' : 'Booking ready for your review'
+  await Promise.all([
+    notifyUser(booking.clientId, 'BOOKING', title, `Review the budget allocation for "${booking.title}" in My Bookings.`, link),
+    sendTextbeeSms(booking.client.phone,
+      `Elettro Engineering: ${reference} ${revised ? 'has an updated budget' : 'is ready for your review'}. View the budget in My Bookings: ${appUrl}/client/bookings`),
+  ])
+}
+
 export default async function handler(req: any, res: any) {
   const user = await requireUser(req, res)
   if (!user) return
@@ -92,17 +104,17 @@ export default async function handler(req: any, res: any) {
       }
 
       // --- Booking lifecycle: approve/assign/decline/delete admin only; TECH may update status on assigned bookings ---
-      if (action === 'approve' || action === 'assign' || action === 'add_technician' || action === 'decline' || action === 'delete_booking') {
+      if (['review', 'approve', 'assign', 'add_technician', 'decline', 'delete_booking'].includes(action)) {
         if (user.role !== 'ADMIN') return res.status(403).json({ error: 'Forbidden' })
       }
 
       if (['assign', 'add_technician', 'update_status'].includes(action)) {
         const booking = await prisma.booking.findUnique({
           where: { id: String(bookingId ?? '') },
-          select: { status: true, requestedWorkAt: true, siteVisit: { select: { bookingId: true } }, project: { select: { id: true } } },
+          select: { status: true, requestedWorkAt: true, reviewedAt: true, siteVisit: { select: { bookingId: true } }, project: { select: { id: true } } },
         })
-        if ((booking?.siteVisit || booking?.requestedWorkAt) && (booking.status === 'PENDING' || !booking.project)) {
-          return res.status(409).json({ error: 'Review and approve the booking with a budget before assigning or updating project work.' })
+        if ((booking?.siteVisit || booking?.requestedWorkAt || booking?.reviewedAt) && (booking.status === 'PENDING' || !booking.project)) {
+          return res.status(409).json({ error: 'The client must accept the booking budget before project work can be assigned or updated.' })
         }
         if ((booking?.siteVisit || booking?.requestedWorkAt) && action !== 'update_status' && ['COMPLETED', 'CANCELLED'].includes(booking.status)) {
           return res.status(409).json({ error: 'This project is closed for assignment changes.' })
@@ -114,6 +126,9 @@ export default async function handler(req: any, res: any) {
       }
 
       if (action === 'update_status') {
+        if (user.role !== 'ADMIN' && req.body.budget !== undefined) {
+          return res.status(403).json({ error: 'Only administrators can change the allocated budget.' })
+        }
         if (user.role === 'TECH' && status === 'COMPLETED') {
           return res.status(400).json({ error: 'Submit final result photos from My Jobs to complete the project.' })
         }
@@ -229,16 +244,16 @@ export default async function handler(req: any, res: any) {
       }
 
       // --- Booking lifecycle ---
-      if (action === 'approve') {
+      if (action === 'review' || action === 'approve') {
         const allocatedBudget = Number(req.body.budget)
         if (!Number.isFinite(allocatedBudget) || allocatedBudget <= 0) {
-          return res.status(400).json({ error: 'Allocate a budget in Philippine pesos before confirming this booking.' })
+          return res.status(400).json({ error: 'Allocate a budget in Philippine pesos before sending this booking for review.' })
         }
         const result = await prisma.$transaction(async tx => {
           const current = await tx.booking.findUnique({ where: { id: bookingId }, include: { siteVisit: true } })
-          if (!current || current.status !== 'PENDING') return { error: 'Only pending bookings can be approved.' }
-          if (current.siteVisit && !current.siteVisit.submittedAt) return { error: 'Review the submitted site visit audit before approval.' }
-          let confirmedWorkAt: Date | undefined
+          if (!current || current.status !== 'PENDING') return { error: 'Only pending bookings can be sent for review.' }
+          if (current.siteVisit && !current.siteVisit.submittedAt) return { error: 'Review the submitted site visit audit before sharing a budget.' }
+          let proposedWorkAt: Date | undefined
           if (current.requestedWorkAt) {
             const schedule = typeof req.body.workSchedule === 'string' ? req.body.workSchedule : ''
             const [date, time, extra] = schedule.split('T')
@@ -250,30 +265,21 @@ export default async function handler(req: any, res: any) {
             }
             const blackout = await tx.bookingBlackoutDate.findUnique({ where: { date: day }, select: { reason: true } })
             if (blackout) return { error: blackout.reason || 'This date is fully booked.' }
-            confirmedWorkAt = scheduled
+            proposedWorkAt = scheduled
           }
-          const approved = await tx.booking.update({
+          const reviewed = await tx.booking.update({
             where: { id: bookingId },
-            data: { status: 'APPROVED', budget: allocatedBudget, startDate: confirmedWorkAt },
+            data: {
+              budget: allocatedBudget, startDate: proposedWorkAt,
+              reviewedAt: new Date(Math.max(Date.now(), (current.reviewedAt?.getTime() ?? 0) + 1)),
+            },
             include: { client: true, assignedTo: true },
           })
-          const project = {
-            title: approved.title, description: approved.description,
-            startDate: approved.startDate, endDate: approved.endDate, status: 'APPROVED' as const,
-          }
-          await tx.project.upsert({ where: { bookingId }, create: { bookingId, ...project }, update: project })
-          return { approved }
+          return { reviewed, revised: current.reviewedAt !== null }
         }, { isolationLevel: 'Serializable' })
-        if (!result.approved) return res.status(409).json({ error: result.error })
-        const b = result.approved
-        if (b.clientId) {
-          await notifyUser(b.clientId, 'BOOKING', 'Booking Approved', `Your booking "${b.title}" has been approved and converted into a project.`, '/client')
-          void sendTextbeeSms(
-            b.client?.phone,
-            `Elettro Engineering: Your booking "${b.title}" has been approved. Our team will proceed with project coordination.`,
-          )
-        }
-        return res.json(b)
+        if (!result.reviewed) return res.status(409).json({ error: result.error })
+        await notifyBudgetReview(result.reviewed, result.revised)
+        return res.json(result.reviewed)
       }
 
       const assigningTechnician = (action === 'assign' || action === 'add_technician') && Boolean(assignToId)
@@ -303,7 +309,7 @@ export default async function handler(req: any, res: any) {
 
         const { b, assigned } = await prisma.$transaction(async tx => {
           const b = await tx.booking.update({
-            where: { id: bookingId },
+            where: { id: bookingId, status: { not: 'CANCELLED' } },
             data: dataToUpdate,
             include: { client: true, assignedTo: true }
           })
@@ -360,7 +366,7 @@ export default async function handler(req: any, res: any) {
 
         const { b, assigned } = await prisma.$transaction(async tx => {
           const b = await tx.booking.update({
-            where: { id: bookingId },
+            where: { id: bookingId, status: { not: 'CANCELLED' } },
             data: {
               assignedToId: booking.assignedToId || technician.id,
               ...(booking.status === 'PENDING' || booking.status === 'APPROVED' ? { status: 'ASSIGNED' } : {})
@@ -442,22 +448,31 @@ export default async function handler(req: any, res: any) {
       if (action === 'update_status') {
         const previous = await prisma.booking.findUnique({
           where: { id: bookingId },
-          select: { status: true, clientId: true, title: true }
+          select: { status: true, budget: true, clientId: true, title: true }
         })
         if (!previous) return res.status(404).json({ error: 'Booking not found' })
+        if (previous.status === 'CANCELLED' && status && status !== previous.status) {
+          return res.status(409).json({ error: 'This booking has been cancelled.' })
+        }
 
-        const b = await prisma.booking.update({
-          where: { id: bookingId },
-          data: {
-            status,
-            ...(typeof req.body.budget !== 'undefined' ? { budget: req.body.budget ? Number(req.body.budget) : null } : {})
-          },
-          include: { client: true, assignedTo: true }
+        const budget = req.body.budget === undefined ? undefined : req.body.budget ? Number(req.body.budget) : null
+        if (budget != null && (!Number.isFinite(budget) || budget < 0)) {
+          return res.status(400).json({ error: 'Enter a valid allocated budget.' })
+        }
+        const b = await prisma.$transaction(async tx => {
+          const updated = await tx.booking.update({
+            where: { id: bookingId, status: previous.status },
+            data: { status, budget },
+            include: { client: true, assignedTo: true },
+          })
+          if (previous.status !== updated.status) {
+            await tx.project.updateMany({ where: { bookingId }, data: { status: updated.status } })
+          }
+          return updated
         })
 
-        const projectExists = await prisma.project.findUnique({ where: { bookingId }, select: { id: true } })
-        if (projectExists) {
-          await prisma.project.update({ where: { bookingId }, data: { status } })
+        if (budget != null && budget > 0 && budget !== previous.budget && ['APPROVED', 'ASSIGNED', 'IN_PROGRESS'].includes(b.status)) {
+          await notifyBudgetReview(b, true)
         }
 
         if (b.assignedToId) {
@@ -486,6 +501,9 @@ export default async function handler(req: any, res: any) {
 
       return res.status(400).json({ error: 'Invalid action' })
     } catch (error: any) {
+      if (error.code === 'P2025' || error.code === 'P2034') {
+        return res.status(409).json({ error: 'This record changed. Refresh and try again.' })
+      }
       console.error('Admin API error:', error)
       return res.status(500).json({ error: error.message || 'Internal server error' })
     }

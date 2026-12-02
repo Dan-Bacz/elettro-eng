@@ -2,6 +2,7 @@ import { STATUS_COLORS } from './types'
 
 const LABELS: Record<string, string> = {
   PENDING: 'Under Review',
+  AWAITING_CLIENT: 'Awaiting client decision',
 }
 
 export default function StatusBadge({ status }: { status: string }) {

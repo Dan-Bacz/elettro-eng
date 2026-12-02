@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
 import { formatManilaSchedule } from "@/lib/site-visit"
+import { formatPeso } from "./store/storeUtils"
 
 export type ClientBooking = {
   id: string
@@ -12,6 +13,9 @@ export type ClientBooking = {
   status: string
   startDate: string | null
   requestedWorkAt?: string | null
+  budget?: number | null
+  reviewedAt?: string | null
+  awaitingClientDecision?: boolean
   siteVisit?: { requestedAt: string; scheduledAt: string | null; technician: { name: string } | null } | null
   createdAt: string
   assignedTechnicians: { id: string; name: string }[]
@@ -31,6 +35,10 @@ function date(value: string, time = false) {
   return new Intl.DateTimeFormat(undefined, time ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }).format(new Date(value))
 }
 
+function bookingStatus(booking: ClientBooking) {
+  return booking.awaitingClientDecision ? "Budget ready for review" : bookingLabels[booking.status] || booking.status
+}
+
 function technicianNames(booking: ClientBooking) {
   return booking.assignedTechnicians.map(technician => technician.name).join(", ") || "Not assigned"
 }
@@ -46,10 +54,17 @@ function Progress({ booking }: { booking: ClientBooking }) {
   )
 }
 
-export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSaved }: { bookings: ClientBooking[]; emptyMessage: string; onRatingSaved: () => Promise<void> }) {
+export type BookingContact = { email: string; phone: string }
+
+export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSaved, bookingContact }: { bookings: ClientBooking[]; emptyMessage: string; onRatingSaved: () => Promise<void>; bookingContact?: BookingContact }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [confirmCancellation, setConfirmCancellation] = useState(false)
+  const [busyAction, setBusyAction] = useState<"continue" | "cancel" | null>(null)
+  const [decisionError, setDecisionError] = useState("")
+  const [savedDecision, setSavedDecision] = useState<{ id: string; status: string } | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const selected = bookings.find(booking => booking.id === selectedId)
+  const selectedDecision = savedDecision?.id === selectedId ? savedDecision?.status : undefined
   const submittedDetails = selected?.description?.replace(
     /^(Selected offerings:[^\r\n]*\r?\n)(?:Offering prices:[^\r\n]*\r?\n)?(?:Estimated partial amount:[^\r\n]*\r?\n)?/m,
     '$1',
@@ -59,6 +74,28 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
     if (selected && !dialog.current?.open) dialog.current?.showModal()
     if (!selected && dialog.current?.open) dialog.current.close()
   }, [selected])
+
+  async function submitDecision(action: "continue" | "cancel") {
+    if (!selected?.reviewedAt || busyAction) return
+    setBusyAction(action)
+    setDecisionError("")
+    try {
+      const response = await fetch("/api/client/bookings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, bookingId: selected.id, reviewedAt: selected.reviewedAt }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Could not save your booking decision.")
+      setSavedDecision({ id: selected.id, status: result.status })
+      setConfirmCancellation(false)
+      await onRatingSaved()
+    } catch (error) {
+      setDecisionError(error instanceof Error ? error.message : "Could not save your booking decision.")
+    } finally {
+      setBusyAction(null)
+    }
+  }
 
   useEffect(() => {
     function openLinkedBooking() {
@@ -84,7 +121,7 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
                 <p className="text-xs font-semibold text-cyan-800">{booking.reference}</p>
                 <p className="mt-1 break-words text-sm font-bold text-slate-900">{booking.title}</p>
               </div>
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">{bookingLabels[booking.status] || booking.status}</span>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">{bookingStatus(booking)}</span>
             </div>
             <p className="break-words text-sm text-slate-700"><span className="font-semibold">Technician</span> · {technicianNames(booking)}</p>
             <Progress booking={booking} />
@@ -104,7 +141,7 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
                   <span className="block text-xs font-medium text-cyan-800">{booking.reference}</span>
                   <span className="mt-1 block break-words font-bold">{booking.title}</span>
                 </th>
-                <td className="px-4 py-4"><span className="inline-block rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">{bookingLabels[booking.status] || booking.status}</span></td>
+                <td className="px-4 py-4"><span className="inline-block rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">{bookingStatus(booking)}</span></td>
                 <td className="min-w-32 break-words px-4 py-4 text-slate-700">{technicianNames(booking)}</td>
                 <td className="w-40 px-4 py-4"><Progress booking={booking} /></td>
                 <td className="px-4 py-4"><button type="button" aria-haspopup="dialog" aria-label={`View details for ${booking.reference}`} onClick={() => setSelectedId(booking.id)} className="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-100">View details</button></td>
@@ -113,15 +150,53 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
           </tbody>
         </table>
       </div>
-      <dialog ref={dialog} aria-labelledby="client-booking-title" onClose={() => setSelectedId(null)} className="m-auto max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-slate-950/60">
+      <dialog ref={dialog} aria-labelledby="client-booking-title" onClose={() => {
+        setSelectedId(null)
+        setConfirmCancellation(false)
+        setDecisionError("")
+      }} className="m-auto max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-slate-950/60">
         {selected && <>
           <header className="sticky top-0 flex items-start justify-between gap-3 border-b border-slate-200 bg-white p-4 sm:p-5">
             <div><p className="text-xs font-semibold text-cyan-800">{selected.reference}</p><h2 id="client-booking-title" className="mt-1 break-words text-lg font-black text-slate-900">{selected.title}</h2></div>
             <button type="button" onClick={() => dialog.current?.close()} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold">Close</button>
           </header>
           <div className="space-y-4 p-4 sm:p-5">
+            {selected.budget != null && (
+              <section className="rounded-xl border border-yellow-200 bg-yellow-50 p-4">
+                <h3 className="text-sm font-bold text-slate-800">Budget allocation</h3>
+                <p className="mt-1 text-2xl font-black text-slate-950">{formatPeso(selected.budget, 2)}</p>
+                {bookingContact && <div className="mt-3 border-t border-yellow-200 pt-3 text-sm text-slate-700">
+                  <p className="font-semibold">Questions about this booking? Contact Elettro admin.</p>
+                  <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                    <a href={"mailto:" + bookingContact.email + "?subject=" + encodeURIComponent("Booking " + selected.reference)} className="break-all font-semibold underline">{bookingContact.email}</a>
+                    <a href={"tel:" + bookingContact.phone.replace(/[^+\d]/g, "")} className="font-semibold underline">{bookingContact.phone}</a>
+                  </div>
+                </div>}
+              </section>
+            )}
+            {selectedDecision && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+              {selectedDecision === "CANCELLED" ? "Your booking has been cancelled." : "Budget accepted. Elettro can now assign a technician."}
+            </p>}
+            {selected.awaitingClientDecision && !selectedDecision && (
+              <section className="space-y-2 border-t border-slate-200 pt-4">
+                {confirmCancellation ? <>
+                  <p className="text-sm text-slate-700">Cancel booking {selected.reference}? Elettro will be notified that you declined the proposed budget.</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={Boolean(busyAction)} onClick={() => submitDecision("cancel")} className="rounded-lg bg-red-700 px-3 py-2 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-60">{busyAction === "cancel" ? "Cancelling…" : "Confirm cancellation"}</button>
+                    <button type="button" disabled={Boolean(busyAction)} onClick={() => { setConfirmCancellation(false); setDecisionError("") }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold">Keep booking</button>
+                  </div>
+                </> : <>
+                  <p className="text-sm text-slate-700">Continue booking to accept this budget and move your booking into the project stage.</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={Boolean(busyAction)} onClick={() => submitDecision("continue")} className="rounded-lg bg-yellow-400 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-yellow-300 disabled:opacity-60">{busyAction === "continue" ? "Confirming?" : "Continue booking"}</button>
+                    <button type="button" disabled={Boolean(busyAction)} onClick={() => setConfirmCancellation(true)} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-60">Cancel booking</button>
+                  </div>
+                </>}
+              </section>
+            )}
+            {decisionError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{decisionError}</p>}
             <dl className="grid gap-3 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-2">
-              <div><dt className="font-bold">Status</dt><dd>{bookingLabels[selected.status] || selected.status}</dd></div>
+              <div><dt className="font-bold">Status</dt><dd>{selected.awaitingClientDecision && selectedDecision ? bookingLabels[selectedDecision] : bookingStatus(selected)}</dd></div>
               {selected.siteVisit && <div>
                 <dt className="font-bold">{selected.siteVisit.scheduledAt ? 'Confirmed site visit' : 'Requested site visit'}</dt>
                 <dd>{visitDate.format(new Date(selected.siteVisit.scheduledAt ?? selected.siteVisit.requestedAt))} (PH time)</dd>
@@ -132,7 +207,7 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
               <div><dt className="font-bold">Submitted</dt><dd>{date(selected.createdAt)}</dd></div>
               {selected.requestedWorkAt ? <>
                 <div><dt className="font-bold">Requested work schedule</dt><dd>{formatManilaSchedule(selected.requestedWorkAt)}</dd></div>
-                {selected.startDate && <div><dt className="font-bold">Confirmed work schedule</dt><dd>{formatManilaSchedule(selected.startDate)}</dd></div>}
+                {selected.startDate && <div><dt className="font-bold">{selected.status === "PENDING" && selectedDecision !== "APPROVED" ? "Proposed work schedule" : "Work schedule"}</dt><dd>{formatManilaSchedule(selected.startDate)}</dd></div>}
               </> : <div><dt className="font-bold">Preferred date</dt><dd>{selected.startDate ? date(selected.startDate) : "Not set"}</dd></div>}
             </dl>
             <section className="space-y-2 rounded-xl border border-slate-200 p-3">

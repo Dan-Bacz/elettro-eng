@@ -140,7 +140,7 @@ export default function AdminBookingDetailPage() {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h1 className="text-lg font-black text-slate-900">{booking.title}</h1>
-              <StatusBadge status={booking.status} />
+              <StatusBadge status={booking.status === 'PENDING' && booking.reviewedAt ? 'AWAITING_CLIENT' : booking.status} />
             </div>
             <div className="mt-1 text-xs text-slate-400">Created {formatDateTime(booking.createdAt)}</div>
           </div>
@@ -182,7 +182,7 @@ export default function AdminBookingDetailPage() {
                 <Detail label="Booking type" value="Direct service with client-supplied materials" />
                 <Detail label="Requested work schedule" value={formatManilaSchedule(booking.requestedWorkAt)} />
               </>}
-              <Detail label={booking.requestedWorkAt ? 'Confirmed work schedule' : 'Start Date'} value={booking.requestedWorkAt && booking.startDate ? formatManilaSchedule(booking.startDate) : formatDate(booking.startDate)} />
+              <Detail label={booking.requestedWorkAt ? (booking.status === 'PENDING' ? 'Proposed work schedule' : 'Work schedule') : 'Start Date'} value={booking.requestedWorkAt && booking.startDate ? formatManilaSchedule(booking.startDate) : formatDate(booking.startDate)} />
               <Detail label="End Date" value={formatDate(booking.endDate)} />
             </dl>
             {booking.description && (
@@ -237,13 +237,13 @@ export default function AdminBookingDetailPage() {
           {/* Approval */}
           {booking.status === 'PENDING' && (
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
-              <h2 className="text-sm font-black text-slate-900">Approval</h2>
+              <h2 className="text-sm font-black text-slate-900">Budget review</h2>
               <p className="mt-1 text-xs leading-5 text-slate-500">{visit
-                ? visit.submittedAt ? 'Review the submitted audit and allocate a budget before approving the project.' : 'Approval opens after the assigned technician submits the site visit audit.'
-                : booking.requestedWorkAt ? 'Review the work scope, quantities, and client-supplied materials. Confirm the work schedule and allocate a project budget.'
-                  : 'Review the request, allocate the project budget, then confirm the booking.'} The allocation is private to administrators.</p>
+                ? visit.submittedAt ? 'Review the submitted audit and allocate a budget.' : 'The technician must submit the site visit audit before you can send a budget.'
+                : booking.requestedWorkAt ? 'Review the scope and client-supplied materials, then propose a work schedule and budget.'
+                  : 'Review the request and allocate a budget.'} The client receives an SMS and decides whether to continue.</p>
               {booking.requestedWorkAt && <label className="mt-4 block text-xs font-bold text-slate-500">
-                Confirm work date and time (PH time)
+                Proposed work date and time (PH time)
                 <input type="datetime-local" value={workSchedule} onChange={(event) => setWorkSchedule(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
               </label>}
               <label className="mt-4 block text-xs font-bold text-slate-500" htmlFor="approval-budget">Allocated Budget (PHP)</label>
@@ -252,11 +252,11 @@ export default function AdminBookingDetailPage() {
                 <input id="approval-budget" type="number" min="1" step="0.01" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="e.g. 50000" className="w-full rounded-lg border border-slate-200 py-2 pl-8 pr-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-yellow-400" />
               </div>
               <button
-                onClick={() => post('approve', { budget: Number(budget), workSchedule })}
+                onClick={() => post('review', { budget: Number(budget), workSchedule })}
                 disabled={busy || !budget || Number(budget) <= 0 || Boolean(visit && !visit.submittedAt) || Boolean(booking.requestedWorkAt && !workSchedule)}
                 className="mt-3 w-full rounded-xl bg-yellow-400 px-4 py-2.5 text-xs font-bold text-black hover:bg-yellow-500 transition-colors disabled:opacity-50"
               >
-                {visit ? 'Approve Project with Budget' : 'Confirm Booking with Budget'}
+                {booking.reviewedAt ? 'Send updated budget for review' : 'Approve for client review'}
               </button>
             </div>
           )}
@@ -297,7 +297,7 @@ export default function AdminBookingDetailPage() {
           )}
 
           {/* Status update */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5">
+          {booking.status !== 'PENDING' && <div className="rounded-2xl border border-slate-200 bg-white p-5">
             <h2 className="text-sm font-black text-slate-900">Project Status</h2>
             {teamLocked ? (
 <p className="mt-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-500 leading-relaxed">
@@ -320,7 +320,7 @@ export default function AdminBookingDetailPage() {
             >
               Save {teamLocked ? 'Budget' : 'Status & Budget'}
             </button>
-          </div>
+          </div>}
 
           {/* Client card */}
           {booking.client && (

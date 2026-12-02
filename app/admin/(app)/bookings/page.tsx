@@ -208,6 +208,7 @@ export default function AdminBookingsPage() {
                 <tbody className="divide-y divide-slate-100">
                   {visible.map(booking => {
                     const details = readRequestDetails(booking.description)
+                    const displayStatus = booking.status === 'PENDING' && booking.reviewedAt ? 'AWAITING_CLIENT' : booking.status
                     const preferredDate = details.preferredDate || (booking.startDate ? formatDate(booking.startDate) : 'Not set')
                     return (
                       <tr key={booking.id} className="align-top hover:bg-slate-50">
@@ -216,11 +217,11 @@ export default function AdminBookingsPage() {
                           <span className="mt-1 block font-bold text-slate-900 [overflow-wrap:anywhere]">{booking.title}</span>
                           <span className="mt-1 block text-xs text-slate-600">Submitted {formatDate(booking.createdAt)}</span>
                           <span className="mt-2 block text-xs text-slate-700 [overflow-wrap:anywhere] lg:hidden">{booking.client?.name || 'Client'} · {preferredDate}{details.preferredTime ? ` · ${details.preferredTime}` : ''}</span>
-                          <span className="mt-2 inline-block lg:hidden"><StatusBadge status={booking.status} /></span>
+                          <span className="mt-2 inline-block lg:hidden"><StatusBadge status={displayStatus} /></span>
                         </th>
                         <td className="hidden px-3 py-3 text-slate-700 [overflow-wrap:anywhere] lg:table-cell">{booking.client?.name || 'Client'}</td>
                         <td className="hidden px-3 py-3 text-slate-700 [overflow-wrap:anywhere] lg:table-cell">{preferredDate}{details.preferredTime && <span className="block text-xs">{details.preferredTime}</span>}</td>
-                        <td className="hidden px-3 py-3 lg:table-cell"><StatusBadge status={booking.status} /></td>
+                        <td className="hidden px-3 py-3 lg:table-cell"><StatusBadge status={displayStatus} /></td>
                         <td className="px-2 py-3 text-right lg:px-3">
                           <Link href={`/admin/bookings/${booking.id}`} aria-label={`View details for ${bookingReference(booking.id)}`} className="inline-flex rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-bold text-cyan-900 hover:bg-cyan-100">View<span className="ml-1 hidden xl:inline">details</span></Link>
                         </td>
@@ -259,7 +260,7 @@ export default function AdminBookingsPage() {
                     <td>{booking.client?.name || 'Client'}</td>
                     <td>{formatDate(booking.createdAt)}</td>
                     <td>{details.preferredDate || (booking.startDate ? formatDate(booking.startDate) : 'Not set')}{details.preferredTime && <><br />{details.preferredTime}</>}</td>
-                    <td>{booking.status === 'PENDING' ? 'Under review' : booking.status.replaceAll('_', ' ')}</td>
+                    <td>{booking.status === 'PENDING' ? (booking.reviewedAt ? 'Awaiting client decision' : 'Under review') : booking.status.replaceAll('_', ' ')}</td>
                   </tr>
                 )
               })}</tbody>

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { formatDeliveryTime, riderDeliveryLabel } from "@/lib/rider-delivery-status"
 import { watchOrderUpdates } from "@/lib/order-refresh"
 
-import ClientBookingsTable, { bookingLabels as BOOKING_STATUS_LABELS, type ClientBooking as Booking } from "@/components/client/ClientBookingsTable"
+import ClientBookingsTable, { bookingLabels as BOOKING_STATUS_LABELS, type BookingContact, type ClientBooking as Booking } from "@/components/client/ClientBookingsTable"
 import StaffRatingForm, { type StaffRating } from "@/components/client/StaffRatingForm"
 
 type Order = {
@@ -55,6 +55,7 @@ type Notification = {
 }
 
 type DashboardData = {
+  bookingContact?: BookingContact
   user: { id: string; name: string; email: string; phone: string | null; emailVerifiedAt: string | null }
   counts: { bookings: number; pendingBookings: number; activeBookings: number; orders: number; awaitingOrders: number }
   bookings: Booking[]
@@ -361,7 +362,7 @@ export default function ClientDashboardPage() {
               </select>
             </div>
           </div>
-          <ClientBookingsTable bookings={filteredBookings} onRatingSaved={loadDashboard} emptyMessage={data.bookings.length ? "No bookings match your filters." : "You have not submitted any service bookings yet."} />
+          <ClientBookingsTable bookings={filteredBookings} bookingContact={data.bookingContact} onRatingSaved={loadDashboard} emptyMessage={data.bookings.length ? "No bookings match your filters." : "You have not submitted any service bookings yet."} />
         </section>
 
         <section id="orders" className="rounded-2xl border border-gray-200 bg-white shadow-sm">

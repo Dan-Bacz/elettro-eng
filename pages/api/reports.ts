@@ -130,7 +130,7 @@ export default async function handler(req: any, res: any) {
           where: { id: booking.id },
           select: { status: true, siteVisit: { select: { tasks: true } } },
         })
-        if (!current || current.status === 'COMPLETED' || (user.role === 'TECH' && current.status === 'CANCELLED')) {
+        if (!current || current.status === 'COMPLETED' || current.status === 'CANCELLED') {
           return { error: 'This project is closed.' }
         }
         if (current.siteVisit && (user.role !== 'TECH' || !['ASSIGNED', 'IN_PROGRESS'].includes(current.status))) {

@@ -4,6 +4,8 @@ import { requireVerifiedClient } from '../../../lib/client-auth'
 import { prisma } from '../../../lib/prisma'
 import { isSikatPayTestOrder, SIKATPAY_LIVE_PENDING } from '../../../lib/sikatpay-test-status'
 import { canStartSikatPayLive, isSikatPayLiveMode } from '../../../lib/sikatpay-test'
+import { COMPANY } from '@/components/client/siteData'
+import { isAwaitingClientDecision } from '@/lib/client-booking-budget'
 
 function reference(prefix: 'ELT' | 'ORD', id: string) {
   return `${prefix}-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}`
@@ -17,7 +19,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const client = await requireVerifiedClient(req, res)
     if (!client) return
 
-    const [bookings, orders, notifications] = await Promise.all([
+    const [bookings, orders, notifications, contactSettings] = await Promise.all([
       prisma.booking.findMany({
         where: { clientId: client.id },
         orderBy: { createdAt: 'desc' },
@@ -59,7 +61,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         orderBy: { createdAt: 'desc' },
         take: 50,
       }),
+      prisma.setting.findMany({
+        where: { key: { in: ['adminEmail', 'supportEmail', 'supportPhone'] } },
+        select: { key: true, value: true },
+      }),
     ])
+    const contact = Object.fromEntries(contactSettings.map(({ key, value }) => [key, value?.trim()]))
 
     const pendingBookings = bookings.filter((booking) => booking.status === 'PENDING').length
     const activeBookings = bookings.filter((booking) =>
@@ -69,6 +76,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     return res.status(200).json({
       user: client,
+      bookingContact: { email: contact.adminEmail || contact.supportEmail || COMPANY.email, phone: contact.supportPhone || COMPANY.phone },
       counts: {
         bookings: bookings.length,
         pendingBookings,
@@ -77,10 +85,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         awaitingOrders,
       },
       bookings: bookings.map((booking) => {
-        const { budget: _privateAdminBudget, ...clientBooking } = booking
+        const { budget, ...clientBooking } = booking
         return ({
         ...clientBooking,
         reference: reference('ELT', booking.id),
+        budget: (booking.reviewedAt || booking.status !== 'PENDING') && budget != null && budget > 0 ? budget : null,
+        awaitingClientDecision: isAwaitingClientDecision(booking),
         progress: booking.status === 'COMPLETED' ? 100 : booking.reports[0]?.progress ?? null,
         assignedTechnicians: Array.from(new Map(
           [
