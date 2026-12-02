@@ -138,7 +138,7 @@ export default async function AdminEWalletPage() {
                   <tr key={(credit.siteVisit ? 'visit-' : 'order-') + credit.id} className="transition-colors hover:bg-slate-50">
                     <td className="whitespace-nowrap px-5 py-3">
                       <span className="font-semibold">{credit.siteVisit ? 'ELT' : 'ORD'}-{credit.id.replaceAll('-', '').slice(0, 8).toUpperCase()}</span>
-                      <p className="mt-1 text-xs text-slate-600">{credit.siteVisit ? 'Site-visit convenience fee' : 'Product order'}</p>
+                      <p className="mt-1 text-xs text-slate-600">{credit.siteVisit ? 'Site visit fee' : 'Product order'}</p>
                       {credit.awaitingOrder && <p className="text-xs text-slate-600">Order confirmation pending</p>}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3">{paymentDate.format(credit.paidAt)}</td>

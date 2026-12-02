@@ -131,6 +131,7 @@ export default function AdminReportsPage() {
     URL.revokeObjectURL(url)
   }
 
+  const filterControl = "mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-emerald-700 focus:outline focus:outline-2 focus:outline-offset-1 focus:outline-emerald-700"
   const summary = data?.summary || {}
   const metrics = [
     ['Total sales income', money(summary.totalSalesRevenue), 'POS + successful client orders'],
@@ -145,9 +146,19 @@ export default function AdminReportsPage() {
     <div ref={reportPage} className="department-report-page space-y-6">
       <DepartmentReportStyles />
 
-      <section className="reports-print-hidden relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-[#122b35] to-[#08727f] p-6 text-white shadow-[0_28px_60px_-30px_rgba(15,23,42,0.85)] sm:p-8">
-        <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-cyan-300/20 blur-3xl" /><div className="absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-amber-300/10 blur-3xl" />
-        <div className="relative flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between"><div className="max-w-2xl"><div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-100"><span className="h-2 w-2 rounded-full bg-emerald-300" /> Executive reporting</div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">Reports</h1><p className="mt-3 text-sm leading-6 text-slate-300">One printable view of sales, warehouse, deliveries, projects, technicians, clients, and workforce activity across Elettro.</p></div><div className="reports-print-hidden flex flex-wrap gap-3"><button type="button" onClick={() => void printReport()} disabled={loading || !data || Boolean(error)} className="rounded-xl bg-white px-4 py-3 text-xs font-black text-slate-900 transition hover:bg-cyan-50 disabled:opacity-50">Print selected report</button><button type="button" onClick={exportCsv} disabled={loading || !data || Boolean(error)} className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-black text-white transition hover:bg-white/20">Export CSV</button></div></div>
+      <header className="reports-print-hidden relative isolate overflow-hidden rounded-[1.75rem] bg-[#101918] p-5 text-white shadow-lg shadow-slate-900/10 sm:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,#285249,transparent_65%)]" />
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <span aria-hidden="true" className="mb-4 block h-1 w-10 rounded-full bg-yellow-400" />
+            <h1 className="text-4xl font-black tracking-tight sm:text-5xl">Reports</h1>
+            <p className="mt-2 text-sm text-slate-300">Sales, warehouse, service projects, and workforce activity</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={exportCsv} disabled={loading || !data || Boolean(error)} className="rounded-xl border border-white/25 px-4 py-2.5 text-sm font-bold transition-colors hover:bg-white/10 disabled:opacity-50">Export CSV</button>
+            <button type="button" onClick={() => void printReport()} disabled={loading || !data || Boolean(error)} className="rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-yellow-300 disabled:opacity-50">Print report</button>
+          </div>
+        </div>
         {report === 'all' && !loading && !error && data && (
           <dl className="relative mt-7 grid grid-cols-2 gap-x-5 gap-y-5 border-t border-white/20 pt-5 sm:grid-cols-3 2xl:grid-cols-6">
             {metrics.map(([label, value, note]) => (
@@ -159,12 +170,34 @@ export default function AdminReportsPage() {
             ))}
           </dl>
         )}
-      </section>
+      </header>
 
-      <section className="reports-print-hidden border-b border-slate-200 px-1 pb-5"><div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-700">Report controls</p><h2 className="mt-1 text-lg font-black text-slate-950">Choose a reporting period</h2><p className="mt-1 text-xs text-slate-500">Leave both dates blank to include the complete system history.</p></div><div className="flex flex-col gap-3 sm:flex-row sm:items-end"><label className="text-xs font-bold text-slate-600">From<input type="date" value={startDate} onChange={event => setStartDate(event.target.value)} className="mt-1 block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-cyan-500" /></label><label className="text-xs font-bold text-slate-600">To<input type="date" value={endDate} onChange={event => setEndDate(event.target.value)} className="mt-1 block rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-cyan-500" /></label><button type="button" onClick={() => void load(startDate, endDate)} className="rounded-xl bg-slate-950 px-4 py-3 text-xs font-black text-white transition hover:bg-cyan-800">Generate report</button></div></div><div className="mt-4 grid gap-3 border-t border-slate-100 pt-4 md:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)]"><label className="text-xs font-bold text-slate-600">Report type<select value={report} onChange={event => setReport(event.target.value as ReportType)} className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-cyan-500">{Object.entries(REPORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label className="text-xs font-bold text-slate-600">Search records<input value={query} onChange={event => setQuery(event.target.value)} placeholder="Filter records by name, reference, role, status, or department…" className="mt-1 block w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-cyan-500 focus:bg-white" /></label></div></section>
+      <form onSubmit={event => { event.preventDefault(); void load(startDate, endDate) }} className="reports-print-hidden border-b border-slate-200 pb-6">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-lg font-black tracking-tight text-slate-950">Report filters</h2>
+          <p className="text-xs text-slate-600">Leave dates blank for all recorded time.</p>
+        </div>
+        <div className="mt-3 grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.4fr)_auto]">
+          <label className="min-w-0 text-xs font-bold text-slate-700">From
+            <input type="date" value={startDate} onChange={event => setStartDate(event.target.value)} className={filterControl} />
+          </label>
+          <label className="min-w-0 text-xs font-bold text-slate-700">To
+            <input type="date" value={endDate} onChange={event => setEndDate(event.target.value)} className={filterControl} />
+          </label>
+          <label className="min-w-0 text-xs font-bold text-slate-700">Report type
+            <select value={report} onChange={event => setReport(event.target.value as ReportType)} className={filterControl}>
+              {Object.entries(REPORTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+          <label className="min-w-0 text-xs font-bold text-slate-700">Search records
+            <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, reference, or status" className={filterControl} />
+          </label>
+          <button type="submit" disabled={loading} className="min-h-11 rounded-xl bg-[#173830] px-4 py-2 text-sm font-bold text-white hover:bg-[#244b41] disabled:opacity-50 sm:col-span-2 xl:col-span-1">Generate report</button>
+        </div>
+      </form>
 
       {error && <div role="alert" className="reports-print-hidden rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">{error}</div>}
-      {loading && <p role="status" className="reports-print-hidden text-sm text-slate-600">Loading report?</p>}
+      {loading && <p role="status" className="reports-print-hidden text-sm text-slate-600">Loading report...</p>}
 
       {!loading && !error && data && <>
         {!error && (
@@ -187,9 +220,29 @@ export default function AdminReportsPage() {
           </div>
         )}
 
-        {report === 'all' && <section className="reports-print-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex flex-col gap-1 border-b border-slate-100 pb-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-700">Report coverage</p><h2 className="mt-1 text-xl font-black text-slate-950">System activity overview</h2></div><span className="text-xs font-bold text-slate-500">{data.period.startDate || data.period.endDate ? `${data.period.startDate || 'Beginning'} → ${data.period.endDate || 'Latest'}` : 'All recorded time'}</span></div><div className="mt-5 grid gap-4 md:grid-cols-4"><div className="rounded-2xl bg-cyan-50 p-4"><p className="text-[10px] font-black uppercase tracking-wider text-cyan-700">Technician reports</p><p className="mt-2 text-2xl font-black text-cyan-950">{summary.technicianReportCount || 0}</p><p className="mt-1 text-xs text-cyan-800">Progress updates submitted</p></div><div className="rounded-2xl bg-amber-50 p-4"><p className="text-[10px] font-black uppercase tracking-wider text-amber-700">Warehouse releases</p><p className="mt-2 text-2xl font-black text-amber-950">{summary.releaseCount || 0}</p><p className="mt-1 text-xs text-amber-800">Materials released</p></div><div className="rounded-2xl bg-emerald-50 p-4"><p className="text-[10px] font-black uppercase tracking-wider text-emerald-700">Inventory movements</p><p className="mt-2 text-2xl font-black text-emerald-950">{summary.movementCount || 0}</p><p className="mt-1 text-xs text-emerald-800">Stock audit events</p></div><div className="rounded-2xl bg-violet-50 p-4"><p className="text-[10px] font-black uppercase tracking-wider text-violet-700">Inventory value</p><p className="mt-2 text-2xl font-black text-violet-950">{money(summary.inventoryValue)}</p><p className="mt-1 text-xs text-violet-800">Based on buy price</p></div></div></section>}
+        {report === 'all' && <section className="reports-print-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-4">
+            <h2 className="text-xl font-black tracking-tight text-slate-950">System activity overview</h2>
+            <p className="text-xs font-semibold text-slate-600">
+              {data.period.startDate || data.period.endDate ? `${data.period.startDate || 'Beginning'} to ${data.period.endDate || 'Latest'}` : 'All recorded time'}
+            </p>
+          </div>
+          <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 lg:grid-cols-4">
+            {([
+              ['Technician reports', summary.technicianReportCount || 0],
+              ['Warehouse releases', summary.releaseCount || 0],
+              ['Inventory movements', summary.movementCount || 0],
+              ['Inventory value at buy price', money(summary.inventoryValue)],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="min-w-0 border-l-2 border-emerald-700/25 pl-3">
+                <dt className="text-xs font-semibold text-slate-600">{label}</dt>
+                <dd className="mt-1 break-words text-2xl font-black tabular-nums text-slate-950">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>}
 
-        <div className={`department-print-table-group grid gap-6 ${report === 'all' ? 'xl:grid-cols-2' : ''}`}>
+        <div className="department-print-table-group grid gap-7">
           {shows('sales') && <ReportTable title="Sales & client orders" eyebrow="Sales department" count={filtered.orders.length + filtered.sales.length}><table className="w-full min-w-[700px] text-left text-xs"><thead><tr><th>Record</th><th>Status</th><th>Customer / cashier</th><th>Amount</th><th>Date</th></tr></thead><tbody>{filtered.sales.map(item => <tr key={`sale-${item.id}`}><td className="font-black">Counter · {item.reference}</td><td><Status value="COMPLETED" /></td><td>{item.customerName || item.createdBy?.name || 'Walk-in customer'}</td><td className="font-black">{money(item.total)}</td><td>{dateLabel(item.createdAt)}</td></tr>)}{filtered.orders.map(item => <tr key={`order-${item.id}`}><td className="font-black">Order · {item.id.slice(0, 8)}</td><td><Status value={`${item.status} / ${item.deliveryStatus}`} /></td><td>{item.clientName || item.client?.name || 'Client'}</td><td className="font-black">{money(item.total)}</td><td>{dateLabel(item.createdAt)}</td></tr>)}</tbody></table></ReportTable>}
           {shows('warehouse') && <ReportTable title="Warehouse requests & releases" eyebrow="Materials control" count={filtered.requests.length + filtered.releases.length}><table className="w-full min-w-[700px] text-left text-xs"><thead><tr><th>Reference</th><th>Type</th><th>Status</th><th>Requester / worker</th><th>Date</th></tr></thead><tbody>{filtered.requests.map(item => <tr key={`request-${item.id}`}><td className="font-black">{item.reference}</td><td>{item.source}</td><td><Status value={item.status} /></td><td>{item.requester?.name || '—'}</td><td>{dateLabel(item.createdAt)}</td></tr>)}{filtered.releases.map(item => <tr key={`release-${item.id}`}><td className="font-black">{item.receiptNumber}</td><td>RELEASE</td><td><Status value="RELEASED" /></td><td>{item.releasedBy?.name || '—'}</td><td>{dateLabel(item.createdAt)}</td></tr>)}</tbody></table></ReportTable>}
           {shows('inventory') && <ReportTable title="Inventory materials" eyebrow="Warehouse stock" count={filtered.inventory.length}><table className="w-full min-w-[720px] text-left text-xs"><thead><tr><th>Material</th><th>SKU</th><th>Category</th><th>Stock</th><th>Reorder level</th><th>Value</th></tr></thead><tbody>{filtered.inventory.map(item => <tr key={item.id}><td className="font-black">{item.name}</td><td>{item.sku || '—'}</td><td>{item.category || 'General'}</td><td><span className={`font-black ${item.quantity <= item.reorderLevel ? 'text-red-600' : 'text-emerald-700'}`}>{item.quantity} {item.unit || 'units'}</span></td><td>{item.reorderLevel}</td><td className="font-black">{money(item.quantity * Number(item.buyPrice || 0))}</td></tr>)}</tbody></table></ReportTable>}
@@ -209,5 +262,19 @@ function Status({ value }: { value?: string }) {
 }
 
 function ReportTable({ title, eyebrow, count, children }: { title: string; eyebrow: string; count: number; children: React.ReactNode }) {
-  return <section className="reports-print-card min-w-0 border-t border-slate-200"><div className="department-print-table-heading flex items-end justify-between border-b border-slate-100 px-5 py-4"><div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-700">{eyebrow}</p><h2 className="mt-1 text-lg font-black text-slate-950">{title}</h2></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600">{count} records</span></div><div className="report-table overflow-x-auto">{children}</div></section>
+  return (
+    <section className="reports-print-card min-w-0 border-t border-slate-200">
+      <div className="department-print-table-heading flex flex-wrap items-end justify-between gap-2 py-4">
+        <div>
+          <p className="text-xs font-semibold text-emerald-800">{eyebrow}</p>
+          <h2 className="mt-1 text-lg font-black tracking-tight text-slate-950">{title}</h2>
+        </div>
+        <span className="text-xs font-semibold tabular-nums text-slate-600">{count} records</span>
+      </div>
+      <div tabIndex={0} role="region" aria-label={title} className="report-table overflow-x-auto rounded-xl bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700 [&_tbody_tr:hover]:bg-emerald-50/70 [&_tbody_tr:nth-child(even)]:bg-slate-50/80">
+        {children}
+      </div>
+      {count === 0 && <p className="py-4 text-sm text-slate-600">No matching records.</p>}
+    </section>
+  )
 }

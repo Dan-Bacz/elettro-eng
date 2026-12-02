@@ -52,7 +52,7 @@ export async function createSiteVisitCheckout(clientId: string, payload: SiteVis
     redirect: 'error',
     signal: AbortSignal.timeout(8000),
     body: JSON.stringify({
-      amount, order_id: reference, description: 'Elettro site visit convenience fee',
+      amount, order_id: reference, description: 'Elettro site visit fee',
       success_url: new URL('/client/bookings?visitPayment=' + draft.id, appUrl).href,
       cancel_url: new URL('/client/bookings?visitCheckoutCanceled=1', appUrl).href,
     }),
@@ -131,7 +131,7 @@ export async function confirmSiteVisitPayment(tx: Prisma.TransactionClient, targ
   }
   await tx.notification.create({ data: {
     userId: visit.booking.clientId, type: 'BOOKING', title: 'Site visit fee paid',
-    message: `SikatPay confirmed your ₱${SITE_VISIT_FEE_PHP} site visit convenience fee.`,
+    message: `SikatPay confirmed your ₱${SITE_VISIT_FEE_PHP} site visit fee.`,
     link: '/client/bookings#booking-' + target.bookingId,
   } })
 }
@@ -196,7 +196,7 @@ export async function startSiteVisitPayment(bookingId: string, clientId: string)
     body: JSON.stringify({
       amount: SITE_VISIT_FEE_CENTAVOS,
       order_id: reference(),
-      description: 'Elettro site visit convenience fee',
+      description: 'Elettro site visit fee',
       success_url: returnUrl.href,
       cancel_url: cancelUrl.href,
     }),

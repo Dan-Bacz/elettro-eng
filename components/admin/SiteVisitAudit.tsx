@@ -68,7 +68,7 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
     <p className="text-sm"><strong>Confirmed site visit</strong> {visit.scheduledAt ? time.format(new Date(visit.scheduledAt)) : 'Awaiting confirmation'}</p>
     {visit.technician && <p className="text-sm"><strong>Visit technician</strong> {visit.technician.name}</p>}
     {admin && visit.feeSikatPayRequired && <div className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm">
-      <p className="font-bold">₱{SITE_VISIT_FEE_PHP} SikatPay convenience fee</p>
+      <p className="font-bold">₱{SITE_VISIT_FEE_PHP} site visit fee (SikatPay)</p>
       <p>{visit.feeVerifiedAt ? 'Payment confirmed by SikatPay' : 'Awaiting SikatPay confirmation'}</p>
       {visit.feeSikatPayPaymentId && <p className="break-all">Payment ID <strong>{visit.feeSikatPayPaymentId}</strong></p>}
     </div>}
