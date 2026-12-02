@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import SalesLetterhead from '../../../../components/sales/SalesLetterhead'
+import { getReportPreparer } from '@/lib/report-preparer'
 import { useRouter } from 'next/navigation'
 
 type RequestRow = {
@@ -125,7 +126,7 @@ export default function AdminMaterialsRequestsPage() {
   const [dateOrder, setDateOrder] = useState<'newest' | 'oldest'>('newest')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [decisionError, setDecisionError] = useState('')
-  const [printTarget, setPrintTarget] = useState<PrintTarget | null>(null)
+  const [printTarget, setPrintTarget] = useState<(PrintTarget & { preparedBy: string }) | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const printDocument = useRef<HTMLElement>(null)
   const selected = requests.find((request) => request.id === selectedId)
@@ -154,7 +155,8 @@ export default function AdminMaterialsRequestsPage() {
   }, [])
 
   async function print(target: PrintTarget) {
-    flushSync(() => setPrintTarget(target))
+    const preparedBy = await getReportPreparer('Administration')
+    flushSync(() => setPrintTarget({ ...target, preparedBy }))
     await printDocument.current?.querySelector('img')?.decode().catch(() => {})
     window.print()
   }
@@ -376,6 +378,7 @@ export default function AdminMaterialsRequestsPage() {
           <header className="mb-5">
             <SalesLetterhead />
             <h1 className="elettro-document-title">{printTarget.kind === 'register' ? 'Materials Request Register' : 'Warehouse Materials Request'}</h1>
+            <p className="break-words"><strong>Prepared by</strong> {printTarget.preparedBy}</p>
             <p className="break-words">{printTarget.kind === 'register' ? `${printTarget.rows.length.toLocaleString()} requests. ${printTarget.criteria.join(' / ')}` : printTarget.request.reference}</p>
           </header>
           {printTarget.kind === 'register' ? (

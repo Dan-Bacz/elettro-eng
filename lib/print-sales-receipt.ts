@@ -73,7 +73,7 @@ export function printSalesReceipt(sale: PrintableSale, receipt: Window | null): 
     <div><dt>Receipt reference</dt><dd>${reference}</dd></div>
     <div><dt>Issued on</dt><dd>${new Date(sale.createdAt).toLocaleString()}</dd></div>
     <div><dt>Customer</dt><dd>${escapeHtml(sale.customerName || 'Walk-in customer')}</dd></div>
-    <div><dt>Sales Department Officer</dt><dd>${escapeHtml(sale.createdBy?.name || 'Sales staff')}</dd></div>
+    <div><dt>Prepared by</dt><dd>${escapeHtml(sale.createdBy?.name || 'Sales staff')}</dd></div>
     ${sale.customerContact ? `<div><dt>Customer contact</dt><dd>${escapeHtml(sale.customerContact)}</dd></div>` : ''}
   </dl>
 </header>

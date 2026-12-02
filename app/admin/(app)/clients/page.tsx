@@ -180,7 +180,6 @@ export default function AdminClientsPage() {
         <section ref={printDocument} className="hidden print:block">
           <DepartmentReportPrint
             title="Client Register"
-            officerLabel="Prepared by"
             preparedBy={{ name: printTarget.preparer, role: 'ADMIN' }}
             period={{ startDate: '', endDate: '' }}
             filterNote={`${printTarget.rows.length} ${printTarget.rows.length === 1 ? 'client' : 'clients'}${printTarget.search ? ` · Search: ${printTarget.search}` : ''}`}

@@ -16,13 +16,11 @@ function reportingPeriod({ startDate, endDate }: ReportPeriod) {
 
 export default function DepartmentReportPrint({
   title,
-  officerLabel,
   preparedBy,
   period,
   filterNote,
 }: {
   title: string
-  officerLabel: string
   preparedBy: ReportPreparer
   period: ReportPeriod
   filterNote?: string
@@ -33,7 +31,7 @@ export default function DepartmentReportPrint({
       <h1 className="elettro-document-title">{title}</h1>
       <dl className="department-print-meta">
         <div>
-          <dt>{officerLabel}</dt>
+          <dt>Prepared by</dt>
           <dd>{preparedBy.name}</dd>
         </div>
         <div>

@@ -552,7 +552,7 @@ export default function AdminInventoryPage() {
       </div>
       {printTarget && (
         <section ref={printDocument} className="hidden print:block">
-          <DepartmentReportPrint title={printTarget.title} officerLabel="Prepared by" preparedBy={{ name: printTarget.preparer, role: 'ADMIN' }} period={{ startDate: '', endDate: '' }} filterNote={printTarget.note} />
+          <DepartmentReportPrint title={printTarget.title} preparedBy={{ name: printTarget.preparer, role: 'ADMIN' }} period={{ startDate: '', endDate: '' }} filterNote={printTarget.note} />
           {!!printTarget.details?.length && (
             <dl className="department-print-meta mt-4">
               {printTarget.details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="whitespace-pre-wrap">{value}</dd></div>)}

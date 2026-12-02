@@ -99,7 +99,9 @@ export default function SalesReports() {
     const rows: string[][] = [['Type', 'Reference', 'Customer', 'Items', 'Status', 'Amount', 'Date']]
     data.sales.forEach(sale => rows.push(['POS sale', sale.reference, sale.customerName || 'Walk-in customer', sale.items.map(item => `${item.quantity} × ${item.name}`).join(' · '), 'COMPLETED', String(sale.total), dateLabel(sale.createdAt)]))
     data.successfulOrders.forEach(order => rows.push(['Client order', `ORD-${order.id.slice(0, 8).toUpperCase()}`, order.clientName, order.items.map(item => `${item.quantity} × ${item.name}`).join(' · '), 'SUCCESSFUL', String(order.total), dateLabel(order.createdAt)]))
-    const csv = rows.map(row => row.map(cell => `"${String(cell || '').replaceAll('"', '""')}"`).join(',')).join('\n')
+    const preparer = data.preparedBy.name
+    const safePreparer = /^[\s=+@-]/.test(preparer) ? "'" + preparer : preparer
+    const csv = rows.map((row, index) => [...row, index === 0 ? 'Prepared by' : safePreparer]).map(row => row.map(cell => `"${String(cell || '').replaceAll('"', '""')}"`).join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
     const link = document.createElement('a')
     link.href = url
@@ -166,10 +168,10 @@ export default function SalesReports() {
       {loading && <div className="reports-print-hidden grid gap-4 sm:grid-cols-3">{[1, 2, 3].map(item => <div key={item} className="h-32 animate-pulse rounded-2xl bg-slate-200" />)}</div>}
 
       {!loading && data && filtered && <>
+        <p className="reports-print-hidden text-sm text-slate-600"><strong>Prepared by</strong> {data.preparedBy.name}</p>
         {!error && (
           <DepartmentReportPrint
             title={printReports[printReport].title}
-            officerLabel={data.preparedBy.role === 'SALES' ? 'Sales Department Officer' : 'Prepared by'}
             preparedBy={data.preparedBy}
             period={data.period}
             filterNote={query.trim() ? `Transaction filter ?${query.trim()}? ? Summary covers the full reporting period.` : undefined}

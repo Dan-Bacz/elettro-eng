@@ -606,7 +606,6 @@ export default function AdminProjectsPage() {
         <section ref={printDocument} className="hidden print:block">
           <DepartmentReportPrint
             title="Project Register"
-            officerLabel="Prepared by"
             preparedBy={{ name: printTarget.preparedBy, role: 'ADMIN' }}
             period={{ startDate: '', endDate: '' }}
             filterNote={printTarget.filters}

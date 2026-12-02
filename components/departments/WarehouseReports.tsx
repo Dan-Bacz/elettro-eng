@@ -91,7 +91,9 @@ export default function WarehouseReports() {
     data.releases.forEach(item => rows.push(['Release', item.receiptNumber, 'RELEASED', item.releasedBy?.name || '', String(item.items?.reduce((sum: number, line: any) => sum + line.quantity, 0) || 0), '', dateLabel(item.createdAt)]))
     data.movements.forEach(item => rows.push(['Stock movement', item.inventoryItem?.name || '', item.type, item.worker?.name || '', String(item.quantity), `${item.stockBefore} → ${item.stockAfter}`, dateLabel(item.createdAt)]))
     data.receipts.forEach(item => rows.push(['Receipt', item.reference, 'RELEASED', item.snapshot?.warehouseWorker || '', '', '', dateLabel(item.createdAt)]))
-    const csv = rows.map(row => row.map(cell => `"${String(cell || '').replaceAll('"', '""')}"`).join(',')).join('\n')
+    const preparer = data.preparedBy.name
+    const safePreparer = /^[\s=+@-]/.test(preparer) ? "'" + preparer : preparer
+    const csv = rows.map((row, index) => [...row, index === 0 ? 'Prepared by' : safePreparer]).map(row => row.map(cell => `"${String(cell || '').replaceAll('"', '""')}"`).join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
     const link = document.createElement('a')
     link.href = url
@@ -157,10 +159,10 @@ export default function WarehouseReports() {
       {loading && <p role="status" className="reports-print-hidden px-4 py-5 text-sm text-slate-600">Loading warehouse report...</p>}
 
       {!loading && data && <>
+        <p className="reports-print-hidden text-sm text-slate-600"><strong>Prepared by</strong> {data.preparedBy.name}</p>
         {!error && (
           <DepartmentReportPrint
             title={printReports[printReport].title}
-            officerLabel={data.preparedBy.role === 'WAREHOUSE' ? 'Warehouse Department Officer' : 'Prepared by'}
             preparedBy={data.preparedBy}
             period={data.period}
             filterNote={query.trim() ? (

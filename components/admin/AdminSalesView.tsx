@@ -175,7 +175,7 @@ export default function AdminSalesView({ view }: { view: View }) {
         <button type="button" onClick={() => void printList()} disabled={loading || preparingPrint || !rows.length || !!error} className="rounded-lg bg-cyan-800 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{preparingPrint ? 'Preparing…' : 'Print list'}</button>
       </div>
       {printState && <div ref={printHeader} className="hidden print:block">
-        <DepartmentReportPrint title={`${title.title} register`} officerLabel="Prepared by" preparedBy={{ name: printState.preparer, role: 'ADMIN' }} period={{ startDate: '', endDate: '' }} filterNote={printState.note} />
+        <DepartmentReportPrint title={`${title.title} register`} preparedBy={{ name: printState.preparer, role: 'ADMIN' }} period={{ startDate: '', endDate: '' }} filterNote={printState.note} />
       </div>}
       {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
       {loading ? <p role="status" className="p-4 text-sm text-slate-600">Loading records…</p> : !visibleRows.length ? (

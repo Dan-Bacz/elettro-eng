@@ -237,7 +237,6 @@ export default function AdminBookingsPage() {
         <section ref={printDocument} className="hidden print:block">
           <DepartmentReportPrint
             title="Bookings Register"
-            officerLabel="Prepared by"
             preparedBy={{ name: printTarget.preparer, role: 'ADMIN' }}
             period={{ startDate: '', endDate: '' }}
             filterNote={printTarget.filters}

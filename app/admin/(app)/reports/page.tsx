@@ -122,7 +122,9 @@ export default function AdminReportsPage() {
     if (shows('workforce')) filtered.users.forEach(item => rows.push(['Worker', item.name, item.status, item.role, '', '', dateLabel(item.createdAt)]))
     if (shows('technician')) filtered.technicianReports.forEach(item => rows.push(['Technician progress report', item.booking?.title || '', item.progress == null ? '' : `${item.progress}%`, item.author?.name || '', '', '', dateLabel(item.createdAt)]))
     if (shows('movement')) filtered.movements.forEach(item => rows.push(['Inventory movement', item.inventoryItem?.name || '', item.type, item.worker?.name || '', String(item.quantity), '', dateLabel(item.createdAt)]))
-    const csv = rows.map(row => row.map(cell => `"${String(cell || '').replaceAll('"', '""')}"`).join(',')).join('\n')
+    const preparer = data.preparedBy.name
+    const safePreparer = /^[\s=+@-]/.test(preparer) ? "'" + preparer : preparer
+    const csv = rows.map((row, index) => [...row, index === 0 ? 'Prepared by' : safePreparer]).map(row => row.map(cell => `"${String(cell || '').replaceAll('"', '""')}"`).join(',')).join('\n')
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
     const link = document.createElement('a')
     link.href = url
@@ -156,10 +158,10 @@ export default function AdminReportsPage() {
       {loading && <div className="reports-print-hidden grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[1, 2, 3, 4, 5, 6].map(item => <div key={item} className="h-32 animate-pulse rounded-2xl bg-slate-200" />)}</div>}
 
       {!loading && !error && data && <>
+        <p className="reports-print-hidden text-sm text-slate-600"><strong>Prepared by</strong> {data.preparedBy.name}</p>
         {!error && (
           <DepartmentReportPrint
             title={report === 'all' ? 'Administration Report' : REPORTS[report]}
-            officerLabel="Prepared by"
             preparedBy={data.preparedBy}
             period={data.period}
             filterNote={query.trim() ? `Search filter: "${query.trim()}"${report === 'all' ? '. Summary covers the full reporting period.' : ''}` : undefined}

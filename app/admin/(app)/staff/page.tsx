@@ -195,7 +195,6 @@ export default function DepartmentStaffPage() {
         <section ref={printDocument} className="hidden print:block">
           <DepartmentReportPrint
             title="Staff Register"
-            officerLabel="Prepared by"
             preparedBy={{ name: printTarget.preparedBy, role: 'ADMIN' }}
             period={{ startDate: '', endDate: '' }}
             filterNote={`${printTarget.rows.length} ${printTarget.rows.length === 1 ? 'worker' : 'workers'}${printTarget.search ? ` · Search: ${printTarget.search}` : ''}`}

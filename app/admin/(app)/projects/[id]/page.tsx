@@ -294,7 +294,6 @@ export default function AdminProjectDetailPage() {
         <section ref={printDocument} className="project-print-document hidden print:block">
           <DepartmentReportPrint
             title="Project Details Report"
-            officerLabel="Prepared by"
             preparedBy={{ name: preparedBy, role: 'ADMIN' }}
             period={{ startDate: '', endDate: '' }}
             filterNote={`Project #${(booking.project?.id || booking.id).slice(0, 8).toUpperCase()}`}

@@ -1,9 +1,10 @@
 import type { OrderObj } from '../admin/types'
 import SalesLetterhead from './SalesLetterhead'
 
-type PrintSelection =
+type PrintSelection = (
   | { kind: 'list'; orders: OrderObj[]; criteria: string[] }
   | { kind: 'order'; order: OrderObj }
+) & { preparedBy: string }
 
 const money = (amount: number) => amount.toLocaleString('en-PH', { style: 'currency', currency: 'PHP' })
 const date = (value: string) => new Date(value).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })
@@ -35,6 +36,7 @@ export default function SalesOrderPrint({ selection }: { selection: PrintSelecti
       <header>
         <SalesLetterhead />
         <h1 className="elettro-document-title">{order ? 'Client Order Details' : 'Client Orders Register'}</h1>
+        <p className="break-words"><strong>Prepared by</strong> {selection.preparedBy}</p>
         {selection.kind === 'list' && (
           <p className="break-words">{selection.orders.length.toLocaleString()} orders. {selection.criteria.join(' / ')}</p>
         )}

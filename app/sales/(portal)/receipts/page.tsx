@@ -301,7 +301,7 @@ export default function SalesReceiptsPage() {
                   ['Request reference', viewingRelease.request.reference],
                   ['Request source', viewingRelease.request.source.toLowerCase().replace(/_/g, ' ')],
                   ['Released on', formatDate(viewingRelease.createdAt)],
-                  ['Warehouse Officer', viewingRelease.releasedBy.name],
+                  ['Prepared by', viewingRelease.releasedBy.name],
                   ['Sales Department Officer', viewingRelease.salesRecipient?.name || 'Awaiting handover'],
                   ['Handover status', viewingRelease.receivedBySalesId ? `Received on ${formatDate(viewingRelease.receivedBySalesAt)}` : 'Awaiting handover'],
                 ].map(([label, value]) => (

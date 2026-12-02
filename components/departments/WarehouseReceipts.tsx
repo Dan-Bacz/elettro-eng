@@ -246,7 +246,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
                       <span className="font-bold text-slate-800">{snap.requestingUser || snap.salesRequester || '—'}</span>
                     </div>
                     <div>
-                      <span className="block font-bold text-slate-400 uppercase text-[9px]">Warehouse Officer</span>
+                      <span className="block font-bold text-slate-400 uppercase text-[9px]">Prepared by</span>
                       <span className="font-bold text-slate-800">{snap.warehouseOfficer || snap.warehouseWorker || '—'}</span>
                     </div>
                     {snap.projectReference && (
@@ -355,7 +355,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
             <SalesLetterhead />
             <h2 className="elettro-document-title">Warehouse Receipt Register</h2>
             <div className="warehouse-receipt-meta">
-              <div><strong>{register.preparedBy.role === 'WAREHOUSE' ? 'Warehouse Department Officer' : 'Prepared by'}</strong><div>{register.preparedBy.name}</div></div>
+              <div><strong>Prepared by</strong><div>{register.preparedBy.name}</div></div>
               <div><strong>Receipts on record</strong><div>{register.receipts.length.toLocaleString()}</div></div>
             </div>
           </header>

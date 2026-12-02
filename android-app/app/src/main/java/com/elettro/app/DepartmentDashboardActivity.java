@@ -535,8 +535,13 @@ public class DepartmentDashboardActivity extends AppCompatActivity {
                         if (summary.length() > 0) summary.append("\n\n");
                         summary.append(receipt.optString("reference"));
                         JSONObject snapshot = receipt.optJSONObject("snapshot");
-                        if (snapshot != null) summary.append("\n").append(snapshot.optString("requestReference"))
-                                .append(" · ").append(snapshot.optString("releaseDate"));
+                        if (snapshot != null) {
+                            summary.append("\n").append(snapshot.optString("requestReference"))
+                                    .append(" · ").append(snapshot.optString("releaseDate"));
+                        }
+                        String preparer = snapshot == null ? "" : snapshot.optString("warehouseOfficer").trim();
+                        if (preparer.isEmpty() && snapshot != null) preparer = snapshot.optString("warehouseWorker").trim();
+                        summary.append("\nPrepared by ").append(preparer.isEmpty() ? "Warehouse staff" : preparer);
                     }
                 }
                 String message = summary.length() == 0 ? "No receipts found." : summary.toString();
