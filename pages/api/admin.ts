@@ -1,4 +1,5 @@
 import { PrismaClient, Role } from '@prisma/client'
+import { parseManilaVisitTime } from '@/lib/site-visit'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { sendTechnicianApprovalNotification } from '../../lib/email'
@@ -96,17 +97,17 @@ export default async function handler(req: any, res: any) {
       }
 
       if (['assign', 'add_technician', 'update_status'].includes(action)) {
-        const visit = await prisma.siteVisit.findUnique({
-          where: { bookingId: String(bookingId ?? '') },
-          select: { booking: { select: { status: true, project: { select: { id: true } } } } },
+        const booking = await prisma.booking.findUnique({
+          where: { id: String(bookingId ?? '') },
+          select: { status: true, requestedWorkAt: true, siteVisit: { select: { bookingId: true } }, project: { select: { id: true } } },
         })
-        if (visit && (visit.booking.status === 'PENDING' || !visit.booking.project)) {
-          return res.status(409).json({ error: 'Review the site visit audit and approve the project before assigning or updating project work.' })
+        if ((booking?.siteVisit || booking?.requestedWorkAt) && (booking.status === 'PENDING' || !booking.project)) {
+          return res.status(409).json({ error: 'Review and approve the booking with a budget before assigning or updating project work.' })
         }
-        if (visit && action !== 'update_status' && ['COMPLETED', 'CANCELLED'].includes(visit.booking.status)) {
+        if ((booking?.siteVisit || booking?.requestedWorkAt) && action !== 'update_status' && ['COMPLETED', 'CANCELLED'].includes(booking.status)) {
           return res.status(409).json({ error: 'This project is closed for assignment changes.' })
         }
-        if (visit && action === 'update_status' && status && status !== visit.booking.status &&
+        if (booking?.siteVisit && action === 'update_status' && status && status !== booking.status &&
             !(user.role === 'TECH' && status === 'CANCELLED')) {
           return res.status(409).json({ error: 'Use project assignment and the audited checklist reports to advance this project.' })
         }
@@ -233,12 +234,27 @@ export default async function handler(req: any, res: any) {
         if (!Number.isFinite(allocatedBudget) || allocatedBudget <= 0) {
           return res.status(400).json({ error: 'Allocate a budget in Philippine pesos before confirming this booking.' })
         }
-        const b = await prisma.$transaction(async tx => {
+        const result = await prisma.$transaction(async tx => {
           const current = await tx.booking.findUnique({ where: { id: bookingId }, include: { siteVisit: true } })
-          if (!current || (current.siteVisit && (current.status !== 'PENDING' || !current.siteVisit.submittedAt))) return null
+          if (!current || current.status !== 'PENDING') return { error: 'Only pending bookings can be approved.' }
+          if (current.siteVisit && !current.siteVisit.submittedAt) return { error: 'Review the submitted site visit audit before approval.' }
+          let confirmedWorkAt: Date | undefined
+          if (current.requestedWorkAt) {
+            const schedule = typeof req.body.workSchedule === 'string' ? req.body.workSchedule : ''
+            const [date, time, extra] = schedule.split('T')
+            const scheduled = extra === undefined ? parseManilaVisitTime(date, time) : null
+            if (!scheduled || scheduled.getTime() <= Date.now()) return { error: 'Choose a future work date and time in Philippine time.' }
+            const day = new Date(date + 'T00:00:00Z')
+            if (day.getUTCDay() === 0 || time < '06:00' || time > '18:00') {
+              return { error: 'Schedule work Monday to Saturday, between 6:00 AM and 6:00 PM.' }
+            }
+            const blackout = await tx.bookingBlackoutDate.findUnique({ where: { date: day }, select: { reason: true } })
+            if (blackout) return { error: blackout.reason || 'This date is fully booked.' }
+            confirmedWorkAt = scheduled
+          }
           const approved = await tx.booking.update({
             where: { id: bookingId },
-            data: { status: 'APPROVED', budget: allocatedBudget },
+            data: { status: 'APPROVED', budget: allocatedBudget, startDate: confirmedWorkAt },
             include: { client: true, assignedTo: true },
           })
           const project = {
@@ -246,9 +262,10 @@ export default async function handler(req: any, res: any) {
             startDate: approved.startDate, endDate: approved.endDate, status: 'APPROVED' as const,
           }
           await tx.project.upsert({ where: { bookingId }, create: { bookingId, ...project }, update: project })
-          return approved
+          return { approved }
         }, { isolationLevel: 'Serializable' })
-        if (!b) return res.status(409).json({ error: 'Approve only a pending booking with a submitted site visit audit.' })
+        if (!result.approved) return res.status(409).json({ error: result.error })
+        const b = result.approved
         if (b.clientId) {
           await notifyUser(b.clientId, 'BOOKING', 'Booking Approved', `Your booking "${b.title}" has been approved and converted into a project.`, '/client')
           void sendTextbeeSms(
@@ -269,7 +286,7 @@ export default async function handler(req: any, res: any) {
       if (action === 'assign') {
         const booking = await prisma.booking.findUnique({
           where: { id: bookingId },
-          select: { assignedToId: true, title: true, description: true, startDate: true, endDate: true }
+          select: { assignedToId: true, title: true, description: true, startDate: true, endDate: true, requestedWorkAt: true }
         })
         if (!booking) return res.status(404).json({ error: 'Booking not found' })
 
@@ -281,7 +298,7 @@ export default async function handler(req: any, res: any) {
           dataToUpdate.assignedToId = null
           dataToUpdate.status = 'APPROVED'
         }
-        if (startDate) dataToUpdate.startDate = new Date(startDate)
+        if (startDate && !booking.requestedWorkAt) dataToUpdate.startDate = new Date(startDate)
         if (endDate) dataToUpdate.endDate = new Date(endDate)
 
         const { b, assigned } = await prisma.$transaction(async tx => {

@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from '../../../../../components/admin/type
 import type { BookingObj, UserObj } from '../../../../../components/admin/types'
 import { formatPeso } from '@/components/client/store/storeUtils'
 import SiteVisitAudit, { type SiteVisitRecord } from '@/components/admin/SiteVisitAudit'
+import { formatManilaSchedule, manilaVisitInput } from '@/lib/site-visit'
 
 export default function AdminBookingDetailPage() {
   const params = useParams<{ id: string }>()
@@ -21,6 +22,7 @@ export default function AdminBookingDetailPage() {
   const [message, setMessage] = useState('')
   const [newStatus, setNewStatus] = useState('')
   const [budget, setBudget] = useState('')
+  const [workSchedule, setWorkSchedule] = useState('')
   const [techId, setTechId] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -44,6 +46,7 @@ export default function AdminBookingDetailPage() {
       setBooking(b)
       setNewStatus(b.status || '')
       setBudget(b.budget != null ? String(b.budget) : '')
+      setWorkSchedule(b.requestedWorkAt ? manilaVisitInput(b.startDate ?? b.requestedWorkAt) : '')
       setTechId(b.assignedToId || '')
       setStartDate(b.startDate ? b.startDate.slice(0, 10) : '')
       setEndDate(b.endDate ? b.endDate.slice(0, 10) : '')
@@ -66,6 +69,7 @@ export default function AdminBookingDetailPage() {
   async function post(action: string, body: Record<string, any> = {}) {
     setBusy(true)
     setMessage('')
+    setError('')
     try {
       const res = await fetch('/api/admin', {
         method: 'POST',
@@ -174,11 +178,15 @@ export default function AdminBookingDetailPage() {
                 booking.client ? `${booking.client.name} (${booking.client.email})${booking.client.phone ? ` · ${booking.client.phone}` : ''}` : '—'
               } />
               <Detail label="Allocated Budget" value={booking.budget != null ? formatPeso(booking.budget, 2) : 'Not allocated'} />
-              <Detail label="Start Date" value={formatDate(booking.startDate)} />
+              {booking.requestedWorkAt && <>
+                <Detail label="Booking type" value="Direct service with client-supplied materials" />
+                <Detail label="Requested work schedule" value={formatManilaSchedule(booking.requestedWorkAt)} />
+              </>}
+              <Detail label={booking.requestedWorkAt ? 'Confirmed work schedule' : 'Start Date'} value={booking.requestedWorkAt && booking.startDate ? formatManilaSchedule(booking.startDate) : formatDate(booking.startDate)} />
               <Detail label="End Date" value={formatDate(booking.endDate)} />
             </dl>
             {booking.description && (
-              <div className="mt-4 rounded-xl bg-slate-50 p-4 text-xs text-slate-600">{booking.description}</div>
+              <div className="mt-4 whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 text-xs text-slate-600">{booking.description}</div>
             )}
           </div>
 
@@ -232,15 +240,20 @@ export default function AdminBookingDetailPage() {
               <h2 className="text-sm font-black text-slate-900">Approval</h2>
               <p className="mt-1 text-xs leading-5 text-slate-500">{visit
                 ? visit.submittedAt ? 'Review the submitted audit and allocate a budget before approving the project.' : 'Approval opens after the assigned technician submits the site visit audit.'
-                : 'Review the request, allocate the project budget, then confirm the booking.'} The allocation is private to administrators.</p>
+                : booking.requestedWorkAt ? 'Review the work scope, quantities, and client-supplied materials. Confirm the work schedule and allocate a project budget.'
+                  : 'Review the request, allocate the project budget, then confirm the booking.'} The allocation is private to administrators.</p>
+              {booking.requestedWorkAt && <label className="mt-4 block text-xs font-bold text-slate-500">
+                Confirm work date and time (PH time)
+                <input type="datetime-local" value={workSchedule} onChange={(event) => setWorkSchedule(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+              </label>}
               <label className="mt-4 block text-xs font-bold text-slate-500" htmlFor="approval-budget">Allocated Budget (PHP)</label>
               <div className="relative mt-1">
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-black text-slate-400">₱</span>
                 <input id="approval-budget" type="number" min="1" step="0.01" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="e.g. 50000" className="w-full rounded-lg border border-slate-200 py-2 pl-8 pr-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-yellow-400" />
               </div>
               <button
-                onClick={() => post('approve', { budget: Number(budget) })}
-                disabled={busy || !budget || Number(budget) <= 0 || Boolean(visit && !visit.submittedAt)}
+                onClick={() => post('approve', { budget: Number(budget), workSchedule })}
+                disabled={busy || !budget || Number(budget) <= 0 || Boolean(visit && !visit.submittedAt) || Boolean(booking.requestedWorkAt && !workSchedule)}
                 className="mt-3 w-full rounded-xl bg-yellow-400 px-4 py-2.5 text-xs font-bold text-black hover:bg-yellow-500 transition-colors disabled:opacity-50"
               >
                 {visit ? 'Approve Project with Budget' : 'Confirm Booking with Budget'}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
+import { formatManilaSchedule } from "@/lib/site-visit"
 
 export type ClientBooking = {
   id: string
@@ -10,6 +11,7 @@ export type ClientBooking = {
   description: string | null
   status: string
   startDate: string | null
+  requestedWorkAt?: string | null
   siteVisit?: { requestedAt: string; scheduledAt: string | null; technician: { name: string } | null } | null
   createdAt: string
   assignedTechnicians: { id: string; name: string }[]
@@ -128,7 +130,10 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
               </div>}
               <div><dt className="font-bold">Assigned technician</dt><dd>{technicianNames(selected)}</dd></div>
               <div><dt className="font-bold">Submitted</dt><dd>{date(selected.createdAt)}</dd></div>
-              <div><dt className="font-bold">Preferred date</dt><dd>{selected.startDate ? date(selected.startDate) : "Not set"}</dd></div>
+              {selected.requestedWorkAt ? <>
+                <div><dt className="font-bold">Requested work schedule</dt><dd>{formatManilaSchedule(selected.requestedWorkAt)}</dd></div>
+                {selected.startDate && <div><dt className="font-bold">Confirmed work schedule</dt><dd>{formatManilaSchedule(selected.startDate)}</dd></div>}
+              </> : <div><dt className="font-bold">Preferred date</dt><dd>{selected.startDate ? date(selected.startDate) : "Not set"}</dd></div>}
             </dl>
             <section className="space-y-2 rounded-xl border border-slate-200 p-3">
               <h3 className="text-sm font-bold">Project progress</h3>

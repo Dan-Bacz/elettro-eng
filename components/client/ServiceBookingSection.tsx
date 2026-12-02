@@ -18,6 +18,7 @@ type FormState = {
   preferredDate: string
   preferredTime: string
   description: string
+  clientMaterials: string
 }
 
 const INITIAL_FORM: FormState = {
@@ -32,10 +33,14 @@ const INITIAL_FORM: FormState = {
   preferredDate: "",
   preferredTime: "",
   description: "",
+  clientMaterials: "",
 }
 
 function ServiceBookingForm({ service }: { service: Service }) {
   const router = useRouter()
+  const [bookingMode, setBookingMode] = useState<"site-visit" | "direct">("site-visit")
+  const [quantities, setQuantities] = useState<Record<string, string>>({})
+  const direct = bookingMode === "direct"
   const [selectedOfferings, setSelectedOfferings] = useState<string[]>([])
   const [otherSelected, setOtherSelected] = useState(false)
   const [otherSpecified, setOtherSpecified] = useState("")
@@ -145,6 +150,14 @@ function ServiceBookingForm({ service }: { service: Service }) {
     if (!form.buildingType) next.buildingType = "Please select a building type."
     if (selectedOfferings.length === 0 && !otherSelected) next.offerings = "Please select at least one offering."
     if (otherSelected && !otherSpecified.trim()) next.other = "Please specify your requirement."
+    if (direct) {
+      const work = [...selectedOfferings, ...(otherSelected ? ["Other"] : [])]
+      if (work.some((name) => !Number.isFinite(Number(quantities[name])) || Number(quantities[name]) <= 0)) {
+        next.quantities = "Enter a positive quantity for each selected offering."
+      }
+      if (!form.description.trim()) next.description = "Describe what needs to be done and where the work is needed."
+      if (!form.clientMaterials.trim()) next.clientMaterials = "List the materials you already have, including quantities and specifications."
+    }
     if (!form.preferredDate) next.preferredDate = "Please choose a preferred date."
     if (form.preferredDate) {
       const chosen = new Date(`${form.preferredDate}T00:00:00.000Z`)
@@ -157,7 +170,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
       if (hour < 6 || hour > 18 || (hour === 18 && minute > 0)) next.preferredTime = "Choose a time between 6:00 AM and 6:00 PM."
       else if (form.preferredDate && !next.preferredDate) {
         const visitTime = parseManilaVisitTime(form.preferredDate, form.preferredTime)
-        if (!visitTime || visitTime.getTime() <= Date.now()) next.preferredTime = "Choose a future site visit date and time."
+        if (!visitTime || visitTime.getTime() <= Date.now()) next.preferredTime = "Choose a future date and time."
       }
     }
     return next
@@ -180,6 +193,11 @@ function ServiceBookingForm({ service }: { service: Service }) {
           email: form.email,
           phone: form.phone,
           service: service.title,
+          bookingMode,
+          ...(direct ? {
+            quantities: [...selectedOfferings, ...(otherSelected ? ["Other"] : [])].map((name) => Number(quantities[name])),
+            clientMaterials: form.clientMaterials,
+          } : {}),
           province: form.province,
           cityMunicipality: form.cityMunicipality,
           barangay: form.barangay,
@@ -204,6 +222,21 @@ function ServiceBookingForm({ service }: { service: Service }) {
 
   return (
     <form onSubmit={handleSubmit} className="client-mobile-fields space-y-5 sm:space-y-7 [&_input]:min-w-0 [&_select]:min-w-0">
+      <fieldset className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8">
+        <legend className="sr-only">Booking type</legend>
+        <p className="text-xl font-black tracking-tight sm:text-2xl">How would you like to book?</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {([
+            ["site-visit", "Request a site visit", "A technician assesses the work before the project is approved."],
+            ["direct", "Book the service directly", "You have the materials and want to request a date for the work."],
+          ] as const).map(([mode, title, detail]) => (
+            <label key={mode} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 has-[:checked]:border-yellow-500 has-[:checked]:bg-yellow-50">
+              <input type="radio" name="bookingMode" value={mode} checked={bookingMode === mode} onChange={() => setBookingMode(mode)} className="mt-1 size-4 shrink-0 accent-yellow-500" />
+              <span><strong className="block text-sm">{title}</strong><span className="mt-1 block text-sm text-slate-600">{detail}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <section id="booking-work" aria-labelledby="booking-work-title" className="scroll-mt-24 space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-8">
         <fieldset>
           <legend id="booking-work-title" className="text-xl font-black tracking-tight sm:text-2xl">Select the work you need</legend>
@@ -276,6 +309,24 @@ function ServiceBookingForm({ service }: { service: Service }) {
           )}
           {errors.offerings && <p className="mt-1.5 text-xs text-red-600">{errors.offerings}</p>}
         </fieldset>
+        {direct && (selectedOfferings.length > 0 || otherSelected) && (
+          <fieldset className="rounded-xl bg-[#f5f5ef] p-4">
+            <legend className="px-1 text-sm font-black">Quantity for each selected offering</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[...selectedOfferings, ...(otherSelected ? ["Other"] : [])].map((name) => (
+                <label key={name} className="text-sm font-semibold">
+                  {name} <span className="text-red-600">*</span>
+                  <input type="number" step="any" inputMode="decimal" value={quantities[name] ?? ""} onChange={(event) => {
+                    const quantity = event.target.value
+                    setQuantities((current) => ({ ...current, [name]: quantity }))
+                    setErrors((current) => ({ ...current, quantities: "" }))
+                  }} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
+                </label>
+              ))}
+            </div>
+            {errors.quantities && <p className="mt-2 text-sm text-red-700">{errors.quantities}</p>}
+          </fieldset>
+        )}
       </section>
 
       <section id="booking-project" aria-labelledby="booking-project-title" className="scroll-mt-24 space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-8">
@@ -417,7 +468,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
         {/* Description */}
         <div>
           <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-desc">
-            Project Description
+            Project Description {direct && <span className="text-red-500">*</span>}
           </label>
           <textarea
             id="ib-desc"
@@ -425,9 +476,18 @@ function ServiceBookingForm({ service }: { service: Service }) {
             onChange={(e) => updateField("description", e.target.value)}
             placeholder="Describe the work needed, special requirements, or any other details..."
             rows={4}
+            maxLength={direct ? 3000 : undefined}
             className="w-full px-4 py-3 rounded-lg border border-gray-300 bg-slate-50 text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-colors resize-y"
           />
+          {errors.description && direct && <p className="mt-1 text-xs text-red-600">{errors.description}</p>}
         </div>
+        {direct && <div>
+          <label htmlFor="ib-materials" className="mb-1.5 block text-sm font-semibold">Materials you already have <span className="text-red-500">*</span></label>
+          <textarea id="ib-materials" rows={3} maxLength={3000} value={form.clientMaterials} onChange={(event) => updateField("clientMaterials", event.target.value)}
+            placeholder="Example: 2 × 20 A single-pole circuit breakers, 1 compatible panel, 10 m of cable"
+            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm" />
+          {errors.clientMaterials && <p className="mt-1 text-xs text-red-600">{errors.clientMaterials}</p>}
+        </div>}
 
         {/* Optional attachment */}
         <div>
@@ -451,13 +511,13 @@ function ServiceBookingForm({ service }: { service: Service }) {
 
       <section id="booking-visit" aria-labelledby="booking-visit-title" className="scroll-mt-24 space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-8">
         <div>
-          <h2 id="booking-visit-title" className="text-xl font-black tracking-tight sm:text-2xl">Site visit schedule</h2>
+          <h2 id="booking-visit-title" className="text-xl font-black tracking-tight sm:text-2xl">{direct ? "Work schedule" : "Site visit schedule"}</h2>
           <p className="mt-1 text-sm text-slate-600">Choose your preferred date and time in Philippine time. Elettro will confirm your schedule.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-date">
-              Preferred site visit date <span className="text-red-500">*</span>
+              Preferred {direct ? "work" : "site visit"} date <span className="text-red-500">*</span>
             </label>
             <input
               id="ib-date"
@@ -479,7 +539,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
           </div>
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-time">
-              Preferred site visit time <span className="text-red-500">*</span>
+              Preferred {direct ? "work" : "site visit"} time <span className="text-red-500">*</span>
             </label>
             <input
               id="ib-time"

@@ -33,7 +33,20 @@ export default async function handler(req: any, res: any) {
     installations,
     offerings,
     attachment,
+    bookingMode = 'site-visit',
+    quantities,
+    clientMaterials,
   } = req.body || {}
+
+  if (bookingMode !== 'site-visit' && bookingMode !== 'direct') {
+    return res.status(400).json({ error: 'Choose a booking type.' })
+  }
+  const direct = bookingMode === 'direct'
+  const scope = typeof description === 'string' ? description.trim() : ''
+  const materials = typeof clientMaterials === 'string' ? clientMaterials.trim() : ''
+  if (direct && (!scope || scope.length > 3000 || !materials || materials.length > 3000)) {
+    return res.status(400).json({ error: 'Enter the project scope and the materials you already have. Each field supports up to 3,000 characters.' })
+  }
 
   if (!service || !String(service).trim()) {
     return res.status(400).json({ error: 'Please select a service' })
@@ -41,8 +54,8 @@ export default async function handler(req: any, res: any) {
 
   const cleanDate = String(preferredDate || '').trim()
   const cleanTime = String(preferredTime || '').trim()
-  const visitTime = parseManilaVisitTime(cleanDate, cleanTime)
-  if (!visitTime || visitTime.getTime() <= Date.now()) return res.status(400).json({ error: 'Choose a future site visit date and time in Philippine time.' })
+  const requestedAt = parseManilaVisitTime(cleanDate, cleanTime)
+  if (!requestedAt || requestedAt.getTime() <= Date.now()) return res.status(400).json({ error: 'Choose a future date and time in Philippine time.' })
   const bookingDay = new Date(`${cleanDate}T00:00:00.000Z`)
   const [hour, minute] = cleanTime.split(':').map(Number)
   if (bookingDay.getUTCDay() === 0) return res.status(400).json({ error: 'Bookings are unavailable every Sunday.' })
@@ -75,7 +88,7 @@ export default async function handler(req: any, res: any) {
       ? locationParts.join(', ')
       : String(projectLocation || '').trim()
 
-    if (!cleanProjectLocation) {
+    if (!cleanProjectLocation || (direct && locationParts.length !== 4)) {
       return res.status(400).json({ error: 'Please provide the complete Mindanao booking address.' })
     }
 
@@ -94,18 +107,24 @@ export default async function handler(req: any, res: any) {
       : Array.isArray(installations) && installations.length
         ? installations.map((i: string) => String(i).trim()).filter(Boolean)
         : []
+    if (direct && (!selectedOffers.length || selectedOffers.length > 30 || selectedOffers.some((name: string) => name.length > 300) ||
+      new Set(selectedOffers).size !== selectedOffers.length || !Array.isArray(quantities) || quantities.length !== selectedOffers.length ||
+      quantities.some((quantity: unknown) => typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0))) {
+      return res.status(400).json({ error: 'Enter a positive quantity for each selected offering.' })
+    }
 
     const details = [
       cleanName ? `Client name: ${cleanName}` : '',
       cleanEmail ? `Client email: ${cleanEmail}` : '',
       phone ? `Client phone: ${String(phone).trim()}` : '',
-      selectedOffers.length ? `Selected offerings: ${selectedOffers.join(', ')}` : '',
+      direct ? 'Booking type: Direct service (client-supplied materials)' : '',
+      selectedOffers.length ? `Selected offerings: ${selectedOffers.map((name: string, index: number) => direct ? name + ' × ' + quantities[index] : name).join(', ')}` : '',
       buildingType ? `Building type: ${String(buildingType).trim()}` : '',
       `Location: ${cleanProjectLocation}`,
       preferredDate ? `Preferred date: ${String(preferredDate).trim()}` : '',
       preferredTime ? `Preferred time: ${String(preferredTime).trim()}` : '',
       cleanQuestions.length ? `Booking questions:\n${cleanQuestions.map((item: { offering: string; question: string; answer: string }) => `- ${item.offering}: ${item.question}\n  Answer: ${item.answer}`).join('\n')}` : '',
-      description ? String(description).trim() : '',
+      direct ? `Project scope:\n${scope}\nClient-supplied materials:\n${materials}` : scope,
       attachmentUrl ? `Attachment: ${attachmentUrl}` : '',
     ]
       .filter(Boolean)
@@ -118,7 +137,7 @@ export default async function handler(req: any, res: any) {
           title,
           description: details || null,
           status: 'PENDING',
-          siteVisit: { create: { requestedAt: visitTime } },
+          ...(direct ? { requestedWorkAt: requestedAt } : { siteVisit: { create: { requestedAt } } }),
         },
       })
 

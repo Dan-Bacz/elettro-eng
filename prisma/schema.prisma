@@ -96,6 +96,7 @@ model Booking {
   assignedToId         String?
   assignedTo           User?                @relation("AssignedBookings", fields: [assignedToId], references: [id])
   startDate            DateTime?
+  requestedWorkAt      DateTime?
   endDate              DateTime?
   budget               Float?
   createdAt            DateTime             @default(now())

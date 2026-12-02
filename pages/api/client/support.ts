@@ -35,7 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     } else if (/(book|booking|request|schedule|appointment)/.test(lower)) {
       reply = "To book a service, open View Services, choose a service, select an offering, answer the project questions, and submit your preferred schedule and Mindanao project address."
     } else if (/(price|cost|budget|estimate|fee|peso|₱)/.test(lower)) {
-      reply = "Service pricing is confirmed after project review and a site visit. Open View Services to choose an offering and request a visit."
+      reply = "Service pricing is confirmed after project review. Open View Services to request a site visit or book directly if you already have the materials."
     } else if (/(service|install|repair|maintenance|solar|lighting|wiring)/.test(lower)) {
       reply = `Elettro provides ${SERVICES.map((item) => item.title).join(', ')}. Open View Services to compare offerings and start a booking request.`
     } else if (/(order|product|stock|material|buy|purchase)/.test(lower)) {

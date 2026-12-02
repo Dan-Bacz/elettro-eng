@@ -8,7 +8,7 @@ import { formatDate, formatDateTime } from '../../../components/admin/types'
 import { formatPeso } from '@/components/client/store/storeUtils'
 import ReportPhotoPicker, { ReportPhotoGallery } from '@/components/ReportPhotoPicker'
 import { MAX_REPORT_PHOTOS, readReportPhotos } from '@/lib/report-photos'
-import { completedSiteTasks, siteWorkChecklist } from '@/lib/site-visit'
+import { completedSiteTasks, formatManilaSchedule, siteWorkChecklist } from '@/lib/site-visit'
 
 type TechPayload = {
   tech: UserObj
@@ -248,7 +248,7 @@ export default function TechnicianJobsPage() {
             <div className="space-y-4 p-4 sm:p-6">
               <dl className="grid gap-3 rounded-xl bg-slate-50 p-4 text-xs text-slate-700 sm:grid-cols-2">
                 <div><dt className="font-semibold text-slate-600">Client</dt><dd className="mt-1 font-bold">{b.client?.name || 'Client'}</dd></div>
-                <div><dt className="font-semibold text-slate-600">Schedule</dt><dd className="mt-1 font-bold">{formatDate(b.startDate)} to {formatDate(b.endDate)}</dd></div>
+                <div><dt className="font-semibold text-slate-600">Schedule</dt><dd className="mt-1 font-bold">{b.requestedWorkAt && b.startDate ? formatManilaSchedule(b.startDate) : `${formatDate(b.startDate)} to ${formatDate(b.endDate)}`}</dd></div>
                 <div><dt className="font-semibold text-slate-600">Status</dt><dd className="mt-1"><StatusBadge status={b.status} /></dd></div>
                 <div><dt className="font-semibold text-slate-600">Budget</dt><dd className="mt-1 font-bold">{b.budget != null ? formatPeso(b.budget, 2) : 'Not set'}</dd></div>
               </dl>

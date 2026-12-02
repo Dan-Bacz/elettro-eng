@@ -46,9 +46,9 @@ export default function ServiceDetail({ service, clientMode = false }: { service
           <aside className="rounded-[1.75rem] bg-[#172522] p-6 text-white sm:p-7 xl:sticky xl:top-24">
             <h2 className="text-lg font-black">What happens next</h2>
             <ol className="mt-4 space-y-4 text-sm leading-relaxed text-slate-300">
-              <li className="border-l-2 border-yellow-400 pl-4"><strong className="block text-white">Request a visit</strong>Choose the work you need and your preferred time.</li>
-              <li className="border-l-2 border-white/25 pl-4"><strong className="block text-white">Meet your technician</strong>We confirm the schedule and assess the project on site.</li>
-              <li className="border-l-2 border-white/25 pl-4"><strong className="block text-white">Project review</strong>Elettro reviews the scope before approving the work.</li>
+              <li className="border-l-2 border-yellow-400 pl-4"><strong className="block text-white">Choose how to book</strong>Request a site visit, or book directly if you have the materials.</li>
+              <li className="border-l-2 border-white/25 pl-4"><strong className="block text-white">Share project details</strong>Tell us what work you need and choose a preferred date and time.</li>
+              <li className="border-l-2 border-white/25 pl-4"><strong className="block text-white">Follow your booking</strong>Check My Bookings for schedule confirmation and project updates.</li>
             </ol>
           </aside>
         </div>

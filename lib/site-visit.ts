@@ -9,6 +9,12 @@ export function manilaVisitInput(value: Date | string) {
   return new Date(new Date(value).getTime() + 8 * 60 * 60 * 1000).toISOString().slice(0, 16)
 }
 
+const manilaSchedule = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })
+
+export function formatManilaSchedule(value: Date | string) {
+  return manilaSchedule.format(new Date(value)) + ' (PH time)'
+}
+
 export function siteWorkChecklist(tasks: string[], completed: ReadonlySet<string>) {
   return tasks.map((text, index) => {
     const id = 'site-task-' + index

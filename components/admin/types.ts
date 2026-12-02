@@ -32,6 +32,7 @@ export type BookingObj = {
   assignedToId?: string | null
   assignedTo?: UserObj | null
   startDate?: string | null
+  requestedWorkAt?: string | null
   endDate?: string | null
   budget?: number | null
   createdAt: string
