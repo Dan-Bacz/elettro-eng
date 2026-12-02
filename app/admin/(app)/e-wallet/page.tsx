@@ -1,6 +1,8 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import PageHeader from '@/components/admin/PageHeader'
+import PrintTransactionsButton from '@/components/admin/PrintTransactionsButton'
+import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sales/DepartmentReportPrint'
 import { ArrowRightIcon, WalletIcon } from '@/components/admin/icons'
 import { getSessionUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -10,6 +12,7 @@ import { SITE_VISIT_FEE_CENTAVOS, siteVisitPaymentReferences } from '@/lib/sikat
 
 const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
 const paymentDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' })
+const reportDate = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Asia/Manila' })
 const syncLimit = 50
 
 export default async function AdminEWalletPage() {
@@ -72,21 +75,35 @@ export default async function AdminEWalletPage() {
   const hasSyncedAmounts = canSync && (credits.length > 0 || syncFailures === 0)
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title="E-Wallet"
-        subtitle="Verified live SikatPay payments for orders and site visits"
-        icon={<WalletIcon className="h-5 w-5" />}
-        actions={
-          <form action="/admin/e-wallet" method="get">
-            <button type="submit" className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50">
-              Refresh from SikatPay
-            </button>
-          </form>
-        }
+    <div className="department-report-page space-y-6">
+      <DepartmentReportStyles />
+      <DepartmentReportPrint
+        title="E-Wallet Transactions"
+        preparedBy={user}
+        period={credits.length
+          ? { startDate: reportDate.format(credits[credits.length - 1].paidAt), endDate: reportDate.format(credits[0].paidAt) }
+          : { startDate: '', endDate: '' }}
+        filterNote={`Net earned: ${peso.format(netCollections / 100)} across ${credits.length} verified payments.${syncFailures ? ` ${syncFailures} payments could not be verified and are excluded.` : ''}`}
       />
+      <div className="reports-print-hidden">
+        <PageHeader
+          title="E-Wallet"
+          subtitle="Verified live SikatPay payments for orders and site visits"
+          icon={<WalletIcon className="h-5 w-5" />}
+          actions={
+            <div className="flex flex-wrap gap-2">
+              <PrintTransactionsButton disabled={!credits.length} />
+              <form action="/admin/e-wallet" method="get">
+                <button type="submit" className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50">
+                  Refresh from SikatPay
+                </button>
+              </form>
+            </div>
+          }
+        />
+      </div>
 
-      <section aria-labelledby="net-earned" className="relative isolate overflow-hidden rounded-3xl border border-emerald-950 bg-gradient-to-br from-[#101918] to-[#173830] p-6 text-white shadow-lg shadow-slate-900/10 sm:p-9">
+      <section aria-labelledby="net-earned" className="reports-print-hidden relative isolate overflow-hidden rounded-3xl border border-emerald-950 bg-gradient-to-br from-[#101918] to-[#173830] p-6 text-white shadow-lg shadow-slate-900/10 sm:p-9">
         <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-28 -z-10 size-80 rounded-full border-[44px] border-white/5" />
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
@@ -109,8 +126,8 @@ export default async function AdminEWalletPage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
+      <section className="reports-print-card overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="reports-print-hidden border-b border-slate-100 px-5 py-5 sm:px-6">
           <h2 className="text-lg font-black tracking-tight text-slate-950">Verified SikatPay transactions</h2>
         </div>
         {credits.length === 0 ? (
@@ -124,7 +141,7 @@ export default async function AdminEWalletPage() {
                   : 'SikatPay returned no live paid credits for the linked transactions.'}
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="report-table overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-700">
               <thead className="bg-slate-50 text-xs font-semibold text-slate-600">
                 <tr>
