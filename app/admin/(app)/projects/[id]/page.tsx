@@ -1,10 +1,10 @@
 'use client'
+import { formatManilaSchedule } from '@/lib/site-visit'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import StatusBadge from '../../../../../components/admin/StatusBadge'
-import ConfirmDialog from '../../../../../components/admin/ConfirmDialog'
 import { statusProgress, formatDate, formatDateTime } from '../../../../../components/admin/types'
 import type { BookingObj, UserObj } from '../../../../../components/admin/types'
 import { formatPeso } from '@/components/client/store/storeUtils'
@@ -18,13 +18,22 @@ const STEPS = ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED']
 export default function AdminProjectDetailPage() {
   const params = useParams<{ id: string }>()
   const bookingId = params?.id ?? ''
-  const [booking, setBooking] = useState<BookingObj | null>(null)
+  const [booking, setBooking] = useState<(BookingObj & {
+    siteVisit?: {
+      requestedAt: string
+      scheduledAt: string | null
+      submittedAt: string | null
+      technician: { name: string } | null
+      findings: string | null
+      materials: string | null
+      tasks: string[]
+    } | null
+  }) | null>(null)
   const [techs, setTechs] = useState<UserObj[]>([])
   const [techId, setTechId] = useState('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [showDecline, setShowDecline] = useState(false)
   const [preparedBy, setPreparedBy] = useState<string | null>(null)
   const [preparingPrint, setPreparingPrint] = useState(false)
   const [printWarning, setPrintWarning] = useState('')
@@ -111,11 +120,6 @@ export default function AdminProjectDetailPage() {
     }
   }
 
-  async function handleDecline() {
-    await post('decline')
-    setShowDecline(false)
-  }
-
   if (loading) return <div className="h-72 animate-pulse rounded-2xl bg-slate-200/70" />
 
   if (!booking) {
@@ -144,6 +148,20 @@ export default function AdminProjectDetailPage() {
     inventoryItem?: { name?: string; unit?: string | null }
     tech?: { name?: string }
   }[] }).materialUsages ?? [])
+  const audit = booking.siteVisit
+  const auditDetails = audit && (
+    <>
+      <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+        <div><dt className="font-bold">Requested visit</dt><dd>{formatManilaSchedule(audit.requestedAt)}</dd></div>
+        {audit.scheduledAt && <div><dt className="font-bold">Scheduled visit</dt><dd>{formatManilaSchedule(audit.scheduledAt)}</dd></div>}
+        {audit.technician && <div><dt className="font-bold">Visit technician</dt><dd>{audit.technician.name}</dd></div>}
+        {audit.submittedAt && <div><dt className="font-bold">Audit submitted</dt><dd>{formatManilaSchedule(audit.submittedAt)}</dd></div>}
+      </dl>
+      {audit.findings && <><h3 className="mt-4 text-sm font-bold">Findings and scope</h3><p className="whitespace-pre-wrap break-words text-sm">{audit.findings}</p></>}
+      {audit.materials && <><h3 className="mt-4 text-sm font-bold">Materials and estimated quantities</h3><p className="whitespace-pre-wrap break-words text-sm">{audit.materials}</p></>}
+      {!!audit.tasks.length && <><h3 className="mt-4 text-sm font-bold">Work checklist</h3><ol className="list-decimal space-y-1 pl-5 text-sm">{audit.tasks.map((task, index) => <li key={index} className="break-words">{task}</li>)}</ol></>}
+    </>
+  )
   const details = [
     ['Client', booking.client?.name || 'Unspecified'],
     ['Lead technician', booking.assignedTo?.name || 'Unassigned'],
@@ -187,7 +205,6 @@ export default function AdminProjectDetailPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => void printProject()} disabled={busy || preparingPrint} className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-50 disabled:opacity-50">{preparingPrint ? 'Preparing…' : 'Print project details'}</button>
-            {booking.status === 'APPROVED' && <button onClick={() => setShowDecline(true)} disabled={busy} className="rounded-lg border border-red-200/40 px-3 py-2 text-xs font-semibold text-red-100 hover:bg-red-500/20 disabled:opacity-50">Decline project</button>}
           </div>
         </div>
         <div className="mt-5 border-t border-white/15 pt-4">
@@ -251,6 +268,7 @@ export default function AdminProjectDetailPage() {
               ))}
             </dl>
             {booking.description && <div className="mt-3 border-t border-slate-100 pt-3"><h3 className="text-sm font-bold text-slate-900">Description</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{booking.description}</p></div>}
+            {auditDetails && <div className="mt-4 border-t border-slate-200 pt-4"><h3 className="font-bold">Site-visit audit</h3>{auditDetails}</div>}
           </section>
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -279,16 +297,6 @@ export default function AdminProjectDetailPage() {
         </aside>
       </div>
 
-      <ConfirmDialog
-        open={showDecline}
-        title="Decline Project"
-        message={`Decline "${booking.title}"? The client will be notified and the booking will be cancelled. Only projects with no assigned technicians can be declined.`}
-        confirmLabel="Decline"
-        danger
-        busy={busy}
-        onConfirm={handleDecline}
-        onCancel={() => setShowDecline(false)}
-      />
       </div>
       {preparedBy && (
         <section ref={printDocument} className="project-print-document hidden print:block">
@@ -307,6 +315,7 @@ export default function AdminProjectDetailPage() {
             </dl>
             {booking.description && <p className="mt-3 whitespace-pre-wrap break-words">{booking.description}</p>}
           </section>
+          {auditDetails && <section className="project-print-section"><h2>Site-visit audit</h2>{auditDetails}</section>}
           <ProjectProgressReports reports={reports} forPrint />
           {!!materialUsages.length && <section>
             <h2>Material usage</h2>

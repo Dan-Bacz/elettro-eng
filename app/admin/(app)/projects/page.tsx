@@ -7,7 +7,6 @@ import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sale
 import PageHeader from '../../../../components/admin/PageHeader'
 import SearchBar from '../../../../components/admin/SearchBar'
 import EmptyState from '../../../../components/admin/EmptyState'
-import ConfirmDialog from '../../../../components/admin/ConfirmDialog'
 import { formatDate, statusProgress, STATUS_COLORS } from '../../../../components/admin/types'
 import type { BookingStatusValue } from '../../../../components/admin/types'
 import {
@@ -16,7 +15,6 @@ import {
   CalendarIcon,
   CheckCircleIcon,
   ClockIcon,
-  PauseIcon,
   FlagIcon,
   UsersIcon,
 } from '../../../../components/admin/icons'
@@ -109,7 +107,6 @@ export default function AdminProjectsPage() {
   const [page, setPage] = useState(1)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [confirmDelete, setConfirmDelete] = useState<ProjectRow | null>(null)
   const [printTarget, setPrintTarget] = useState<{ rows: ProjectRow[]; preparedBy: string; filters: string } | null>(null)
   const [preparingPrint, setPreparingPrint] = useState(false)
   const printDocument = useRef<HTMLElement>(null)
@@ -542,12 +539,6 @@ export default function AdminProjectsPage() {
                                     </p>
                                   )}
                                 </div>
-                                <button
-                                  onClick={() => { setOpenMenu(null); setConfirmDelete(p) }}
-                                  className="flex w-full items-center gap-2 border-t border-slate-100 px-3 py-2 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
-                                >
-                                  <PauseIcon className="h-3.5 w-3.5" /> Delete Project
-                                </button>
                               </div>
                             )}
                           </td>
@@ -587,20 +578,6 @@ export default function AdminProjectsPage() {
 
       </div>
 
-      <ConfirmDialog
-        open={confirmDelete !== null}
-        danger
-        title="Delete project"
-        message={`This permanently deletes "${confirmDelete?.title}" together with its booking, reports and activity log. This cannot be undone.`}
-        confirmLabel="Delete"
-        busy={busyId === confirmDelete?.id}
-        onCancel={() => setConfirmDelete(null)}
-        onConfirm={async () => {
-          if (!confirmDelete) return
-          await runAction('delete_booking', confirmDelete)
-          setConfirmDelete(null)
-        }}
-      />
       </div>
       {printTarget && (
         <section ref={printDocument} className="hidden print:block">

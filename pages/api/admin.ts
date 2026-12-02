@@ -414,30 +414,18 @@ export default async function handler(req: any, res: any) {
       if (action === 'decline') {
         const booking = await prisma.booking.findUnique({
           where: { id: bookingId },
-          select: { status: true, title: true, clientId: true, client: true }
+          select: { status: true, title: true, clientId: true, client: true, project: { select: { id: true } } }
         })
         if (!booking) return res.status(404).json({ error: 'Booking not found' })
-        if (booking.status !== 'PENDING' && booking.status !== 'APPROVED') {
-          return res.status(400).json({ error: 'Only pending or approved bookings can be declined.' })
-        }
-
-        const project = await prisma.project.findUnique({ where: { bookingId }, select: { id: true } })
-        if (project) {
-          const teamCount = await prisma.projectAssignment.count({ where: { projectId: project.id } })
-          if (teamCount > 0) {
-            return res.status(400).json({ error: 'This project already has assigned technicians and cannot be declined.' })
-          }
+        if (booking.project || booking.status !== 'PENDING') {
+          return res.status(409).json({ error: 'Only pending bookings without a project can be declined.' })
         }
 
         const b = await prisma.booking.update({
-          where: { id: bookingId },
+          where: { id: bookingId, status: 'PENDING', project: { is: null } },
           data: { status: 'CANCELLED' },
           include: { client: true, assignedTo: true }
         })
-
-        if (project) {
-          await prisma.project.update({ where: { bookingId }, data: { status: 'CANCELLED' } })
-        }
 
         if (booking.clientId) {
           await notifyUser(booking.clientId, 'BOOKING', 'Booking Declined', `Your booking "${booking.title}" was declined by our team. Please contact us for details.`, '/client')
@@ -452,9 +440,13 @@ export default async function handler(req: any, res: any) {
       if (action === 'update_status') {
         const previous = await prisma.booking.findUnique({
           where: { id: bookingId },
-          select: { status: true, budget: true, clientId: true, title: true }
+          select: { status: true, budget: true, clientId: true, title: true, project: { select: { id: true } } }
         })
         if (!previous) return res.status(404).json({ error: 'Booking not found' })
+        const adminCancellation = user.role === 'ADMIN' && status === 'CANCELLED' && previous.status !== 'CANCELLED'
+        if (adminCancellation && previous.project) {
+          return res.status(409).json({ error: 'Administrators cannot cancel a project.' })
+        }
         if (previous.status === 'CANCELLED' && status && status !== previous.status) {
           return res.status(409).json({ error: 'This booking has been cancelled.' })
         }
@@ -465,7 +457,7 @@ export default async function handler(req: any, res: any) {
         }
         const b = await prisma.$transaction(async tx => {
           const updated = await tx.booking.update({
-            where: { id: bookingId, status: previous.status },
+            where: { id: bookingId, status: previous.status, ...(adminCancellation ? { project: { is: null } } : {}) },
             data: { status, budget },
             include: { client: true, assignedTo: true },
           })
@@ -489,10 +481,17 @@ export default async function handler(req: any, res: any) {
       }
 
       if (action === 'delete_booking') {
-        await prisma.project.deleteMany({ where: { bookingId } })
-        await prisma.technicianActivity.deleteMany({ where: { bookingId } })
-        await prisma.report.deleteMany({ where: { bookingId } })
-        await prisma.booking.delete({ where: { id: bookingId } })
+        const outcome = await prisma.$transaction(async tx => {
+          const booking = await tx.booking.findUnique({ where: { id: bookingId }, select: { project: { select: { id: true } } } })
+          if (!booking) return 'missing'
+          if (booking.project) return 'project'
+          await tx.technicianActivity.deleteMany({ where: { bookingId } })
+          await tx.report.deleteMany({ where: { bookingId } })
+          await tx.booking.delete({ where: { id: bookingId, project: { is: null } } })
+          return 'deleted'
+        }, { isolationLevel: 'Serializable' })
+        if (outcome === 'missing') return res.status(404).json({ error: 'Booking not found.' })
+        if (outcome === 'project') return res.status(409).json({ error: 'Administrators cannot delete a project.' })
         return res.json({ success: true, deletedId: bookingId })
       }
 

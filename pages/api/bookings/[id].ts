@@ -51,6 +51,10 @@ export default async function handler(req: any, res: any) {
           }
         },
         ...(session.role === 'ADMIN' ? {
+          siteVisit: { select: {
+            requestedAt: true, scheduledAt: true, submittedAt: true,
+            findings: true, materials: true, tasks: true, technician: { select: { name: true } },
+          } },
           materialUsages: {
             orderBy: { createdAt: 'desc' as const },
             include: {

@@ -145,24 +145,26 @@ export default function AdminBookingDetailPage() {
             <div className="mt-1 text-xs text-slate-400">Created {formatDateTime(booking.createdAt)}</div>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          {(booking.status === 'PENDING' || booking.status === 'APPROVED') && (
+        {!booking.project && (
+          <div className="flex items-center gap-2">
+            {booking.status === 'PENDING' && (
+              <button
+                onClick={() => setShowDecline(true)}
+                disabled={busy}
+                className="rounded-xl border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+              >
+                Decline Booking
+              </button>
+            )}
             <button
-              onClick={() => setShowDecline(true)}
+              onClick={() => setShowDelete(true)}
               disabled={busy}
-              className="rounded-xl border border-red-300 bg-white px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+              className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50"
             >
-              Decline Booking
+              Delete Booking
             </button>
-          )}
-          <button
-            onClick={() => setShowDelete(true)}
-            disabled={busy}
-            className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-100 transition-colors disabled:opacity-50"
-          >
-            Delete Booking
-          </button>
-        </div>
+          </div>
+        )}
       </div>
 
       {message && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-600">{message}</div>}
@@ -306,7 +308,7 @@ export default function AdminBookingDetailPage() {
                 </p>
             ) : (
               <select value={newStatus} onChange={(e) => setNewStatus(e.target.value)} className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-yellow-400">
-                {BOOKING_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                {BOOKING_STATUSES.filter(status => !booking.project || status !== 'CANCELLED' || booking.status === 'CANCELLED').map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             )}
             <div className="mt-3">
