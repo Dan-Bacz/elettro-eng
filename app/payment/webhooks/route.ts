@@ -105,18 +105,16 @@ export async function POST(request: Request) {
             include: { booking: { select: { clientId: true, title: true, status: true } } },
           })
           if (siteVisit && siteVisit.feeSikatPayRequired && siteVisit.feeSikatPayPaymentId === payment.id) {
-            // Cancel the booking
-            await tx.booking.update({
-              where: { id: visit.bookingId },
-              data: { status: 'CANCELLED' },
-            })
+            // Delete the booking entirely instead of just cancelling it
+            await tx.siteVisit.delete({ where: { bookingId: visit.bookingId } })
+            await tx.booking.delete({ where: { id: visit.bookingId } })
             // Notify the client
             await tx.notification.create({
               data: {
                 userId: siteVisit.booking.clientId,
                 type: 'BOOKING',
-                title: 'Site visit booking canceled',
-                message: `Your site visit booking for "${siteVisit.booking.title}" has been canceled because the SikatPay payment was not completed.`,
+                title: 'Site visit booking removed',
+                message: `Your site visit booking for "${siteVisit.booking.title}" has been removed because the SikatPay payment was not completed. You can submit a new booking.`,
                 link: '/client/bookings',
               },
             })
