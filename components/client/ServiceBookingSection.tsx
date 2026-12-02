@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { Service } from "./siteData"
 import ClientSessionGate from "./ClientSessionGate"
 import { loadMindanaoLocations, type MindanaoLocation } from "@/lib/mindanaoLocations"
+import { manilaVisitInput, parseManilaVisitTime } from "@/lib/site-visit"
 
 type FormState = {
   clientName: string
@@ -157,6 +158,10 @@ function ServiceBookingForm({ service }: { service: Service }) {
     else {
       const [hour, minute] = form.preferredTime.split(":").map(Number)
       if (hour < 6 || hour > 18 || (hour === 18 && minute > 0)) next.preferredTime = "Choose a time between 6:00 AM and 6:00 PM."
+      else if (form.preferredDate && !next.preferredDate) {
+        const visitTime = parseManilaVisitTime(form.preferredDate, form.preferredTime)
+        if (!visitTime || visitTime.getTime() <= Date.now()) next.preferredTime = "Choose a future site visit date and time."
+      }
     }
     return next
   }
@@ -526,16 +531,17 @@ function ServiceBookingForm({ service }: { service: Service }) {
             </div>
 
             {/* Schedule */}
-            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">Preferred Schedule</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">Required Site Visit</h4>
+            <p className="text-sm text-gray-600">Choose a preferred date and time in Philippine time. Elettro will confirm the visit and assign a technician to assess the work before project approval.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-date">
-                  Preferred Date <span className="text-red-500">*</span>
+                  Preferred site visit date <span className="text-red-500">*</span>
                 </label>
                 <input
                   id="ib-date"
                   type="date"
-                  min={new Date().toISOString().split("T")[0]}
+                  min={manilaVisitInput(new Date()).slice(0, 10)}
                   value={form.preferredDate}
                   onChange={(e) => {
                     const value = e.target.value
@@ -552,7 +558,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
               </div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-time">
-                  Preferred Time
+                  Preferred site visit time
                 </label>
                 <input
                   id="ib-time"

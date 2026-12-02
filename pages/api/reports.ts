@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client'
+import { completedSiteTasks, siteWorkChecklist } from '@/lib/site-visit'
 import jwt from 'jsonwebtoken'
 import { getJwtSecret } from '../../lib/auth'
 import { isProfilePhotoDataUrl } from '../../lib/profile-photo-data'
@@ -119,10 +120,6 @@ export default async function handler(req: any, res: any) {
             .filter((item: { text: string }) => item.text)
             .slice(0, 50)
         : []
-      const workDetails = normalizedChecklist.length > 0
-        ? JSON.stringify({ summary: String(workDone || '').trim().slice(0, 2000), checklist: normalizedChecklist })
-        : (workDone || null)
-
       const increment = progress != null ? Number(progress) : 0
       if (!Number.isInteger(increment) || increment < 0 || increment > 100) {
         return res.status(400).json({ error: 'Progress addition must be a whole number from 0 to 100.' })
@@ -131,18 +128,30 @@ export default async function handler(req: any, res: any) {
       const result = await prisma.$transaction(async (tx) => {
         const current = await tx.booking.findUnique({
           where: { id: booking.id },
-          select: { status: true },
+          select: { status: true, siteVisit: { select: { tasks: true } } },
         })
         if (!current || current.status === 'COMPLETED' || (user.role === 'TECH' && current.status === 'CANCELLED')) {
           return { error: 'This project is closed.' }
         }
+        if (current.siteVisit && (user.role !== 'TECH' || !['ASSIGNED', 'IN_PROGRESS'].includes(current.status))) {
+          return { error: 'Only an assigned project technician can report on this approved project.' }
+        }
         const latestReport = await tx.report.findFirst({
           where: { bookingId: booking.id },
           orderBy: { createdAt: 'desc' },
-          select: { progress: true },
+          select: { progress: true, workDone: true },
         })
         const currentProgress = latestReport?.progress ?? 0
-        const nextProgress = currentProgress + increment
+        const auditedTasks = current.siteVisit?.tasks ?? []
+        const completed = completedSiteTasks(latestReport?.workDone)
+        for (const item of normalizedChecklist) if (item.checked) completed.add(item.id)
+        const reportChecklist = auditedTasks.length ? siteWorkChecklist(auditedTasks, completed) : normalizedChecklist
+        const nextProgress = auditedTasks.length
+          ? Math.floor(100 * reportChecklist.filter(item => item.checked).length / auditedTasks.length)
+          : currentProgress + increment
+        const workDetails = reportChecklist.length
+          ? JSON.stringify({ summary: String(workDone || '').trim().slice(0, 2000), checklist: reportChecklist })
+          : (workDone || null)
         if (completing && currentProgress !== 100) {
           return { error: 'Submit progress reports until the project reaches 100% before completing it.' }
         }
@@ -155,7 +164,7 @@ export default async function handler(req: any, res: any) {
             authorId: user.id,
             bookingId: booking.id,
             content: String(content),
-            progress: completing || progress != null ? nextProgress : null,
+            progress: completing || auditedTasks.length || progress != null ? nextProgress : null,
             workDone: workDetails,
             issues: issues || null,
             nextWork: nextWork || null,
@@ -167,7 +176,7 @@ export default async function handler(req: any, res: any) {
           }
         })
 
-        const status = completing ? 'COMPLETED' : progress != null && nextProgress > 0 ? 'IN_PROGRESS' : current.status
+        const status = completing ? 'COMPLETED' : (auditedTasks.length || progress != null) && nextProgress > 0 ? 'IN_PROGRESS' : current.status
         if (status !== current.status) {
           await tx.booking.update({ where: { id: booking.id }, data: { status } })
           await tx.project.updateMany({ where: { bookingId: booking.id }, data: { status } })

@@ -8,6 +8,7 @@ import { BOOKING_STATUSES } from '../../../../../components/admin/types'
 import { formatDate, formatDateTime } from '../../../../../components/admin/types'
 import type { BookingObj, UserObj } from '../../../../../components/admin/types'
 import { formatPeso } from '@/components/client/store/storeUtils'
+import SiteVisitAudit, { type SiteVisitRecord } from '@/components/admin/SiteVisitAudit'
 
 export default function AdminBookingDetailPage() {
   const params = useParams<{ id: string }>()
@@ -25,17 +26,21 @@ export default function AdminBookingDetailPage() {
   const [endDate, setEndDate] = useState('')
   const [showDelete, setShowDelete] = useState(false)
   const [showDecline, setShowDecline] = useState(false)
+  const [visit, setVisit] = useState<SiteVisitRecord | null>(null)
 
   const bookingId = params?.id ?? ''
 
   async function load() {
     try {
-      const [bRes, tRes] = await Promise.all([
+      const [bRes, tRes, visitRes] = await Promise.all([
         fetch(`/api/bookings/${bookingId}`),
         fetch('/api/users?role=TECH'),
+        fetch('/api/site-visits?bookingId=' + encodeURIComponent(bookingId), { cache: 'no-store' }),
       ])
       if (!bRes.ok) throw new Error('Failed to load booking')
+      if (!visitRes.ok) throw new Error('Failed to load site visit')
       const b = await bRes.json()
+      setVisit((await visitRes.json()).visits[0] ?? null)
       setBooking(b)
       setNewStatus(b.status || '')
       setBudget(b.budget != null ? String(b.budget) : '')
@@ -219,11 +224,15 @@ export default function AdminBookingDetailPage() {
 
         {/* Actions */}
         <div className="space-y-6">
+          {visit && <SiteVisitAudit key={visit.bookingId} visit={visit}
+            technicians={techs.filter(tech => tech.status === 'ACTIVE')} onSaved={load} />}
           {/* Approval */}
           {booking.status === 'PENDING' && (
             <div className="rounded-2xl border border-slate-200 bg-white p-5">
               <h2 className="text-sm font-black text-slate-900">Approval</h2>
-              <p className="mt-1 text-xs leading-5 text-slate-500">Review the request, allocate the approved project budget, then confirm the booking. The allocation is private to administrators.</p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">{visit
+                ? visit.submittedAt ? 'Review the submitted audit and allocate a budget before approving the project.' : 'Approval opens after the assigned technician submits the site visit audit.'
+                : 'Review the request, allocate the project budget, then confirm the booking.'} The allocation is private to administrators.</p>
               <label className="mt-4 block text-xs font-bold text-slate-500" htmlFor="approval-budget">Allocated Budget (PHP)</label>
               <div className="relative mt-1">
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-black text-slate-400">₱</span>
@@ -231,10 +240,10 @@ export default function AdminBookingDetailPage() {
               </div>
               <button
                 onClick={() => post('approve', { budget: Number(budget) })}
-                disabled={busy || !budget || Number(budget) <= 0}
+                disabled={busy || !budget || Number(budget) <= 0 || Boolean(visit && !visit.submittedAt)}
                 className="mt-3 w-full rounded-xl bg-yellow-400 px-4 py-2.5 text-xs font-bold text-black hover:bg-yellow-500 transition-colors disabled:opacity-50"
               >
-                Confirm Booking with Budget
+                {visit ? 'Approve Project with Budget' : 'Confirm Booking with Budget'}
               </button>
             </div>
           )}

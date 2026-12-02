@@ -10,6 +10,14 @@
             android:icon="@drawable/ic_build"
             android:title="@string/nav_my_jobs" />
         <item
+            android:id="@+id/nav_site_visits"
+            android:icon="@drawable/ic_build"
+            android:title="@string/nav_site_visits" />
+        <item
+            android:id="@+id/nav_inventory_reference"
+            android:icon="@drawable/ic_shopping_cart"
+            android:title="@string/nav_inventory_reference" />
+        <item
             android:id="@+id/nav_materials"
             android:icon="@drawable/ic_shopping_cart"
             android:title="@string/drawer_materials" />

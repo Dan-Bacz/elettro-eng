@@ -10,6 +10,7 @@ export type ClientBooking = {
   description: string | null
   status: string
   startDate: string | null
+  siteVisit?: { requestedAt: string; scheduledAt: string | null; technician: { name: string } | null } | null
   createdAt: string
   assignedTechnicians: { id: string; name: string }[]
   latestUpdate: { message: string; createdAt: string } | null
@@ -21,6 +22,8 @@ export const bookingLabels: Record<string, string> = {
   PENDING: "Under review", APPROVED: "Approved", ASSIGNED: "Technician assigned",
   IN_PROGRESS: "In progress", COMPLETED: "Completed", CANCELLED: "Cancelled",
 }
+
+const visitDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })
 
 function date(value: string, time = false) {
   return new Intl.DateTimeFormat(undefined, time ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" }).format(new Date(value))
@@ -113,6 +116,12 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
           <div className="space-y-4 p-4 sm:p-5">
             <dl className="grid gap-3 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-2">
               <div><dt className="font-bold">Status</dt><dd>{bookingLabels[selected.status] || selected.status}</dd></div>
+              {selected.siteVisit && <div>
+                <dt className="font-bold">{selected.siteVisit.scheduledAt ? 'Confirmed site visit' : 'Requested site visit'}</dt>
+                <dd>{visitDate.format(new Date(selected.siteVisit.scheduledAt ?? selected.siteVisit.requestedAt))} (PH time)</dd>
+                {selected.siteVisit.technician && <dd>{selected.siteVisit.technician.name}</dd>}
+                {!selected.siteVisit.scheduledAt && selected.status !== 'CANCELLED' && <dd>Awaiting confirmation</dd>}
+              </div>}
               <div><dt className="font-bold">Assigned technician</dt><dd>{technicianNames(selected)}</dd></div>
               <div><dt className="font-bold">Submitted</dt><dd>{date(selected.createdAt)}</dd></div>
               <div><dt className="font-bold">Preferred date</dt><dd>{selected.startDate ? date(selected.startDate) : "Not set"}</dd></div>

@@ -1,0 +1,92 @@
+import type { NextApiRequest, NextApiResponse } from 'next'
+import { requireActiveRole } from '@/lib/department-auth'
+import { prisma } from '@/lib/prisma'
+import { parseManilaVisitTime } from '@/lib/site-visit'
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const user = await requireActiveRole(req, res, ['ADMIN', 'TECH'])
+  if (!user) return
+  res.setHeader('Cache-Control', 'private, no-store')
+  if (req.method === 'GET') {
+    const bookingId = typeof req.query.bookingId === 'string' ? req.query.bookingId : undefined
+    if (user.role === 'ADMIN' && !bookingId) return res.status(400).json({ error: 'Select a booking.' })
+    const visits = await prisma.siteVisit.findMany({
+      where: {
+        bookingId,
+        ...(user.role === 'TECH' ? { technicianId: user.id } : {}),
+      },
+      orderBy: { requestedAt: 'asc' },
+      include: {
+        booking: { select: { title: true, description: true, status: true, client: { select: { name: true, phone: true } } } },
+        technician: { select: { name: true } },
+      },
+    })
+    return res.json({ visits })
+  }
+
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'GET, POST')
+    return res.status(405).end()
+  }
+  const { bookingId, action, technicianId, schedule } = req.body ?? {}
+  if (typeof bookingId !== 'string' || !bookingId) return res.status(400).json({ error: 'Select a booking.' })
+  if (action !== 'assign' && action !== 'submit') return res.status(400).json({ error: 'Unknown site visit action.' })
+  if ((action === 'assign' && user.role !== 'ADMIN') || (action === 'submit' && user.role !== 'TECH')) return res.status(403).end()
+
+  try {
+    const error = await prisma.$transaction(async tx => {
+      const visit = await tx.siteVisit.findUnique({
+        where: { bookingId }, include: { booking: { select: { title: true, status: true, clientId: true } } },
+      })
+      if (!visit || (user.role === 'TECH' && visit.technicianId !== user.id)) return 'Site visit not found.'
+      if (visit.booking.status !== 'PENDING' || visit.submittedAt) return 'This site visit is closed for changes.'
+
+      if (action === 'assign') {
+        if (typeof technicianId !== 'string' || typeof schedule !== 'string') return 'Select a technician and a visit time.'
+        const [date, time, extra] = schedule.split('T')
+        const scheduledAt = extra === undefined ? parseManilaVisitTime(date, time) : null
+        if (!scheduledAt || scheduledAt.getTime() <= Date.now()) return 'Choose a future visit time in Philippine time.'
+        const day = new Date(date + 'T00:00:00Z')
+        if (day.getUTCDay() === 0 || time < '06:00' || time > '18:00') {
+          return 'Confirm a visit from Monday to Saturday, between 6:00 AM and 6:00 PM.'
+        }
+        const blackout = await tx.bookingBlackoutDate.findUnique({ where: { date: day }, select: { reason: true } })
+        if (blackout) return blackout.reason || 'Visits are unavailable on this date.'
+        const technician = await tx.user.findFirst({ where: { id: technicianId, role: 'TECH', status: 'ACTIVE' } })
+        if (!technician) return 'Select an active technician.'
+        const conflict = await tx.siteVisit.findFirst({
+          where: { bookingId: { not: bookingId }, technicianId, scheduledAt, booking: { status: 'PENDING' } },
+          select: { bookingId: true },
+        })
+        if (conflict) return 'This technician already has a visit at that time.'
+        await tx.siteVisit.update({ where: { bookingId }, data: { technicianId, scheduledAt } })
+        const when = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }).format(scheduledAt)
+        await tx.notification.createMany({ data: [
+          { userId: technicianId, type: 'ASSIGNMENT', title: 'Site visit assigned', message: visit.booking.title + ' on ' + when, link: '/technician/site-visits' },
+          { userId: visit.booking.clientId, type: 'BOOKING', title: 'Site visit confirmed', message: visit.booking.title + ' on ' + when, link: '/client/bookings' },
+        ] })
+      } else {
+        if (!visit.scheduledAt || visit.scheduledAt.getTime() > Date.now()) return 'Submit the audit after the scheduled visit starts.'
+        const findings = typeof req.body.findings === 'string' ? req.body.findings.trim() : ''
+        const materials = typeof req.body.materials === 'string' ? req.body.materials.trim() : ''
+        const tasks = typeof req.body.tasks === 'string' ? req.body.tasks.split(/\r?\n/).map((task: string) => task.trim()).filter(Boolean) : []
+        if (!findings || findings.length > 6000 || materials.length > 6000 || !tasks.length ||
+            tasks.length > 50 || tasks.some((task: string) => task.length > 300) || new Set(tasks).size !== tasks.length) {
+          return 'Enter findings and 1 to 50 distinct tasks, one per line. Each task can have up to 300 characters.'
+        }
+        await tx.siteVisit.update({ where: { bookingId }, data: { findings, materials, tasks, submittedAt: new Date() } })
+        const admins = await tx.user.findMany({ where: { role: 'ADMIN', status: 'ACTIVE' }, select: { id: true } })
+        if (admins.length) await tx.notification.createMany({ data: admins.map(admin => ({
+          userId: admin.id, type: 'BOOKING', title: 'Site visit audit submitted',
+          message: visit.booking.title, link: '/admin/bookings/' + bookingId,
+        })) })
+      }
+      return null
+    }, { isolationLevel: 'Serializable' })
+    return error ? res.status(409).json({ error }) : res.json({ ok: true })
+  } catch (error) {
+    if ((error as { code?: string }).code === 'P2034') return res.status(409).json({ error: 'The site visit changed. Refresh and try again.' })
+    console.error('Could not save site visit', error)
+    return res.status(500).json({ error: 'Could not save the site visit.' })
+  }
+}

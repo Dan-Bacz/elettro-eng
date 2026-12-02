@@ -3,6 +3,7 @@ import { uploadToCloudinary } from '../../../lib/cloudinary'
 import { sendBookingSubmittedNotification } from '../../../lib/email'
 import { sendTextbeeSms, BOOKING_SUBMITTED_SMS_MESSAGE } from '../../../lib/textbee'
 import { requireVerifiedClient } from '../../../lib/client-auth'
+import { parseManilaVisitTime } from '@/lib/site-visit'
 
 const prisma = new PrismaClient()
 
@@ -42,8 +43,8 @@ export default async function handler(req: any, res: any) {
 
   const cleanDate = String(preferredDate || '').trim()
   const cleanTime = String(preferredTime || '').trim()
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return res.status(400).json({ error: 'Please choose a valid booking date.' })
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(cleanTime)) return res.status(400).json({ error: 'Please choose a booking time.' })
+  const visitTime = parseManilaVisitTime(cleanDate, cleanTime)
+  if (!visitTime || visitTime.getTime() <= Date.now()) return res.status(400).json({ error: 'Choose a future site visit date and time in Philippine time.' })
   const bookingDay = new Date(`${cleanDate}T00:00:00.000Z`)
   const [hour, minute] = cleanTime.split(':').map(Number)
   if (bookingDay.getUTCDay() === 0) return res.status(400).json({ error: 'Bookings are unavailable every Sunday.' })
@@ -127,7 +128,7 @@ export default async function handler(req: any, res: any) {
           title,
           description: details || null,
           status: 'PENDING',
-          startDate: new Date(`${cleanDate}T${cleanTime}:00.000Z`),
+          siteVisit: { create: { requestedAt: visitTime } },
         },
       })
 

@@ -70,7 +70,7 @@ export default async function handler(req, res) {
       const items = await prisma.inventoryItem.findMany({
         where: { deletedAt: null },
         orderBy: { createdAt: 'desc' },
-        ...(session.role === 'SALES'
+        ...(session.role === 'SALES' || session.role === 'TECH'
           ? {
               select: {
                 id: true,

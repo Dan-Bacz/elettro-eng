@@ -9,6 +9,8 @@ import { BarChartIcon, BellIcon, GearIcon, GridIcon, HammerIcon, LogoutIcon, Car
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: GridIcon, href: '/technician/dashboard' },
   { key: 'jobs', label: 'My Jobs', icon: HammerIcon, href: '/technician/jobs' },
+  { key: 'site-visits', label: 'Site Visits', icon: HammerIcon, href: '/technician/site-visits' },
+  { key: 'inventory', label: 'Inventory Reference', icon: CartIcon, href: '/technician/inventory' },
   { key: 'materials', label: 'Material Requests', icon: CartIcon, href: '/technician/dashboard#materials' },
   { key: 'material-usage', label: 'Material Usage', icon: HammerIcon, href: '/technician/material-usage' },
   { key: 'notifications', label: 'Notifications', icon: BellIcon, href: '/technician/dashboard#notifications' },

@@ -8,6 +8,7 @@ import { formatDate, formatDateTime } from '../../../components/admin/types'
 import { formatPeso } from '@/components/client/store/storeUtils'
 import ReportPhotoPicker, { ReportPhotoGallery } from '@/components/ReportPhotoPicker'
 import { MAX_REPORT_PHOTOS, readReportPhotos } from '@/lib/report-photos'
+import { completedSiteTasks, siteWorkChecklist } from '@/lib/site-visit'
 
 type TechPayload = {
   tech: UserObj
@@ -118,7 +119,9 @@ export default function TechnicianJobsPage() {
   }
 
   function draftFor(bookingId: string): ReportDraft {
-    return reportDrafts[bookingId] || { progress: '0', content: '', workDone: '', issues: '', nextWork: '', checklist: [] }
+    const booking = data?.bookings.find(item => item.id === bookingId)
+    const checklist = siteWorkChecklist(booking?.siteVisit?.tasks ?? [], completedSiteTasks(booking?.reports?.[0]?.workDone))
+    return reportDrafts[bookingId] || { progress: '0', content: '', workDone: '', issues: '', nextWork: '', checklist }
   }
 
   function updateDraft(bookingId: string, patch: Partial<ReportDraft>) {
@@ -148,7 +151,7 @@ export default function TechnicianJobsPage() {
       })
       const payload = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(payload.error || 'Failed to submit progress report')
-      setReportDrafts((current) => ({ ...current, [bookingId]: { progress: '0', content: '', workDone: '', issues: '', nextWork: '', checklist: [] } }))
+      setReportDrafts(({ [bookingId]: _, ...remaining }) => remaining)
       setProgressPhotos((current) => ({ ...current, [bookingId]: [] }))
       if (completeProject) setFinalPhotos((current) => ({ ...current, [bookingId]: [] }))
       setNotice(completeProject ? 'Final results submitted. Project completed.' : 'Progress report submitted and added to the project total.')
@@ -257,14 +260,27 @@ export default function TechnicianJobsPage() {
               {/* Structured progress report */}
               {!closed && !readyToComplete && (() => {
                 const draft = draftFor(b.id)
+                const auditedTasks = Boolean(b.siteVisit?.tasks.length)
+                const previouslyCompleted = completedSiteTasks(b.reports?.[0]?.workDone)
                 return (
                   <div className="rounded-2xl border border-yellow-200 bg-gradient-to-br from-yellow-50 to-white p-4">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                      <div><h3 className="text-sm font-black text-slate-900">Add project progress</h3><p className="mt-1 text-[11px] text-slate-500">Add the work completed in this update. Each report is added to the previous total until the project reaches 100%.</p></div>
-                      <div className="flex items-center gap-2"><span className="rounded-lg bg-emerald-100 px-2.5 py-1.5 text-xs font-black text-emerald-700">Current: {b.reports?.[0]?.progress ?? 0}%</span><label className="flex items-center gap-2 text-xs font-black text-slate-700">Add %<input type="number" min="0" max="100" value={draft.progress} onChange={(e) => updateDraft(b.id, { progress: e.target.value })} className="w-20 rounded-lg border border-yellow-200 bg-white px-2 py-1.5 text-center font-black outline-none focus:ring-2 focus:ring-yellow-300" /></label></div>
+                      <div><h3 className="text-sm font-black text-slate-900">Add project progress</h3><p className="mt-1 text-[11px] text-slate-500">{auditedTasks ? 'Check completed tasks from the site visit audit. Progress is calculated from the checklist.' : 'Add the work completed in this update. Each report is added to the previous total until the project reaches 100%.'}</p></div>
+                      <div className="flex items-center gap-2"><span className="rounded-lg bg-emerald-100 px-2.5 py-1.5 text-xs font-black text-emerald-700">Current: {b.reports?.[0]?.progress ?? 0}%</span>{!auditedTasks && <label className="flex items-center gap-2 text-xs font-black text-slate-700">Add %<input type="number" min="0" max="100" value={draft.progress} onChange={(e) => updateDraft(b.id, { progress: e.target.value })} className="w-20 rounded-lg border border-yellow-200 bg-white px-2 py-1.5 text-center font-black outline-none focus:ring-2 focus:ring-yellow-300" /></label>}</div>
                     </div>
                     <textarea value={draft.content} onChange={(e) => updateDraft(b.id, { content: e.target.value })} placeholder="Progress summary (required)" rows={2} className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-200" />
+                    {auditedTasks ? <fieldset className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-white p-3">
+                      <legend className="px-1 text-xs font-bold">Work checklist from the site visit</legend>
+                      {draft.checklist.map(task => <label key={task.id} className="flex items-start gap-2 text-sm">
+                        <input type="checkbox" checked={task.checked || previouslyCompleted.has(task.id)} disabled={previouslyCompleted.has(task.id)} onChange={event => {
+                          const checked = event.target.checked
+                          updateDraft(b.id, { checklist: draft.checklist.map(item => item.id === task.id ? { ...item, checked } : item) })
+                        }} />
+                        <span>{task.text}</span>
+                      </label>)}
+                    </fieldset> : (
                     <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3"><div className="flex items-center justify-between"><span className="text-[10px] font-black uppercase tracking-wide text-slate-400">Work checklist</span><button type="button" onClick={() => updateDraft(b.id, { checklist: [...draft.checklist, { id: `${Date.now()}-${draft.checklist.length}`, text: '', checked: false }] })} className="rounded-lg bg-slate-950 px-2.5 py-1.5 text-[10px] font-black text-yellow-300">+ Add task</button></div>{draft.checklist.length === 0 ? <p className="mt-2 text-[11px] text-slate-400">Add the project tasks you are tracking, then check each completed task.</p> : <div className="mt-2 space-y-2">{draft.checklist.map((item) => <div key={item.id} className="flex items-center gap-2"><input type="checkbox" checked={item.checked} onChange={(e) => updateDraft(b.id, { checklist: draft.checklist.map((task) => task.id === item.id ? { ...task, checked: e.target.checked } : task) })} className="h-4 w-4 accent-yellow-400" /><input value={item.text} onChange={(e) => updateDraft(b.id, { checklist: draft.checklist.map((task) => task.id === item.id ? { ...task, text: e.target.value } : task) })} placeholder="Task or deliverable" className={`min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-xs outline-none focus:border-yellow-400 ${item.checked ? 'text-slate-400 line-through' : 'text-slate-700'}`} /><button type="button" onClick={() => updateDraft(b.id, { checklist: draft.checklist.filter((task) => task.id !== item.id) })} className="px-1 text-xs font-black text-red-400 hover:text-red-600">×</button></div>)}</div>}</div>
+                    )}
                     <div className="mt-3 grid gap-2 sm:grid-cols-3"><input value={draft.workDone} onChange={(e) => updateDraft(b.id, { workDone: e.target.value })} placeholder="Additional work done" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-yellow-400" /><input value={draft.issues} onChange={(e) => updateDraft(b.id, { issues: e.target.value })} placeholder="Issues / blockers" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-yellow-400" /><input value={draft.nextWork} onChange={(e) => updateDraft(b.id, { nextWork: e.target.value })} placeholder="Next work" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-yellow-400" /></div>
                     <p className="mt-3 text-xs text-slate-600">Capture 1 to {MAX_REPORT_PHOTOS} photos of the work before submitting.</p>
                     <ReportPhotoPicker key={b.id} label="Progress photos (required)" photos={progressPhotos[b.id] ?? []} onChange={(photos) => setProgressPhotos((current) => ({ ...current, [b.id]: photos }))} onProcessing={setPreparingPhoto} disabled={busy || preparingPhoto} />

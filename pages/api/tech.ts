@@ -66,6 +66,7 @@ export default async function handler(req: any, res: any) {
           },
           orderBy: { createdAt: 'desc' },
           include: {
+            siteVisit: { select: { tasks: true } },
             client: { select: { id: true, name: true, email: true, phone: true } },
             technicianActivities: {
               orderBy: { createdAt: 'desc' },

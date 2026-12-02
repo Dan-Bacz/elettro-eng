@@ -148,6 +148,14 @@ public class WebViewActivity extends AppCompatActivity {
                 loadAuthenticatedRoute("/technician/jobs");
                 return true;
             }
+            if (id == R.id.nav_site_visits) {
+                loadAuthenticatedRoute("/technician/site-visits");
+                return true;
+            }
+            if (id == R.id.nav_inventory_reference) {
+                loadAuthenticatedRoute("/technician/inventory");
+                return true;
+            }
             if (id == R.id.nav_material_usage) {
                 loadAuthenticatedRoute("/technician/material-usage");
                 return true;
@@ -162,6 +170,9 @@ public class WebViewActivity extends AppCompatActivity {
             return section != null;
         });
         if ("/technician/dashboard#settings".equals(route)) techNavView.setCheckedItem(R.id.nav_profile);
+        else if ("/technician/jobs".equals(route)) techNavView.setCheckedItem(R.id.nav_my_jobs);
+        else if ("/technician/site-visits".equals(route)) techNavView.setCheckedItem(R.id.nav_site_visits);
+        else if ("/technician/inventory".equals(route)) techNavView.setCheckedItem(R.id.nav_inventory_reference);
         else if ("/technician/material-usage".equals(route)) techNavView.setCheckedItem(R.id.nav_material_usage);
         else techNavView.setCheckedItem(R.id.nav_home);
     }

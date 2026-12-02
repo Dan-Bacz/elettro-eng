@@ -22,6 +22,7 @@ export type UserObj = {
 }
 
 export type BookingObj = {
+  siteVisit?: { tasks: string[] } | null
   id: string
   title: string
   description?: string | null

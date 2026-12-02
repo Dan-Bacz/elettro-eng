@@ -95,6 +95,23 @@ export default async function handler(req: any, res: any) {
         if (user.role !== 'ADMIN') return res.status(403).json({ error: 'Forbidden' })
       }
 
+      if (['assign', 'add_technician', 'update_status'].includes(action)) {
+        const visit = await prisma.siteVisit.findUnique({
+          where: { bookingId: String(bookingId ?? '') },
+          select: { booking: { select: { status: true, project: { select: { id: true } } } } },
+        })
+        if (visit && (visit.booking.status === 'PENDING' || !visit.booking.project)) {
+          return res.status(409).json({ error: 'Review the site visit audit and approve the project before assigning or updating project work.' })
+        }
+        if (visit && action !== 'update_status' && ['COMPLETED', 'CANCELLED'].includes(visit.booking.status)) {
+          return res.status(409).json({ error: 'This project is closed for assignment changes.' })
+        }
+        if (visit && action === 'update_status' && status && status !== visit.booking.status &&
+            !(user.role === 'TECH' && status === 'CANCELLED')) {
+          return res.status(409).json({ error: 'Use project assignment and the audited checklist reports to advance this project.' })
+        }
+      }
+
       if (action === 'update_status') {
         if (user.role === 'TECH' && status === 'COMPLETED') {
           return res.status(400).json({ error: 'Submit final result photos from My Jobs to complete the project.' })
@@ -216,30 +233,22 @@ export default async function handler(req: any, res: any) {
         if (!Number.isFinite(allocatedBudget) || allocatedBudget <= 0) {
           return res.status(400).json({ error: 'Allocate a budget in Philippine pesos before confirming this booking.' })
         }
-        const b = await prisma.booking.update({
-          where: { id: bookingId },
-          data: { status: 'APPROVED', budget: allocatedBudget },
-          include: { client: true, assignedTo: true }
-        })
-        // Approving a booking automatically creates its project
-        const existingProject = await prisma.project.findUnique({ where: { bookingId } })
-        if (!existingProject) {
-          await prisma.project.create({
-            data: {
-              bookingId,
-              title: b.title,
-              description: b.description,
-              startDate: b.startDate,
-              endDate: b.endDate,
-              status: 'APPROVED'
-            }
+        const b = await prisma.$transaction(async tx => {
+          const current = await tx.booking.findUnique({ where: { id: bookingId }, include: { siteVisit: true } })
+          if (!current || (current.siteVisit && (current.status !== 'PENDING' || !current.siteVisit.submittedAt))) return null
+          const approved = await tx.booking.update({
+            where: { id: bookingId },
+            data: { status: 'APPROVED', budget: allocatedBudget },
+            include: { client: true, assignedTo: true },
           })
-        } else {
-          await prisma.project.update({
-            where: { bookingId },
-            data: { title: b.title, description: b.description, startDate: b.startDate, endDate: b.endDate, status: 'APPROVED' }
-          })
-        }
+          const project = {
+            title: approved.title, description: approved.description,
+            startDate: approved.startDate, endDate: approved.endDate, status: 'APPROVED' as const,
+          }
+          await tx.project.upsert({ where: { bookingId }, create: { bookingId, ...project }, update: project })
+          return approved
+        }, { isolationLevel: 'Serializable' })
+        if (!b) return res.status(409).json({ error: 'Approve only a pending booking with a submitted site visit audit.' })
         if (b.clientId) {
           await notifyUser(b.clientId, 'BOOKING', 'Booking Approved', `Your booking "${b.title}" has been approved and converted into a project.`, '/client')
           void sendTextbeeSms(

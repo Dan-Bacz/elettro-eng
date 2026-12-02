@@ -8,6 +8,7 @@ datasource db {
 }
 
 model User {
+  siteVisits              SiteVisit[]
   id                      String                   @id @default(uuid())
   name                    String
   email                   String                   @unique
@@ -85,6 +86,7 @@ model PasswordResetCode {
 }
 
 model Booking {
+  siteVisit             SiteVisit?
   id                   String               @id @default(uuid())
   clientId             String
   client               User                 @relation(fields: [clientId], references: [id])
@@ -104,6 +106,21 @@ model Booking {
   materialUsages       ProjectMaterialUsage[]
   staffRatings         StaffRating[]
   project              Project?
+}
+
+model SiteVisit {
+  bookingId   String   @id
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  requestedAt DateTime
+  scheduledAt DateTime?
+  technicianId String?
+  technician User? @relation(fields: [technicianId], references: [id], onDelete: Restrict)
+  findings String?
+  materials String?
+  tasks String[] @default([])
+  submittedAt DateTime?
+
+  @@index([technicianId, scheduledAt])
 }
 
 model BookingBlackoutDate {
