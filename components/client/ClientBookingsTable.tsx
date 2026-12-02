@@ -48,6 +48,10 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const selected = bookings.find(booking => booking.id === selectedId)
+  const submittedDetails = selected?.description?.replace(
+    /^(Selected offerings:[^\r\n]*\r?\n)(?:Offering prices:[^\r\n]*\r?\n)?(?:Estimated partial amount:[^\r\n]*\r?\n)?/m,
+    '$1',
+  )
 
   useEffect(() => {
     if (selected && !dialog.current?.open) dialog.current?.showModal()
@@ -131,7 +135,7 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
               <Progress booking={selected} />
               {selected.latestUpdate && <p className="text-sm text-slate-600">{selected.latestUpdate.message} <time dateTime={selected.latestUpdate.createdAt}>{date(selected.latestUpdate.createdAt, true)}</time></p>}
             </section>
-            {selected.description && <section><h3 className="text-sm font-bold">Submitted details</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{selected.description}</p></section>}
+            {submittedDetails && <section><h3 className="text-sm font-bold">Submitted details</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{submittedDetails}</p></section>}
             {selected.status === "COMPLETED" && selected.assignedTechnicians.length > 0 && (
               <section className="space-y-2">
                 <h3 className="text-sm font-bold">Rate your technicians</h3>

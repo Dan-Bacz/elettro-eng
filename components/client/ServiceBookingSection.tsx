@@ -60,9 +60,6 @@ function ServiceBookingForm({ service }: { service: Service }) {
     (municipality) => municipality.name === form.cityMunicipality
   )
   const barangayOptions = selectedMunicipality?.barangays || []
-  const estimatedAmount = service.offerings
-    .filter((item) => selectedOfferings.includes(item.name))
-    .reduce((total, item) => total + item.price, 0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -193,10 +190,6 @@ function ServiceBookingForm({ service }: { service: Service }) {
           description: form.description || undefined,
           buildingType: form.buildingType,
           offerings: selectedOfferingList(),
-          offeringDetails: service.offerings
-            .filter((item) => selectedOfferings.includes(item.name))
-            .map((item) => ({ name: item.name, price: item.price })),
-          estimatedAmount,
           attachment: attachment || undefined,
         }),
       })
@@ -289,7 +282,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
                 >
                   ✓
                 </span>
-                <span className="text-left">{offering.name}<span className="ml-2 whitespace-nowrap text-xs font-black">₱{offering.price.toLocaleString()}</span></span>
+                <span className="text-left">{offering.name}</span>
               </button>
             )
           })}
@@ -331,15 +324,6 @@ function ServiceBookingForm({ service }: { service: Service }) {
           </div>
         )}
         {errors.offerings && <p className="mt-1.5 text-xs text-red-600">{errors.offerings}</p>}
-        <div className="mt-5 rounded-2xl border border-yellow-300 bg-yellow-50 p-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs font-black uppercase tracking-wider text-yellow-800">Estimated partial amount</p>
-              <p className="mt-1 text-xs text-yellow-900">This is an initial service estimate. Final pricing may change after site inspection.</p>
-            </div>
-            <p className="text-2xl font-black text-gray-900">₱{estimatedAmount.toLocaleString()}</p>
-          </div>
-        </div>
       </div>
 
       {/* Actions */}

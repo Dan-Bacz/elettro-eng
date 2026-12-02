@@ -21,10 +21,9 @@ export type Service = {
 
 export type ServiceOffering = {
   name: string
-  price: number
 }
 
-const offering = (name: string, price: number): ServiceOffering => ({ name, price })
+const offering = (name: string): ServiceOffering => ({ name })
 
 export type BookingQuestion = {
   id: string
@@ -86,9 +85,9 @@ export const SERVICES: Service[] = [
       "Code-compliant workmanship",
     ],
     offerings: [
-      offering("Household Wiring", 15000), offering("Residential Wiring", 12000), offering("Commercial Wiring", 35000),
-      offering("Service Panel Installation", 8500), offering("Circuit Breaker Installation", 2500), offering("Outlet & Switch Installation", 650),
-      offering("Lighting Installation", 1800), offering("Appliance Wiring", 1800), offering("Electrical Rewiring", 18000),
+      offering("Household Wiring"), offering("Residential Wiring"), offering("Commercial Wiring"),
+      offering("Service Panel Installation"), offering("Circuit Breaker Installation"), offering("Outlet & Switch Installation"),
+      offering("Lighting Installation"), offering("Appliance Wiring"), offering("Electrical Rewiring"),
     ],
   },
   {
@@ -106,8 +105,8 @@ export const SERVICES: Service[] = [
       "Preventive maintenance plans",
     ],
     offerings: [
-      offering("Preventive Maintenance", 5000), offering("Electrical Inspection", 2500), offering("Panel Inspection", 1800),
-      offering("Circuit Testing", 1500), offering("Equipment Maintenance", 3500), offering("Wiring Inspection", 2200),
+      offering("Preventive Maintenance"), offering("Electrical Inspection"), offering("Panel Inspection"),
+      offering("Circuit Testing"), offering("Equipment Maintenance"), offering("Wiring Inspection"),
     ],
   },
   {
@@ -125,8 +124,8 @@ export const SERVICES: Service[] = [
       "Equipment replacement",
     ],
     offerings: [
-      offering("Power Outage Diagnosis", 1500), offering("Circuit Breaker Repair", 1800), offering("Short Circuit Repair", 2500),
-      offering("Outlet Repair", 1200), offering("Wiring Repair", 2500), offering("Electrical Equipment Repair", 3500),
+      offering("Power Outage Diagnosis"), offering("Circuit Breaker Repair"), offering("Short Circuit Repair"),
+      offering("Outlet Repair"), offering("Wiring Repair"), offering("Electrical Equipment Repair"),
     ],
   },
   {
@@ -144,8 +143,8 @@ export const SERVICES: Service[] = [
       "Smart lighting control",
     ],
     offerings: [
-      offering("Indoor Lighting", 2500), offering("Outdoor Lighting", 3500), offering("LED Lighting", 1800),
-      offering("Security Lighting", 2800), offering("Lighting Design", 5000), offering("Lighting Replacement", 1500),
+      offering("Indoor Lighting"), offering("Outdoor Lighting"), offering("LED Lighting"),
+      offering("Security Lighting"), offering("Lighting Design"), offering("Lighting Replacement"),
     ],
   },
   {
@@ -163,8 +162,8 @@ export const SERVICES: Service[] = [
       "Industrial-grade wiring",
     ],
     offerings: [
-      offering("Industrial Wiring", 50000), offering("Motor Installation", 15000), offering("Control Panel Installation", 25000),
-      offering("Machine Wiring", 18000), offering("Power Distribution", 30000),
+      offering("Industrial Wiring"), offering("Motor Installation"), offering("Control Panel Installation"),
+      offering("Machine Wiring"), offering("Power Distribution"),
     ],
   },
   {
@@ -182,8 +181,8 @@ export const SERVICES: Service[] = [
       "Energy efficiency audits",
     ],
     offerings: [
-      offering("Solar Panel Installation", 45000), offering("Solar Inverter Installation", 12000), offering("Solar Battery Systems", 35000),
-      offering("Solar Wiring", 15000), offering("Solar Maintenance", 5000),
+      offering("Solar Panel Installation"), offering("Solar Inverter Installation"), offering("Solar Battery Systems"),
+      offering("Solar Wiring"), offering("Solar Maintenance"),
     ],
   },
 ]
