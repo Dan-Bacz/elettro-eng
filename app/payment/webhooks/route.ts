@@ -58,10 +58,81 @@ export async function POST(request: Request) {
   }
 
   if (event.type === 'ping') return Response.json({ ok: true })
-  if (event.type !== 'payment.paid') return Response.json({ ok: true, ignored: true })
+  if (event.type !== 'payment.paid' && event.type !== 'payment.cancelled') return Response.json({ ok: true, ignored: true })
 
   const eventHeader = request.headers.get('x-event-id')
   const payment = event.data
+  if (event.type === 'payment.cancelled') {
+    if (
+      !eventId(event.id) || (eventHeader !== null && eventHeader !== event.id) ||
+      typeof event.livemode !== 'boolean' ||
+      !eventId(payment?.id) || payment.currency !== 'PHP' ||
+      (payment.livemode !== undefined && payment.livemode !== event.livemode) ||
+      (payment.order_id != null && (typeof payment.order_id !== 'string' || payment.order_id.length > 100))
+    ) {
+      return Response.json({ error: 'Invalid payment event.' }, { status: 400 })
+    }
+
+    const mode = process.env.SIKATPAY_MODE?.trim().toLowerCase()
+    if (mode !== 'test' && mode !== 'live') {
+      return Response.json({ error: 'Webhook mode is unavailable.' }, { status: 503 })
+    }
+    if (event.livemode !== (mode === 'live')) {
+      return Response.json({ ok: true, ignored: true })
+    }
+
+    try {
+      const duplicate = await prisma.$transaction(async (tx) => {
+        const { count } = await tx.sikatPayWebhookEvent.createMany({
+          data: {
+            id: event.id,
+            paymentId: payment.id,
+            orderReference: payment.order_id ?? null,
+            amountCentavos: BigInt(payment.amount),
+            livemode: event.livemode,
+          },
+          skipDuplicates: true,
+        })
+
+        if (count === 0) return true
+        const live = event.livemode === true
+
+        // Handle site visit payment cancellation
+        const visit = live && event.sample !== true ? siteVisitPaymentTarget(payment.order_id) : null
+        if (visit) {
+          const siteVisit = await tx.siteVisit.findUnique({
+            where: { bookingId: visit.bookingId },
+            include: { booking: { select: { clientId: true, title: true, status: true } } },
+          })
+          if (siteVisit && siteVisit.feeSikatPayRequired && siteVisit.feeSikatPayPaymentId === payment.id) {
+            // Cancel the booking
+            await tx.booking.update({
+              where: { id: visit.bookingId },
+              data: { status: 'CANCELLED' },
+            })
+            // Notify the client
+            await tx.notification.create({
+              data: {
+                userId: siteVisit.booking.clientId,
+                type: 'BOOKING',
+                title: 'Site visit booking canceled',
+                message: `Your site visit booking for "${siteVisit.booking.title}" has been canceled because the SikatPay payment was not completed.`,
+                link: '/client/bookings',
+              },
+            })
+          }
+          return false
+        }
+
+        return false
+      }, { isolationLevel: 'Serializable' })
+      return Response.json({ ok: true, duplicate })
+    } catch {
+      console.error('Could not record SikatPay cancellation webhook.')
+      return Response.json({ error: 'Could not record cancellation event.' }, { status: 503 })
+    }
+  }
+
   if (
     !eventId(event.id) || (eventHeader !== null && eventHeader !== event.id) ||
     typeof event.livemode !== 'boolean' ||
