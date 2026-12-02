@@ -19,6 +19,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const client = await requireVerifiedClient(req, res)
     if (!client) return
 
+    // Clean up pending bookings without payment initiation (older than 15 minutes)
+    await prisma.$transaction(async (tx) => {
+      const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
+      const staleBookings = await tx.booking.findMany({
+        where: {
+          clientId: client.id,
+          status: 'PENDING',
+          siteVisit: {
+            feeSikatPayRequired: true,
+            feeSikatPayPaymentId: null,
+            feeVerifiedAt: null,
+          },
+          createdAt: { lt: fifteenMinutesAgo },
+        },
+        select: { id: true },
+      })
+      if (staleBookings.length > 0) {
+        await tx.siteVisit.deleteMany({
+          where: { bookingId: { in: staleBookings.map(b => b.id) } },
+        })
+        await tx.booking.deleteMany({
+          where: { id: { in: staleBookings.map(b => b.id) } },
+        })
+      }
+    })
+
     const [bookings, orders, notifications, contactSettings] = await Promise.all([
       prisma.booking.findMany({
         where: { clientId: client.id },

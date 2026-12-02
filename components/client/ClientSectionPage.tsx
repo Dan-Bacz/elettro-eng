@@ -52,9 +52,14 @@ export default function ClientSectionPage({ section, submittedBookingId, cancele
       if (response.ok) {
         // Booking deleted, reload the page
         window.location.href = "/client/bookings"
+      } else {
+        const result = await response.json()
+        console.error("Failed to delete canceled booking:", result.error)
+        setError(result.error || "Could not delete canceled booking")
       }
     } catch (error) {
       console.error("Failed to delete canceled booking", error)
+      setError("Could not delete canceled booking")
     }
   }
 
