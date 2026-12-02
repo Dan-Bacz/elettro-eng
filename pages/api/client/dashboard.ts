@@ -19,29 +19,57 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const client = await requireVerifiedClient(req, res)
     if (!client) return
 
-    // Clean up pending bookings without payment initiation (older than 15 minutes)
+    // Clean up pending bookings with cancelled or expired payments
     await prisma.$transaction(async (tx) => {
       const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
-      const staleBookings = await tx.booking.findMany({
+      const pendingBookings = await tx.booking.findMany({
         where: {
           clientId: client.id,
           status: 'PENDING',
           siteVisit: {
             feeSikatPayRequired: true,
-            feeSikatPayPaymentId: null,
             feeVerifiedAt: null,
           },
           createdAt: { lt: fifteenMinutesAgo },
         },
-        select: { id: true },
+        select: { id: true, siteVisit: { select: { feeSikatPayPaymentId: true } } },
       })
-      if (staleBookings.length > 0) {
-        await tx.siteVisit.deleteMany({
-          where: { bookingId: { in: staleBookings.map(b => b.id) } },
-        })
-        await tx.booking.deleteMany({
-          where: { id: { in: staleBookings.map(b => b.id) } },
-        })
+
+      for (const booking of pendingBookings) {
+        let shouldDelete = false
+
+        // No payment initiated - delete after 15 minutes
+        if (!booking.siteVisit?.feeSikatPayPaymentId) {
+          shouldDelete = true
+        } else {
+          // Check payment status from SikatPay
+          try {
+            const SIKATPAY_PAYMENT_API = process.env.SIKATPAY_PAYMENT_API
+            const SIKATPAY_API_KEY = process.env.SIKATPAY_API_KEY?.trim()
+            if (SIKATPAY_PAYMENT_API && SIKATPAY_API_KEY) {
+              const lookup = await fetch(SIKATPAY_PAYMENT_API + '/' + encodeURIComponent(booking.siteVisit.feeSikatPayPaymentId), {
+                headers: { Authorization: 'Bearer ' + SIKATPAY_API_KEY, 'Content-Type': 'application/json' },
+                cache: 'no-store',
+                signal: AbortSignal.timeout(5000),
+              })
+              if (lookup.ok) {
+                const payment = await lookup.json()
+                // Delete if payment is cancelled or expired
+                if (payment.status === 'cancelled' || payment.status === 'expired') {
+                  shouldDelete = true
+                }
+              }
+            }
+          } catch (error) {
+            // If API check fails, don't delete to be safe
+            console.error('Failed to check SikatPay payment status', error)
+          }
+        }
+
+        if (shouldDelete) {
+          await tx.siteVisit.deleteMany({ where: { bookingId: booking.id } })
+          await tx.booking.delete({ where: { id: booking.id } })
+        }
       }
     })
 
