@@ -11,6 +11,7 @@ export const COMPANY = {
 
 export type Service = {
   slug: string
+  image: string
   title: string
   icon: string
   short: string
@@ -72,6 +73,7 @@ export function getBookingQuestions(service: Service, selectedNames: string[]): 
 export const SERVICES: Service[] = [
   {
     slug: "electrical-installation",
+    image: "/installation.png",
     title: "Electrical Installation",
     icon: "⚡",
     short:
@@ -92,6 +94,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "electrical-maintenance",
+    image: "/maintenance.png",
     title: "Electrical Maintenance",
     icon: "🔧",
     short:
@@ -111,6 +114,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "electrical-repair",
+    image: "/repair.png",
     title: "Electrical Repair",
     icon: "🛠️",
     short:
@@ -130,6 +134,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "lighting-solutions",
+    image: "/light.jpg",
     title: "Lighting Solutions",
     icon: "💡",
     short:
@@ -149,6 +154,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "industrial-electrical-works",
+    image: "/industrial.jpg",
     title: "Industrial Electrical Works",
     icon: "🏭",
     short:
@@ -168,6 +174,7 @@ export const SERVICES: Service[] = [
   },
   {
     slug: "renewable-energy-systems",
+    image: "/solar.jpg",
     title: "Renewable Energy Systems",
     icon: "🌞",
     short:

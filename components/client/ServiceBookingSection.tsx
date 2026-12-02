@@ -256,12 +256,12 @@ function ServiceBookingForm({ service }: { service: Service }) {
   return (
     <>
       {/* Selectable offerings */}
-      <div className="mt-10">
-        <h3 className="text-xl font-bold text-gray-900">Select the offerings you need</h3>
+      <div className="mt-5">
+        <h3 className="text-sm font-bold text-slate-900">Select the work you need</h3>
         <p className="mt-1 text-xs text-gray-500">
           Choose one or multiple {service.title.toLowerCase()} offerings below.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2.5">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
           {service.offerings.map((offering) => {
             const active = selectedOfferings.includes(offering.name)
             return (
@@ -269,14 +269,15 @@ function ServiceBookingForm({ service }: { service: Service }) {
                 key={offering.name}
                 type="button"
                 onClick={() => toggleOffering(offering.name)}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all ${
+                aria-pressed={active}
+                className={`inline-flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
                   active
-                    ? "border-yellow-400 bg-yellow-400 text-black shadow-md shadow-yellow-400/20"
-                    : "border-gray-300 bg-white text-gray-700 hover:border-yellow-400 hover:text-yellow-600"
+                    ? "border-yellow-500 bg-yellow-100 text-slate-950"
+                    : "border-slate-200 bg-[#f5f5ef] text-slate-800 hover:border-yellow-500"
                 }`}
               >
                 <span
-                  className={`flex h-4 w-4 items-center justify-center rounded border ${
+                  className={`flex size-5 shrink-0 items-center justify-center rounded border ${
                     active ? "border-black bg-black text-yellow-400" : "border-gray-400 text-transparent"
                   } text-[10px] font-black`}
                 >
@@ -289,14 +290,15 @@ function ServiceBookingForm({ service }: { service: Service }) {
           <button
             type="button"
             onClick={() => setOtherSelected((v) => !v)}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all ${
+            aria-pressed={otherSelected}
+            className={`inline-flex min-h-12 items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
               otherSelected
-                ? "border-yellow-400 bg-yellow-400 text-black shadow-md shadow-yellow-400/20"
-                : "border-gray-300 bg-white text-gray-700 hover:border-yellow-400 hover:text-yellow-600"
+                ? "border-yellow-500 bg-yellow-100 text-slate-950"
+                : "border-slate-200 bg-[#f5f5ef] text-slate-800 hover:border-yellow-500"
             }`}
           >
             <span
-              className={`flex h-4 w-4 items-center justify-center rounded border ${
+              className={`flex size-5 shrink-0 items-center justify-center rounded border ${
                 otherSelected ? "border-black bg-black text-yellow-400" : "border-gray-400 text-transparent"
               } text-[10px] font-black`}
             >
@@ -348,7 +350,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
 
       {/* Booking form */}
       {formOpen && (
-        <div className="mt-8 min-w-0 rounded-2xl border border-gray-200 bg-gray-50 p-4 sm:p-8">
+        <div className="mt-8 min-w-0 rounded-2xl border border-gray-200 bg-[#f5f5ef] p-4 sm:p-8">
           <div className="flex items-center gap-3">
             <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-yellow-400/10 border border-yellow-400/30">
               <svg className="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -369,7 +371,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
 
           <form onSubmit={handleSubmit} className="client-mobile-fields mt-6 space-y-5 [&_input]:min-w-0 [&_select]:min-w-0">
             {/* Contact */}
-            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">Contact Information</h4>
+            <h4 className="text-sm font-black tracking-tight text-slate-900">Contact Information</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-name">
@@ -515,7 +517,7 @@ function ServiceBookingForm({ service }: { service: Service }) {
             </div>
 
             {/* Schedule */}
-            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400">Required Site Visit</h4>
+            <h4 className="text-sm font-black tracking-tight text-slate-900">Required Site Visit</h4>
             <p className="text-sm text-gray-600">Choose a preferred date and time in Philippine time. Elettro will confirm the visit and assign a technician to assess the work before project approval.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>

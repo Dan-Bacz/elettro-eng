@@ -11,15 +11,6 @@ export const metadata = {
   },
 }
 
-const serviceImage: Record<string, string> = {
-  "electrical-installation": "/installation.png",
-  "electrical-maintenance": "/maintenance.png",
-  "electrical-repair": "/repair.png",
-  "lighting-solutions": "/light.jpg",
-  "industrial-electrical-works": "/industrial.jpg",
-  "renewable-energy-systems": "/solar.jpg",
-}
-
 const trustPoints = [
   { number: "05+", label: "Years of experience" },
   { number: "100+", label: "Projects completed" },
@@ -95,7 +86,7 @@ export default function HomePage() {
       <section className="px-4 pb-20 pt-24 sm:px-6 lg:px-8 lg:pt-28">
         <div className="mx-auto max-w-7xl">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end"><div><p className="text-[10px] font-black uppercase tracking-[0.24em] text-cyan-700">What we do</p><h2 className="mt-3 text-4xl font-black tracking-tight text-slate-900 sm:text-5xl">Solutions for every connection.</h2><p className="mt-4 max-w-xl leading-7 text-slate-500">From a single lighting upgrade to a complete industrial system, our team brings care and technical expertise to every job.</p></div><Link href="/services" className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-800 shadow-sm transition hover:border-yellow-400 hover:bg-yellow-50">View all services <span>→</span></Link></div>
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{SERVICES.slice(0, 6).map((service) => <ServiceCard key={service.slug} service={service} imageUrl={serviceImage[service.slug]} />)}</div>
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{SERVICES.slice(0, 6).map((service) => <ServiceCard key={service.slug} service={service} />)}</div>
         </div>
       </section>
 

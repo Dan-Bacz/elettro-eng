@@ -1,59 +1,40 @@
-import Hero from "@/components/client/Hero"
+import Image from "next/image"
+import Link from "next/link"
 import ServiceCard from "@/components/client/ServiceCard"
-import CTASection from "@/components/client/CTASection"
 import { SERVICES } from "@/components/client/siteData"
 
 export default function ServicesPage({ clientMode = false }: { clientMode?: boolean }) {
   return (
-    <>
-      <Hero
-        title={
-          <>
-            Electrical Solutions
-            <br />
-            <span className="text-yellow-400">for Every Need</span>
-          </>
-        }
-        subtitle="From residential wiring to heavy industrial systems, Elettro delivers safe, reliable, and code-compliant electrical services."
-        primaryLabel={clientMode ? "Choose a service" : "Sign in to book a service"}
-        primaryHref={clientMode ? "#service-list" : "/client/login"}
-        secondaryLabel={clientMode ? "My Bookings" : "Create client account"}
-        secondaryHref={clientMode ? "/client/bookings" : "/client/register"}
-      />
-
-      <section id="service-list" className="relative overflow-hidden bg-gradient-to-br from-[#eef6f8] via-white to-[#fff9e7]">
-        <div className="pointer-events-none absolute -right-32 top-24 h-80 w-80 rounded-full bg-cyan-300/20 blur-3xl" />
-        <div className="pointer-events-none absolute -left-32 bottom-20 h-80 w-80 rounded-full bg-yellow-300/15 blur-3xl" />
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-          <div className="mb-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-            <span className="inline-block px-3 py-1 bg-yellow-400/10 text-yellow-600 text-xs font-bold uppercase tracking-wider rounded-full">
-              Our Services
-            </span>
-            <h2 className="mt-4 text-3xl font-black tracking-tight text-slate-900 sm:text-4xl">Complete electrical services</h2>
-            <p className="mt-3 text-gray-600">
-              Licensed technicians, quality materials, and dependable project delivery — for every
-              type of electrical work.
-            </p>
-            </div>
-            <div className="flex gap-3">
-              <div className="rounded-2xl border border-white bg-white/80 px-4 py-3 shadow-sm"><p className="text-2xl font-black text-slate-900">{SERVICES.length}</p><p className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Specialties</p></div>
-              <div className="rounded-2xl border border-white bg-[#0b5360] px-4 py-3 text-white shadow-lg shadow-cyan-900/15"><p className="text-2xl font-black">100%</p><p className="text-[10px] font-bold uppercase tracking-wide text-cyan-100">Project focus</p></div>
+    <div className="bg-[#f5f5ef] text-slate-950">
+      <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-8">
+        <header className="relative isolate overflow-hidden rounded-[2rem] bg-[#101918] text-white">
+          <Image src="/engineer.png" alt="" fill loading="eager" sizes="(min-width: 1280px) 1216px, 100vw" className="-z-20 object-cover object-center opacity-60 md:object-right" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#101918] via-[#101918]/90 to-[#101918]/35" />
+          <div className="px-7 py-14 sm:px-12 sm:py-20 lg:px-14">
+            <span aria-hidden className="mb-7 block h-1 w-12 rounded-full bg-yellow-400" />
+            <h1 className="max-w-xl text-balance text-4xl font-black tracking-[-0.045em] sm:text-6xl">Electrical services</h1>
+            <p className="mt-4 max-w-md text-pretty text-base leading-relaxed text-slate-200 sm:text-lg">Explore services for your home, business, or industrial site and request a visit for your project.</p>
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <Link href={clientMode ? "#service-list" : "/client/login"} className="inline-flex items-center gap-4 rounded-full bg-yellow-400 px-5 py-3 text-sm font-black text-slate-950 transition-colors hover:bg-yellow-300">
+                {clientMode ? "Browse services" : "Sign in to book"} <span aria-hidden>&rarr;</span>
+              </Link>
+              <Link href={clientMode ? "/client/bookings" : "/client/register"} className="text-sm font-bold text-white underline decoration-white/40 underline-offset-4 hover:decoration-yellow-400">
+                {clientMode ? "My bookings" : "Create client account"}
+              </Link>
             </div>
           </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        </header>
+        <section id="service-list" className="mt-10 scroll-mt-24 sm:mt-12">
+          <h2 className="mb-5 text-2xl font-black tracking-tight sm:text-3xl">Choose a service</h2>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {SERVICES.map((service) => (
               <ServiceCard key={service.slug} service={service}
-                detailsHref={clientMode ? `/client/services/${service.slug}` : undefined}
-                actionLabel={clientMode ? "Book this Service" : "What's Included?"}
-                imageUrl={service.slug === "electrical-installation" ? "/installation.png" : service.slug === "electrical-maintenance" ? "/maintenance.png" : service.slug === "electrical-repair" ? "/repair.png" : service.slug === "lighting-solutions" ? "/light.jpg" : service.slug === "industrial-electrical-works" ? "/industrial.jpg" : service.slug === "renewable-energy-systems" ? "/solar.jpg" : undefined} />
+                detailsHref={clientMode ? "/client/services/" + service.slug : undefined}
+                actionLabel="View service" />
             ))}
           </div>
-        </div>
-      </section>
-
-      <CTASection />
-    </>
+        </section>
+      </div>
+    </div>
   )
 }
