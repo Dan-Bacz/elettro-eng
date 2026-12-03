@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { manilaVisitInput } from '@/lib/site-visit'
+import BookingMaterialsEditor from '@/components/BookingMaterialsEditor'
 
 export type SiteVisitRecord = {
   bookingId: string
@@ -32,6 +33,8 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
   const [error, setError] = useState('')
   const [tasks, setTasks] = useState<string[]>([])
   const [taskText, setTaskText] = useState('')
+  const [materials, setMaterials] = useState<string[]>([])
+  const [materialName, setMaterialName] = useState('')
   const admin = technicians !== undefined
 
   function addTask() {
@@ -53,7 +56,12 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
       setError(taskText.trim() ? 'Add the work item you typed before submitting.' : 'Add at least one work item before submitting.')
       return
     }
-    await save(admin ? 'assign' : 'submit', admin ? fields : { ...fields, tasks })
+    const materialsText = materials.join('\n')
+    if (!admin && (materialName.trim() || materialsText.length > 6000)) {
+      setError(materialName.trim() ? 'Add the material you typed before submitting.' : 'Shorten the materials list to 6,000 characters or fewer.')
+      return
+    }
+    await save(admin ? 'assign' : 'submit', admin ? fields : { ...fields, tasks, materials: materialsText })
   }
 
   async function save(action: string, fields: Record<string, FormDataEntryValue | string[]> = {}) {
@@ -123,9 +131,8 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
           <label className="block text-sm font-semibold">Findings, site details and recommended scope
             <textarea required name="findings" rows={4} maxLength={6000} className={control} />
           </label>
-          <label className="block text-sm font-semibold">Materials, estimated quantities and price references
-            <textarea name="materials" rows={3} maxLength={6000} className={control} />
-          </label>
+          <BookingMaterialsEditor title="Materials needed" items={materials} searchInventory disabled={busy}
+            draftName={materialName} onDraftNameChange={setMaterialName} onChange={items => { setMaterials(items); setError('') }} />
           <fieldset className="space-y-2 rounded-xl border border-slate-200 p-3">
             <legend className="px-1 text-sm font-bold">Work to be completed</legend>
             <p className="text-xs text-slate-600">Add each item separately. The project technician will check off these items in My Jobs.</p>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { Service } from "./siteData"
 import { useRouter } from "next/navigation"
 import ClientSessionGate from "./ClientSessionGate"
+import BookingMaterialsEditor from "@/components/BookingMaterialsEditor"
 import { loadMindanaoLocations, type MindanaoLocation } from "@/lib/mindanaoLocations"
 import { manilaVisitInput, parseManilaVisitTime } from "@/lib/site-visit"
 import { SITE_VISIT_FEE_PHP } from "@/lib/site-visit-fee"
@@ -20,7 +21,6 @@ type FormState = {
   preferredTime: string
   preferredProjectStartDate: string
   description: string
-  clientMaterials: string
 }
 
 const INITIAL_FORM: FormState = {
@@ -36,7 +36,6 @@ const INITIAL_FORM: FormState = {
   preferredTime: "",
   preferredProjectStartDate: "",
   description: "",
-  clientMaterials: "",
 }
 
 function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: Service; siteVisitPaymentAvailable: boolean }) {
@@ -44,6 +43,8 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
   const [bookingMode, setBookingMode] = useState<"site-visit" | "direct">("site-visit")
   const [workItems, setWorkItems] = useState<string[]>([])
   const [workItemText, setWorkItemText] = useState("")
+  const [clientMaterials, setClientMaterials] = useState<string[]>([])
+  const [materialName, setMaterialName] = useState("")
   const direct = bookingMode === "direct"
   const [selectedOfferings, setSelectedOfferings] = useState<string[]>([])
   const [otherSelected, setOtherSelected] = useState(false)
@@ -170,7 +171,9 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
       if (!form.description.trim()) next.description = "Describe what needs to be done and where the work is needed."
       if (workItemText.trim()) next.workItems = "Add the work item you typed before submitting."
       else if (!workItems.length) next.workItems = "Add at least one work item."
-      if (!form.clientMaterials.trim()) next.clientMaterials = "List the materials you already have, including quantities and specifications."
+      if (materialName.trim()) next.clientMaterials = "Add the material you typed before submitting."
+      else if (!clientMaterials.length) next.clientMaterials = "Add at least one material you already have."
+      else if (clientMaterials.join("\n").length > 3000) next.clientMaterials = "Shorten the materials list to 3,000 characters or fewer."
     }
     if (!form.preferredDate) next.preferredDate = "Please choose a preferred date."
     if (form.preferredDate) {
@@ -213,7 +216,7 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
           service: service.title,
           bookingMode,
           ...(direct ? {
-            clientMaterials: form.clientMaterials,
+            clientMaterials: clientMaterials.join("\n"),
             workItems,
           } : {}),
           province: form.province,
@@ -514,13 +517,9 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
           <p className="text-xs text-slate-600">{workItems.length} of 50 work items added</p>
           {errors.workItems && <p role="alert" className="text-sm text-red-700">{errors.workItems}</p>}
         </fieldset>}
-        {direct && <div>
-          <label htmlFor="ib-materials" className="mb-1.5 block text-sm font-semibold">Materials you already have <span className="text-red-500">*</span></label>
-          <textarea id="ib-materials" rows={3} maxLength={3000} value={form.clientMaterials} onChange={(event) => updateField("clientMaterials", event.target.value)}
-            placeholder="Example: 2 × 20 A single-pole circuit breakers, 1 compatible panel, 10 m of cable"
-            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm" />
-          {errors.clientMaterials && <p className="mt-1 text-xs text-red-600">{errors.clientMaterials}</p>}
-        </div>}
+        {direct && <BookingMaterialsEditor title="Materials you already have (required)" items={clientMaterials}
+          onChange={items => { setClientMaterials(items); setErrors(current => ({ ...current, clientMaterials: "" })) }}
+          draftName={materialName} onDraftNameChange={setMaterialName} disabled={sending} error={errors.clientMaterials} />}
 
         {/* Optional attachment */}
         <div>

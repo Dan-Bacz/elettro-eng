@@ -67,6 +67,21 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       if (!['ADMIN', 'WAREHOUSE', 'SALES', 'TECH'].includes(session.role)) return res.status(403).json({ error: 'Forbidden' })
+      if (session.role === 'TECH' && typeof req.query.q === 'string') {
+        res.setHeader('Cache-Control', 'private, no-store')
+        const term = req.query.q.trim().slice(0, 180)
+        if (term.length < 2) return res.json([])
+        const matches = await prisma.inventoryItem.findMany({
+          where: { deletedAt: null, OR: [
+            { name: { contains: term, mode: 'insensitive' } },
+            { sku: { contains: term, mode: 'insensitive' } },
+          ] },
+          select: { id: true, name: true, sku: true, unit: true },
+          orderBy: [{ name: 'asc' }, { id: 'asc' }],
+          take: 8,
+        })
+        return res.json(matches)
+      }
       const items = await prisma.inventoryItem.findMany({
         where: { deletedAt: null },
         orderBy: { createdAt: 'desc' },
