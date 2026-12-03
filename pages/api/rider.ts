@@ -41,7 +41,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.method === 'GET') {
     try {
       const orders = await prisma.order.findMany({
-        where: { riderId: user.id },
+        where: { riderId: user.id, fulfillmentMethod: 'DELIVERY' },
         orderBy: { updatedAt: 'desc' },
         include: {
           items: {
@@ -142,7 +142,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       if (!order) return res.status(404).json({ error: 'Order not found' })
 
-      if (order.riderId !== user.id) {
+      if (order.fulfillmentMethod !== 'DELIVERY' || order.riderId !== user.id) {
         return res.status(403).json({ error: 'Forbidden: You are not assigned to this delivery' })
       }
       if (order.paymentMethod === 'GCASH' && order.paymentStatus !== 'PAID') {
@@ -245,7 +245,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
       if (!order) return res.status(404).json({ error: 'Order not found' })
 
-      if (order.riderId !== user.id) {
+      if (order.fulfillmentMethod !== 'DELIVERY' || order.riderId !== user.id) {
         return res.status(403).json({ error: 'Forbidden: You are not assigned to this delivery' })
       }
 

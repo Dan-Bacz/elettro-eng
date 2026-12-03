@@ -8,12 +8,17 @@ import { isSikatPayTestOrder, SIKATPAY_TEST_PAID } from '../../../../lib/sikatpa
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import EmptyState from '../../../../components/admin/EmptyState'
-import { CartIcon, SearchIcon } from '../../../../components/admin/icons'
+import { CartIcon, CheckCircleIcon, SearchIcon } from '../../../../components/admin/icons'
 import type { OrderObj } from '../../../../components/admin/types'
 import { formatDeliveryTime, riderDeliveryLabel } from '@/lib/rider-delivery-status'
 import { watchOrderUpdates } from '@/lib/order-refresh'
 
 type Filter = 'ALL' | 'PENDING' | 'APPROVED' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED'
+
+const FULFILLMENT_VIEWS = [
+  { value: 'DELIVERY', label: 'Delivery', description: 'Assign riders and track deliveries.' },
+  { value: 'PICKUP', label: 'Pickup', description: 'Prepare orders and confirm customer pickup.' },
+] as const
 
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'ALL', label: 'All Orders' },
@@ -77,6 +82,7 @@ export default function SalesOrdersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const [fulfillment, setFulfillment] = useState<'DELIVERY' | 'PICKUP'>('DELIVERY')
   const [filter, setFilter] = useState<Filter>('ALL')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
@@ -101,6 +107,9 @@ export default function SalesOrdersPage() {
   // Order approval / shipping fee modal
   const [confirmingOrder, setConfirmingOrder] = useState<OrderObj | null>(null)
   const [shippingFee, setShippingFee] = useState('')
+  const [pickupOrder, setPickupOrder] = useState<OrderObj | null>(null)
+  const [pickupError, setPickupError] = useState('')
+  const [completedPickup, setCompletedPickup] = useState('')
   const [updatingOrder, setUpdatingOrder] = useState(false)
 
   const load = useCallback(async () => {
@@ -165,7 +174,7 @@ export default function SalesOrdersPage() {
     }
   }
 
-  async function updateOrder(order: OrderObj, status: 'APPROVED' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'SHIPPED') {
+  async function updateOrder(order: OrderObj, status: 'APPROVED' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'COMPLETED') {
     const body: { id: string; status: string; shipping?: number } = { id: order.id, status }
     if (status === 'APPROVED' && order.fulfillmentMethod === 'DELIVERY' && !order.shippingConfirmed) {
       const fee = Number(shippingFee)
@@ -186,11 +195,14 @@ export default function SalesOrdersPage() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to update order')
       setConfirmingOrder(null)
+      setPickupOrder(null)
+      if (status === 'COMPLETED') setCompletedPickup(order.reference || 'Order')
       setViewingOrder(null)
       setShippingFee('')
       await load()
     } catch (e: any) {
-      setError(e.message || 'Failed to update order')
+      if (status === 'COMPLETED') setPickupError(e.message || 'Failed to complete pickup')
+      else setError(e.message || 'Failed to update order')
     } finally {
       setUpdatingOrder(false)
     }
@@ -217,6 +229,7 @@ export default function SalesOrdersPage() {
   const endExclusive = end ? end.setDate(end.getDate() + 1) : Infinity
   const invalidDates = Boolean(dateFrom && dateTo && dateFrom > dateTo)
   const printCriteria = [
+    fulfillment === 'DELIVERY' ? 'Delivery orders' : 'Pickup orders',
     newestFirst ? 'Newest first' : 'Oldest first',
     dateFrom ? `From ${dateFrom}` : '',
     dateTo ? `Through ${dateTo}` : '',
@@ -224,7 +237,11 @@ export default function SalesOrdersPage() {
     query.trim() ? `Search: ${query.trim()}` : '',
   ].filter(Boolean)
 
-  const visible = orders.filter((o) => {
+  const fulfillmentOrders = orders.filter((order) => (order.fulfillmentMethod ?? 'DELIVERY') === fulfillment)
+  const statusFilters = FILTERS.filter(({ value }) => fulfillment === 'DELIVERY'
+    ? value !== 'READY_FOR_PICKUP'
+    : value !== 'SHIPPED' && value !== 'DELIVERED')
+  const visible = fulfillmentOrders.filter((o) => {
     const matchesFilter = filter === 'ALL' || o.status === filter
     const q = query.trim().toLowerCase()
     const matchesQuery =
@@ -262,22 +279,41 @@ export default function SalesOrdersPage() {
           </div>
         </div>
       </section>
-      <div className="hidden flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Client Sales Orders</h1>
-          <p className="mt-0.5 text-xs font-medium text-slate-500">
-            {orders.length} total orders · {pendingCount} awaiting confirmation
-          </p>
-        </div>
-        <span className="rounded-xl bg-yellow-400 px-3 py-2 text-xs font-black text-black shadow-sm">
-          ₱{orders.filter((o) => o.isFullyReceived).reduce((sum, o) => sum + Number(o.total || 0), 0).toLocaleString()} Completed Sales
-        </span>
+      <div role="group" aria-label="Fulfillment method" className="grid gap-3 sm:grid-cols-2">
+        {FULFILLMENT_VIEWS.map(({ value, label, description }) => {
+          const selected = fulfillment === value
+          const count = orders.filter((order) => (order.fulfillmentMethod ?? 'DELIVERY') === value).length
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => {
+                if (selected) return
+                setFulfillment(value)
+                setFilter('ALL')
+              }}
+              className={`flex items-center gap-4 rounded-3xl border p-4 text-left shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 sm:p-5 ${
+                selected ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white hover:border-amber-300'
+              }`}
+            >
+              <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ${selected ? 'bg-amber-300 text-slate-950' : 'bg-slate-100 text-slate-600'}`}>
+                {value === 'PICKUP' ? <CartIcon className="size-5" /> : <span aria-hidden="true">&#8599;</span>}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-black text-slate-900">{label}</span>
+                <span className="mt-1 block text-xs leading-5 text-slate-600">{description}</span>
+              </span>
+              <span className="rounded-full bg-white px-3 py-1 text-xs font-bold tabular-nums text-slate-700 ring-1 ring-slate-200">{count}</span>
+            </button>
+          )
+        })}
       </div>
 
       <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-1">
-            {FILTERS.map((f) => (
+            {statusFilters.map((f) => (
               <button
                 key={f.value}
                 onClick={() => setFilter(f.value)}
@@ -326,6 +362,12 @@ export default function SalesOrdersPage() {
         {invalidDates && <p role="alert" className="mt-2 text-xs font-semibold text-red-700">The end date must be on or after the start date.</p>}
       </div>
 
+      {fulfillment === 'PICKUP' && completedPickup && (
+        <p role="status" className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+          <CheckCircleIcon className="size-5 shrink-0" /> Pickup completed for {completedPickup}.
+        </p>
+      )}
+
       {error && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-bold text-red-600">
           {error}
@@ -341,8 +383,8 @@ export default function SalesOrdersPage() {
       ) : visible.length === 0 ? (
         <EmptyState
           icon={<CartIcon className="h-6 w-6" />}
-          title={orders.length === 0 ? 'No orders yet' : 'No orders match your filters'}
-          message={orders.length === 0 ? 'Client orders will appear here.' : 'Try adjusting the date range, search, or status filter.'}
+          title={fulfillmentOrders.length === 0 ? `No ${fulfillment.toLowerCase()} orders yet` : 'No orders match your filters'}
+          message={fulfillmentOrders.length === 0 ? 'New orders for this fulfillment method will appear here.' : 'Try adjusting the date range, search, or status filter.'}
         />
       ) : (
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
@@ -367,13 +409,18 @@ export default function SalesOrdersPage() {
                       <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-600'}`}>
                         {isSikatPayTestOrder(order.paymentStatus || '') ? order.paymentStatus === SIKATPAY_TEST_PAID ? 'Test paid' : 'Test pending' : order.status.replace(/_/g, ' ')}
                       </span>
+                      {fulfillment === 'DELIVERY' && order.status !== 'CANCELLED' && (
+                        <p className="mt-1.5 text-xs font-medium text-slate-600">
+                          {riderDeliveryLabel(order.deliveryStatus || 'AWAITING_ASSIGNMENT')}
+                        </p>
+                      )}
                     </td>
                     <td className="px-5 py-5 text-right">
                       <button
                         onClick={() => setViewingOrder(order)}
                         className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-black text-white shadow-sm transition hover:bg-yellow-400 hover:text-slate-900"
                       >
-                        View
+                        View details
                       </button>
                     </td>
                   </tr>
@@ -387,7 +434,7 @@ export default function SalesOrdersPage() {
       {viewingOrder && (() => {
         const order = viewingOrder
         const testOrder = isSikatPayTestOrder(order.paymentStatus || '')
-        const isDelivery = order.fulfillmentMethod === 'DELIVERY'
+        const isDelivery = order.fulfillmentMethod !== 'PICKUP'
         const deliveryStatus = order.deliveryStatus || 'AWAITING_ASSIGNMENT'
         return (
           <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setViewingOrder(null)}>
@@ -446,8 +493,13 @@ export default function SalesOrdersPage() {
                 {order.usesSalesStock && order.status === 'APPROVED' && (
                   <button onClick={() => void updateOrder(order, 'PROCESSING')} disabled={updatingOrder || (order.paymentMethod === 'GCASH' && order.paymentStatus !== 'PAID')} className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">Start preparing</button>
                 )}
-                {order.usesSalesStock && order.status === 'PROCESSING' && (
-                  <button onClick={() => void updateOrder(order, isDelivery ? 'SHIPPED' : 'READY_FOR_PICKUP')} disabled={updatingOrder || (isDelivery && !order.riderId)} className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{isDelivery ? 'Mark shipped' : 'Mark ready for pickup'}</button>
+                {order.usesSalesStock && !isDelivery && order.status === 'PROCESSING' && (
+                  <button onClick={() => void updateOrder(order, 'READY_FOR_PICKUP')} disabled={updatingOrder} className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">Mark ready for pickup</button>
+                )}
+                {!testOrder && !isDelivery && order.status === 'READY_FOR_PICKUP' && (
+                  <button onClick={() => { setPickupError(''); setPickupOrder(order); setViewingOrder(null) }} className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800">
+                    <CheckCircleIcon className="size-4" /> Mark picked up
+                  </button>
                 )}
                 {!testOrder && isDelivery && !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(order.status) && <button onClick={() => { setAssigningOrder(order); setSelectedRiderId(order.riderId || ''); setAssignError(''); setViewingOrder(null) }} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">{order.riderId ? 'Reassign rider' : 'Assign rider'}</button>}
                 {order.proofOfDelivery && <button onClick={() => { setViewingProof(order); setViewingOrder(null) }} className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white hover:bg-emerald-500">View delivery proof</button>}
@@ -514,6 +566,27 @@ export default function SalesOrdersPage() {
                 className="rounded-xl bg-yellow-400 px-5 py-2 text-xs font-black text-black shadow-sm transition hover:bg-yellow-300 disabled:opacity-50"
               >
                 {assigning ? 'Assigning...' : 'Confirm Assignment'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pickupOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div role="dialog" aria-modal="true" aria-labelledby="pickup-title" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl">
+            <div className="grid size-12 place-items-center rounded-2xl bg-emerald-100 text-emerald-800">
+              <CheckCircleIcon className="size-6" />
+            </div>
+            <h2 id="pickup-title" className="mt-4 text-xl font-black text-slate-900">Confirm customer pickup</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Confirm that {pickupOrder.clientName || 'the customer'} collected order <strong>{pickupOrder.reference}</strong>.
+            </p>
+            {pickupError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{pickupError}</p>}
+            <div className="mt-6 flex flex-wrap justify-end gap-2">
+              <button type="button" disabled={updatingOrder} onClick={() => { setViewingOrder(pickupOrder); setPickupOrder(null) }} className="rounded-xl px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-100">Back</button>
+              <button type="button" disabled={updatingOrder} onClick={() => void updateOrder(pickupOrder, 'COMPLETED')} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">
+                {updatingOrder ? 'Completing...' : 'Complete pickup'}
               </button>
             </div>
           </div>

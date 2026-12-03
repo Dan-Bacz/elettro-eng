@@ -318,22 +318,13 @@ export default function AdminOrdersPage() {
                           Warehouse items have been released; use a return workflow instead of cancellation.
                         </span>
                       )}
-                      {order.status === 'PROCESSING' && (
+                      {order.status === 'PROCESSING' && order.fulfillmentMethod === 'PICKUP' && (
                         <button
-                          onClick={() => updateOrder(order, { status: order.fulfillmentMethod === 'PICKUP' ? 'READY_FOR_PICKUP' : 'SHIPPED' })}
+                          onClick={() => updateOrder(order, { status: 'READY_FOR_PICKUP' })}
                           disabled={busyId === order.id}
                           className="rounded-lg border border-indigo-200 px-3 py-1.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 transition-colors"
                         >
-                          {order.fulfillmentMethod === 'PICKUP' ? 'Mark ready for pickup' : 'Mark shipped'}
-                        </button>
-                      )}
-                      {order.status === 'SHIPPED' && (
-                        <button
-                          onClick={() => updateOrder(order, { status: 'DELIVERED' })}
-                          disabled={busyId === order.id}
-                          className="rounded-lg border border-cyan-200 px-3 py-1.5 text-[11px] font-bold text-cyan-700 hover:bg-cyan-50 disabled:opacity-50 transition-colors"
-                        >
-                          Mark delivered
+                          Mark ready for pickup
                         </button>
                       )}
                       {['PENDING', 'APPROVED', 'PROCESSING'].includes(order.status) && (

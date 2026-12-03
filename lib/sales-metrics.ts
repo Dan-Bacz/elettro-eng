@@ -4,7 +4,7 @@ type SalesOrderCompletion = {
 }
 
 /**
- * Sales are recognized only after the customer has confirmed receipt.
+ * Sales are recognized after delivery receipt or pickup is confirmed.
  * Warehouse-linked orders must also have their request fully fulfilled.
  */
 export function isFullyReceivedSale(order: SalesOrderCompletion) {

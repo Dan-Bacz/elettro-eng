@@ -105,7 +105,6 @@ export default async function handler(req: any, res: any) {
       const fulfillmentNote = String(body.fulfillmentNote ?? '').trim()
       const riderId = String(body.riderId ?? '').trim()
       const riderName = String(body.riderName ?? '').trim()
-      const deliveryStatus = String(body.deliveryStatus ?? '').trim()
 
       if (!id || (!status && !paymentStatus && !hasShipping && !hasFulfillmentNote && !hasRiderId && !hasRiderName && !hasDeliveryStatus)) {
         return res.status(400).json({ error: 'Order id and an update are required' })
@@ -139,7 +138,13 @@ export default async function handler(req: any, res: any) {
         return res.status(409).json({ error: 'This order is on hold while SikatPay cancellation is being verified.' })
       }
       const unpaidGcash = order.paymentMethod === 'GCASH' && order.paymentStatus !== 'PAID'
-      if ((hasRiderId && riderId || status === 'SHIPPED' || status === 'READY_FOR_PICKUP' ||
+      if (status === 'SHIPPED' || status === 'DELIVERED' || hasDeliveryStatus) {
+        return res.status(409).json({ error: 'Delivery status is updated by the assigned rider.' })
+      }
+      if (order.fulfillmentMethod === 'PICKUP' && (hasRiderId || hasRiderName)) {
+        return res.status(409).json({ error: 'Only delivery orders can be assigned to a rider.' })
+      }
+      if ((hasRiderId && riderId || status === 'COMPLETED' || status === 'READY_FOR_PICKUP' ||
           (status === 'APPROVED' && (order.paymentStatus === SIKATPAY_LIVE_PENDING ||
             (order.paymentStatus === 'UNPAID' && isSikatPayLiveMode())))) && unpaidGcash) {
         return res.status(409).json({ error: 'Confirm the GCash payment before proceeding with this order.' })
@@ -164,8 +169,8 @@ export default async function handler(req: any, res: any) {
       const nextByStatus: Record<string, string[]> = {
         PENDING: ['APPROVED', 'CANCELLED'],
         APPROVED: ['PROCESSING', 'CANCELLED'],
-        PROCESSING: order.fulfillmentMethod === 'PICKUP' ? ['READY_FOR_PICKUP', 'CANCELLED'] : ['SHIPPED', 'CANCELLED'],
-        SHIPPED: ['DELIVERED'],
+        PROCESSING: order.fulfillmentMethod === 'PICKUP' ? ['READY_FOR_PICKUP', 'CANCELLED'] : ['CANCELLED'],
+        READY_FOR_PICKUP: order.fulfillmentMethod === 'PICKUP' ? ['COMPLETED'] : [],
       }
 
       if (status && !nextByStatus[order.status]?.includes(status)) {
@@ -188,12 +193,12 @@ export default async function handler(req: any, res: any) {
         return res.status(409).json({ error: 'Fulfillment instructions cannot be changed on a closed order.' })
       }
 
-      if (status === 'DELIVERED') {
-        return res.status(400).json({ error: 'Customer orders can only be marked Delivered by the assigned rider upon photo proof submission.' })
-      }
-
       if (status === 'READY_FOR_PICKUP' && order.fulfillmentMethod !== 'PICKUP') {
         return res.status(400).json({ error: 'Only pickup orders can be marked ready for pickup.' })
+      }
+
+      if (status === 'COMPLETED' && order.warehouseRequest && order.warehouseRequest.status !== 'FULFILLED') {
+        return res.status(409).json({ error: 'Complete the warehouse release before confirming pickup.' })
       }
 
       if (status === 'PROCESSING' && order.warehouseRequest) {
@@ -229,7 +234,7 @@ export default async function handler(req: any, res: any) {
           return res.status(409).json({ error: 'Confirm delivery before marking cash on delivery as paid.' })
         }
         if (order.paymentMethod === 'CASH_ON_PICKUP' && order.status !== 'COMPLETED') {
-          return res.status(409).json({ error: 'The client must confirm pickup before marking cash on pickup as paid.' })
+          return res.status(409).json({ error: 'Confirm pickup before marking cash on pickup as paid.' })
         }
       }
 
@@ -254,17 +259,10 @@ export default async function handler(req: any, res: any) {
           updateData.deliveryStatus = 'ASSIGNED'
           updateData.expectedArrivalAt = null
           updateData.trackingNumber = generatedTracking
-          if (order.status === 'PROCESSING') {
-            updateData.status = 'SHIPPED'
-          }
         } else if (hasRiderName) {
           updateData.riderName = riderName || null
           updateData.riderAssignedAt = riderName ? new Date() : null
           if (riderName && !order.trackingNumber) updateData.trackingNumber = generatedTracking
-        }
-
-        if (hasDeliveryStatus && ['CANCELLED', 'RETURNED'].includes(deliveryStatus)) {
-          updateData.deliveryStatus = deliveryStatus
         }
 
         const claimed = await tx.order.updateMany({
@@ -413,7 +411,7 @@ export default async function handler(req: any, res: any) {
             data: {
               userId: result.clientId,
               type: 'ORDER',
-              title: paymentChanged ? 'Payment Verified' : shippingChanged ? 'Delivery Fee Confirmed' : fulfillmentNoteChanged ? 'Fulfillment Instructions Updated' : riderChanged ? 'Rider Assigned' : 'Order Status Updated',
+              title: status === 'COMPLETED' ? 'Pickup Completed' : paymentChanged ? 'Payment Verified' : shippingChanged ? 'Delivery Fee Confirmed' : fulfillmentNoteChanged ? 'Fulfillment Instructions Updated' : riderChanged ? 'Rider Assigned' : 'Order Status Updated',
               message: paymentChanged
                 ? `Payment for ${withReference(result).reference} has been verified by our team.`
                 : shippingChanged
