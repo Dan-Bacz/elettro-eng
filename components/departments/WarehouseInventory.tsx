@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import InventoryModal from '../admin/InventoryModal'
+import type { FormEvent } from 'react'
 import type { InventoryItemObj } from '../admin/types'
 
 type StockStatus = 'IN' | 'LOW' | 'OUT'
@@ -40,8 +40,9 @@ export default function WarehouseInventory() {
   const [category, setCategory] = useState('ALL')
   const [stockFilter, setStockFilter] = useState<StockStatus | 'ALL'>('ALL')
   const [sort, setSort] = useState<SortKey>('newest')
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editingItem, setEditingItem] = useState<InventoryItemObj | null>(null)
+  const [stockItem, setStockItem] = useState<InventoryItemObj | null>(null)
+  const [quantity, setQuantity] = useState('')
+  const [reason, setReason] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
 
@@ -154,44 +155,37 @@ export default function WarehouseInventory() {
     { label: 'Inventory Value', value: money(summary.inventoryValue), icon: 'tag', className: 'text-yellow-600 bg-yellow-100' },
   ]
 
-  async function handleSubmitItem(data: Record<string, any>) {
+  function openAddStock(item: InventoryItemObj) {
+    setStockItem(item)
+    setQuantity('')
+    setReason('')
+    setSubmitError('')
+  }
+
+  async function handleAddStock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!stockItem || submitting) return
     setSubmitting(true)
     setSubmitError('')
     try {
-      const res = await fetch('/api/inventory', {
-        method: editingItem?.id ? 'PUT' : 'POST',
+      const res = await fetch('/api/warehouse-stock', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(editingItem?.id ? { ...data, id: editingItem.id } : data),
+        body: JSON.stringify({
+          action: 'receive',
+          inventoryItemId: stockItem.id,
+          quantity: Number(quantity),
+          reason: reason.trim(),
+        }),
       })
       const result = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(result.error || (editingItem?.id ? 'Failed to update item' : 'Failed to create item'))
-      setModalOpen(false)
-      setEditingItem(null)
+      if (!res.ok) throw new Error(result.error || 'Failed to add stock')
+      setStockItem(null)
       await load()
-    } catch (e: any) {
-      setSubmitError(e.message || (editingItem?.id ? 'Failed to update item' : 'Failed to create item'))
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Failed to add stock')
     } finally {
       setSubmitting(false)
-    }
-  }
-
-  async function handleDeleteItem(item: InventoryItemObj) {
-    const reason = window.prompt(`Why are you deleting “${item.name}”? This reason will be sent to Admin.`)?.trim() || ''
-    if (!reason) return
-    const confirmed = window.confirm(`Delete “${item.name}” from Warehouse inventory? Historical records will remain.\n\nReason: ${reason}`)
-    if (!confirmed) return
-    setLoadError('')
-    try {
-      const res = await fetch('/api/inventory', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: item.id, reason }),
-      })
-      const result = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(result.error || 'Failed to delete item')
-      await load()
-    } catch (e: any) {
-      setLoadError(e.message || 'Failed to delete item')
     }
   }
 
@@ -201,20 +195,8 @@ export default function WarehouseInventory() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Inventory & Stock</h1>
-          <p className="mt-0.5 text-xs font-medium text-slate-400">Manage electrical products, materials, equipment, and current stock levels.</p>
+          <p className="mt-0.5 text-xs font-medium text-slate-400">View products and materials, and add stock when it arrives.</p>
         </div>
-        <button
-          onClick={() => {
-            setEditingItem(null)
-            setModalOpen(true)
-          }}
-          className="inline-flex items-center gap-2 rounded-lg bg-yellow-400 px-4 py-2.5 text-xs font-black text-black shadow-sm transition-colors hover:bg-yellow-500"
-        >
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          Add Item
-        </button>
       </div>
 
       {/* Summary */}
@@ -310,7 +292,7 @@ export default function WarehouseInventory() {
           <div className="p-8 text-center">
             <div className="mx-auto mb-4 text-4xl">📦</div>
             <h3 className="text-sm font-bold text-slate-900">No inventory items yet</h3>
-            <p className="mt-1 text-xs text-slate-500">Add your first item to get started.</p>
+            <p className="mt-1 text-xs text-slate-500">Products and materials will appear here once recorded.</p>
           </div>
         ) : (
           <table className="w-full table-fixed text-left text-[11px] [&_th]:overflow-hidden [&_th]:text-ellipsis [&_th]:whitespace-nowrap [&_td]:overflow-hidden [&_td]:text-ellipsis [&_td]:whitespace-nowrap">
@@ -373,7 +355,7 @@ export default function WarehouseInventory() {
                     </td>
                     <td className="sticky right-0 z-[1] truncate bg-white px-2 py-2.5 text-right shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]">
                       <div className="flex justify-end gap-1">
-                        <button type="button" onClick={() => { setEditingItem(item); setSubmitError(''); setModalOpen(true) }} className="rounded-md px-2 py-1 text-[10px] font-black text-blue-700 hover:bg-blue-50">Edit</button>
+                        <button type="button" onClick={() => openAddStock(item)} className="rounded-md px-2 py-1 text-[10px] font-black text-emerald-800 hover:bg-emerald-50">Add Stock</button>
                       </div>
                     </td>
                   </tr>
@@ -396,7 +378,7 @@ export default function WarehouseInventory() {
           <div className="p-8 text-center">
             <div className="mx-auto mb-4 text-4xl">📦</div>
             <h3 className="text-sm font-bold text-slate-900">No inventory items yet</h3>
-            <p className="mt-1 text-xs text-slate-500">Add your first item to get started.</p>
+            <p className="mt-1 text-xs text-slate-500">Products and materials will appear here once recorded.</p>
           </div>
         ) : (
           visible.map((item) => {
@@ -445,7 +427,7 @@ export default function WarehouseInventory() {
                 </div>
 
                 <div className="mt-3 flex justify-end gap-2 border-t border-slate-100 pt-3">
-                  <button type="button" onClick={() => { setEditingItem(item); setSubmitError(''); setModalOpen(true) }} className="rounded-lg border border-blue-200 px-3 py-1.5 text-[10px] font-black text-blue-700 hover:bg-blue-50">Edit product</button>
+                  <button type="button" onClick={() => openAddStock(item)} className="rounded-lg border border-emerald-200 px-3 py-1.5 text-[10px] font-black text-emerald-800 hover:bg-emerald-50">Add Stock</button>
                 </div>
 
               </div>
@@ -454,20 +436,29 @@ export default function WarehouseInventory() {
         )}
       </div>
 
-      {/* Inventory Modal */}
-      <InventoryModal
-        open={modalOpen}
-        initial={editingItem}
-        categories={categories}
-        submitting={submitting}
-        error={submitError}
-        onSubmit={handleSubmitItem}
-        onClose={() => {
-          setModalOpen(false)
-          setEditingItem(null)
-          setSubmitError('')
-        }}
-      />
+      {stockItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <form onSubmit={handleAddStock} role="dialog" aria-modal="true" aria-labelledby="add-stock-title" className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+            <div>
+              <h2 id="add-stock-title" className="text-xl font-black text-slate-950">Add Stock</h2>
+              <p className="mt-1 text-sm text-slate-600">{stockItem.name} ? {stockItem.quantity} {stockItem.unit || 'pcs'} in stock</p>
+            </div>
+            <label className="block text-sm font-bold text-slate-700">
+              Quantity received
+              <input type="number" required min={1} max={1000000} step={1} value={quantity} onChange={(event) => setQuantity(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+            </label>
+            <label className="block text-sm font-bold text-slate-700">
+              Reason or supplier reference
+              <input required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
+            </label>
+            {submitError && <p role="alert" className="text-sm font-semibold text-red-700">{submitError}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" disabled={submitting} onClick={() => setStockItem(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700">Cancel</button>
+              <button type="submit" disabled={submitting || !reason.trim()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">{submitting ? 'Adding stock...' : 'Add Stock'}</button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }

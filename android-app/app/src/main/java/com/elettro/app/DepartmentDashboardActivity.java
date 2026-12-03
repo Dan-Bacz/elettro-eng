@@ -289,12 +289,9 @@ public class DepartmentDashboardActivity extends AppCompatActivity {
 
     private void renderWarehouse() {
         heading("Stock actions");
-        Button receive = button("Receive stock");
-        receive.setOnClickListener(v -> showStockDialog("receive"));
+        Button receive = button("Add Stock");
+        receive.setOnClickListener(v -> showStockDialog());
         content.addView(receive);
-        Button adjust = button("Adjust stock");
-        adjust.setOnClickListener(v -> showStockDialog("adjust"));
-        content.addView(adjust);
 
         heading("Requests to review");
         boolean any = false;
@@ -472,7 +469,7 @@ public class DepartmentDashboardActivity extends AppCompatActivity {
         }).start();
     }
 
-    private void showStockDialog(String action) {
+    private void showStockDialog() {
         if (inventory.length() == 0) {
             Toast.makeText(this, "No products are available", Toast.LENGTH_SHORT).show();
             return;
@@ -492,24 +489,24 @@ public class DepartmentDashboardActivity extends AppCompatActivity {
         }
         spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
         layout.addView(spinner);
-        EditText quantity = edit(action.equals("receive") ? "Quantity received" : "Signed adjustment (+/-)", InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
+        EditText quantity = edit("Quantity received", InputType.TYPE_CLASS_NUMBER);
         layout.addView(quantity);
         EditText reason = edit("Reason / supplier / reference", InputType.TYPE_CLASS_TEXT);
         layout.addView(reason);
-        new AlertDialog.Builder(this).setTitle(action.equals("receive") ? "Receive stock" : "Adjust stock")
+        new AlertDialog.Builder(this).setTitle("Add Stock")
                 .setView(layout).setNegativeButton("Cancel", null)
                 .setPositiveButton("Record", (dialog, which) -> {
                     int position = spinner.getSelectedItemPosition();
                     int amount;
                     try { amount = Integer.parseInt(quantity.getText().toString().trim()); }
                     catch (Exception e) { amount = 0; }
-                    if (position < 0 || position >= choices.size() || amount == 0 || reason.getText().toString().trim().isEmpty()) {
-                        Toast.makeText(this, "Choose a product, quantity, and reason", Toast.LENGTH_SHORT).show();
+                    if (position < 0 || position >= choices.size() || amount < 1 || amount > 1000000 || reason.getText().toString().trim().isEmpty()) {
+                        Toast.makeText(this, "Choose a product, enter 1 to 1,000,000 units, and provide a reason", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     JSONObject payload = new JSONObject();
                     try {
-                        payload.put("action", action);
+                        payload.put("action", "receive");
                         payload.put("inventoryItemId", choices.get(position).optString("id"));
                         payload.put("quantity", amount);
                         payload.put("reason", reason.getText().toString().trim());

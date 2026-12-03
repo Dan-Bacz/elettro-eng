@@ -39,35 +39,28 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const inventoryItemId = typeof req.body?.inventoryItemId === 'string' ? req.body.inventoryItemId.trim() : ''
   const action = req.body?.action
   const reason = cleanReason(req.body?.reason)
-  const quantity = Number(req.body?.quantity)
+  const quantity = req.body?.quantity
 
   if (!inventoryItemId) return res.status(400).json({ error: 'Inventory item is required' })
   if (!reason) return res.status(400).json({ error: 'A reason is required for every stock movement' })
-  if (!Number.isInteger(quantity) || quantity === 0 || Math.abs(quantity) > MAX_QUANTITY) {
-    return res.status(400).json({ error: 'Quantity must be a non-zero whole number within the allowed limit' })
-  }
-  if (action !== 'receive' && action !== 'adjust') {
-    return res.status(400).json({ error: 'Choose a stock receipt or adjustment action' })
-  }
-  if (action === 'receive' && quantity < 1) {
-    return res.status(400).json({ error: 'Received quantity must be greater than zero' })
+  if (action !== 'receive') return res.status(400).json({ error: 'Only incoming stock can be recorded here' })
+  if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
+    return res.status(400).json({ error: 'Received quantity must be a whole number from 1 to 1,000,000' })
   }
 
   try {
     const movement = await prisma.$transaction(async (tx) => {
       const inventory = await tx.inventoryItem.findUnique({
         where: { id: inventoryItemId },
-        select: { id: true, name: true, quantity: true, reorderLevel: true, deletedAt: true },
+        select: { id: true, quantity: true, deletedAt: true },
       })
 
       if (!inventory) throw new Error('INVENTORY_NOT_FOUND')
       if (inventory.deletedAt) throw new Error('INVENTORY_DELETED')
 
       const stockAfter = inventory.quantity + quantity
-      if (stockAfter < 0) throw new Error('NEGATIVE_STOCK')
-
       const changed = await tx.inventoryItem.updateMany({
-        where: { id: inventory.id, quantity: inventory.quantity },
+        where: { id: inventory.id, quantity: inventory.quantity, deletedAt: null },
         data: { quantity: stockAfter },
       })
 
@@ -76,7 +69,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const movement = await tx.inventoryMovement.create({
         data: {
           inventoryItemId: inventory.id,
-          type: action === 'receive' ? InventoryMovementType.STOCK_RECEIVED : InventoryMovementType.ADJUSTMENT,
+          type: InventoryMovementType.STOCK_RECEIVED,
           quantity,
           stockBefore: inventory.quantity,
           stockAfter,
@@ -85,31 +78,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         },
       })
 
-      if (inventory.quantity > inventory.reorderLevel && stockAfter <= inventory.reorderLevel) {
-        const admins = await tx.user.findMany({ where: { role: 'ADMIN', status: 'ACTIVE' }, select: { id: true } })
-        if (admins.length) {
-          await tx.notification.createMany({
-            data: admins.map((admin) => ({
-              userId: admin.id,
-              type: 'LOW_STOCK',
-              title: 'Low Stock Alert',
-              message: `${inventory.name} reached ${stockAfter} after a warehouse stock adjustment.`,
-              link: '/admin/inventory',
-            })),
-          })
-        }
-      }
-
       return movement
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
 
     return res.status(201).json({ movement })
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+      return res.status(409).json({ error: 'Stock changed during this action. Refresh and retry.' })
+    }
     if (error instanceof Error) {
       const errors: Record<string, { status: number; message: string }> = {
         INVENTORY_NOT_FOUND: { status: 404, message: 'Inventory item not found' },
-        INVENTORY_DELETED: { status: 409, message: 'This inventory item was deleted and cannot receive stock adjustments.' },
-        NEGATIVE_STOCK: { status: 409, message: 'Stock cannot be adjusted below zero' },
+        INVENTORY_DELETED: { status: 409, message: 'This inventory item was deleted and cannot receive stock.' },
         STOCK_CHANGED: { status: 409, message: 'Stock changed during this action. Refresh and retry.' },
       }
 

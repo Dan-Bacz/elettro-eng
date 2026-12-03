@@ -87,7 +87,11 @@ export default function InventoryPage(){
           return
         }
         const data = await res.json()
-        if (data?.user?.role !== 'ADMIN' && data?.user?.role !== 'WAREHOUSE') {
+        if (data?.user?.role === 'WAREHOUSE') {
+          router.replace('/warehouse/inventory')
+          return
+        }
+        if (data?.user?.role !== 'ADMIN') {
           router.replace('/admin/login')
           return
         }
