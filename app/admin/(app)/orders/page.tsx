@@ -63,6 +63,7 @@ export default function AdminOrdersPage() {
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('ALL')
+  const [fulfillment, setFulfillment] = useState('ALL')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [shippingAmounts, setShippingAmounts] = useState<Record<string, string>>({})
   const [fulfillmentNotes, setFulfillmentNotes] = useState<Record<string, string>>({})
@@ -129,7 +130,7 @@ export default function AdminOrdersPage() {
       || (o.phone || '').toLowerCase().includes(q)
       || (o.reference || '').toLowerCase().includes(q)
       || (o.items || []).some((it) => (it.name || '').toLowerCase().includes(q))
-    return matchesFilter && matchesQuery
+    return matchesFilter && matchesQuery && (fulfillment === 'ALL' || (o.fulfillmentMethod ?? 'DELIVERY') === fulfillment)
   })
 
   const pendingCount = orders.filter((o) => o.status === 'PENDING').length
@@ -149,6 +150,14 @@ export default function AdminOrdersPage() {
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <SearchBar value={query} onChange={setQuery} placeholder="Search by client, email, phone, item…" />
+        <label className="text-xs font-bold text-slate-700">
+          Fulfillment
+          <select value={fulfillment} onChange={(event) => setFulfillment(event.target.value)} className="mt-1 block rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm">
+            <option value="ALL">All orders</option>
+            <option value="DELIVERY">Delivery</option>
+            <option value="PICKUP">Pickup</option>
+          </select>
+        </label>
         <FilterBar options={FILTERS} value={filter} onChange={(v) => setFilter(v)} />
       </div>
 

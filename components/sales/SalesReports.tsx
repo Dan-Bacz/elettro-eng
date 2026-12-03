@@ -29,7 +29,7 @@ type SuccessfulOrder = {
   total: number
   createdAt: string
   status: string
-  deliveryStatus: string
+  fulfillmentMethod: string
   items: Array<{ name: string; quantity: number }>
 }
 
@@ -42,6 +42,7 @@ type ReportData = {
     successfulOrderIncome: number
     completedSalesCount: number
     successfulOrdersCount: number
+    successfulPickupCount: number
     reportGrossSalesIncome: number
     reportCompletedSalesCount: number
   }
@@ -90,7 +91,7 @@ export default function SalesReports() {
     return {
       ...data,
       sales: data.sales.filter(sale => includes(sale.reference) || includes(sale.customerName) || sale.items.some(item => includes(item.name))),
-      successfulOrders: data.successfulOrders.filter(order => includes(order.id) || includes(order.clientName) || order.items.some(item => includes(item.name))),
+      successfulOrders: data.successfulOrders.filter(order => includes(order.id) || includes(order.clientName) || includes(order.fulfillmentMethod) || order.items.some(item => includes(item.name))),
     }
   }, [data, query])
 
@@ -98,7 +99,7 @@ export default function SalesReports() {
     if (!data) return
     const rows: string[][] = [['Type', 'Reference', 'Customer', 'Items', 'Status', 'Amount', 'Date']]
     data.sales.forEach(sale => rows.push(['POS sale', sale.reference, sale.customerName || 'Walk-in customer', sale.items.map(item => `${item.quantity} × ${item.name}`).join(' · '), 'COMPLETED', String(sale.total), dateLabel(sale.createdAt)]))
-    data.successfulOrders.forEach(order => rows.push(['Client order', `ORD-${order.id.slice(0, 8).toUpperCase()}`, order.clientName, order.items.map(item => `${item.quantity} × ${item.name}`).join(' · '), 'SUCCESSFUL', String(order.total), dateLabel(order.createdAt)]))
+    data.successfulOrders.forEach(order => rows.push([order.fulfillmentMethod === 'PICKUP' ? 'Pickup order' : 'Delivery order', `ORD-${order.id.slice(0, 8).toUpperCase()}`, order.clientName, order.items.map(item => `${item.quantity} × ${item.name}`).join(' · '), 'SUCCESSFUL', String(order.total), dateLabel(order.createdAt)]))
     const preparer = data.preparedBy.name
     const safePreparer = /^[\s=+@-]/.test(preparer) ? "'" + preparer : preparer
     const csv = rows.map((row, index) => [...row, index === 0 ? 'Prepared by' : safePreparer]).map(row => row.map(cell => `"${String(cell || '').replaceAll('"', '""')}"`).join(',')).join('\n')
@@ -114,7 +115,7 @@ export default function SalesReports() {
   const cards = [
     ['all', 'Total income', money(summary?.totalIncome), 'POS gross + successful client orders', 'from-yellow-400 to-orange-500'],
     ['pos', 'POS gross income', money(summary?.reportGrossSalesIncome), `${summary?.reportCompletedSalesCount || 0} completed transactions`, 'from-cyan-400 to-blue-500'],
-    ['orders', 'Successful orders', summary?.successfulOrdersCount || 0, `${money(summary?.successfulOrderIncome)} order income`, 'from-emerald-400 to-teal-500'],
+    ['orders', 'Successful orders', summary?.successfulOrdersCount || 0, `${money(summary?.successfulOrderIncome)} order income · ${summary?.successfulPickupCount || 0} pickups`, 'from-emerald-400 to-teal-500'],
   ] as const
 
   return (
@@ -180,7 +181,7 @@ export default function SalesReports() {
         <div className="department-print-summary grid gap-4 sm:grid-cols-3">{cards.map(([section, label, value, note, accent]) => <div key={label} data-report-section={section} className="reports-print-card relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accent}`} /><p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">{label}</p><p className="mt-3 text-2xl font-black text-slate-950">{value}</p><p className="mt-1 text-xs font-medium text-slate-500">{note}</p></div>)}</div>
 
         <ReportTable section="pos" title="POS sales transactions" eyebrow="Completed counter sales" count={filtered.sales.length}><table><thead><tr><th>Reference</th><th>Customer</th><th>Items</th><th>Gross amount</th><th>Recorded by</th><th>Date</th></tr></thead><tbody>{filtered.sales.map(sale => <tr key={sale.id}><td className="font-black text-slate-900">{sale.reference}</td><td>{sale.customerName || 'Walk-in customer'}</td><td>{sale.items.map(item => `${item.quantity} × ${item.name}`).join(' · ')}</td><td className="font-black text-emerald-700">{money(sale.total)}</td><td>{sale.createdBy?.name || 'Sales staff'}</td><td>{dateLabel(sale.createdAt)}</td></tr>)}</tbody></table></ReportTable>
-        <ReportTable section="orders" title="Successful client orders" eyebrow="Orders completed and received" count={filtered.successfulOrders.length}><table><thead><tr><th>Reference</th><th>Client</th><th>Items</th><th>Gross amount</th><th>Status</th><th>Date</th></tr></thead><tbody>{filtered.successfulOrders.map(order => <tr key={order.id}><td className="font-black text-slate-900">ORD-{order.id.slice(0, 8).toUpperCase()}</td><td>{order.clientName}</td><td>{order.items.map(item => `${item.quantity} × ${item.name}`).join(' · ')}</td><td className="font-black text-emerald-700">{money(order.total)}</td><td><span className="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-black uppercase text-emerald-700">Successful</span></td><td>{dateLabel(order.createdAt)}</td></tr>)}</tbody></table></ReportTable>
+        <ReportTable section="orders" title="Successful client orders" eyebrow="Completed deliveries and pickups" count={filtered.successfulOrders.length}><table><thead><tr><th>Reference</th><th>Client</th><th>Items</th><th>Gross amount</th><th>Fulfillment</th><th>Status</th><th>Date</th></tr></thead><tbody>{filtered.successfulOrders.map(order => <tr key={order.id}><td className="font-black text-slate-900">ORD-{order.id.slice(0, 8).toUpperCase()}</td><td>{order.clientName}</td><td>{order.items.map(item => `${item.quantity} × ${item.name}`).join(' · ')}</td><td className="font-black text-emerald-700">{money(order.total)}</td><td>{order.fulfillmentMethod === 'PICKUP' ? 'Pickup' : 'Delivery'}</td><td><span className="rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-black uppercase text-emerald-700">{order.fulfillmentMethod === 'PICKUP' ? 'Picked up' : 'Successful'}</span></td><td>{dateLabel(order.createdAt)}</td></tr>)}</tbody></table></ReportTable>
       </>}
     </div>
   )
