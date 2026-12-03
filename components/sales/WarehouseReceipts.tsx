@@ -158,13 +158,19 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
     <div className="sales-receipts-page space-y-6">
       <style jsx global>{`
         @media print {
-          html:has(.sales-receipt-print), body:has(.sales-receipt-print) { height: auto; overflow: visible; background: white; }
-          div:has(> div > main > .sales-receipts-page .sales-receipt-print) { background: white; min-height: 0; }
-          div:has(> div > main > .sales-receipts-page .sales-receipt-print) > aside,
-          div:has(> main > .sales-receipts-page .sales-receipt-print) > :is(header, footer),
-          .sales-receipts-page:has(.sales-receipt-print) .sales-receipt-screen-only { display: none !important; }
-          div:has(> main > .sales-receipts-page .sales-receipt-print) { display: block; margin: 0 !important; min-height: 0; }
-          main:has(> .sales-receipts-page .sales-receipt-print) { padding: 0; }
+          html:has(.sales-receipt-print, .sales-receipt-list-print),
+          body:has(.sales-receipt-print, .sales-receipt-list-print) { height: auto; overflow: visible; background: white; }
+          div:has(> div > main > .sales-receipts-page :is(.sales-receipt-print, .sales-receipt-list-print)) { background: white; min-height: 0; }
+          div:has(> div > main > .sales-receipts-page :is(.sales-receipt-print, .sales-receipt-list-print)) > aside,
+          div:has(> main > .sales-receipts-page :is(.sales-receipt-print, .sales-receipt-list-print)) > :is(header, footer),
+          .sales-receipts-page:has(.sales-receipt-print, .sales-receipt-list-print) .sales-receipt-screen-only { display: none !important; }
+          div:has(> main > .sales-receipts-page :is(.sales-receipt-print, .sales-receipt-list-print)) { display: block; margin: 0 !important; min-height: 0; }
+          main:has(> .sales-receipts-page :is(.sales-receipt-print, .sales-receipt-list-print)) { padding: 0; }
+          .sales-receipt-list-print { display: block; margin: 0 !important; color: #111; font: 10pt/1.4 Arial, sans-serif; }
+          .sales-receipt-list-print table { width: 100%; border-collapse: collapse; margin-top: 4mm; text-align: left; }
+          .sales-receipt-list-print thead { display: table-header-group; }
+          .sales-receipt-list-print tr { break-inside: avoid; }
+          .sales-receipt-list-print :is(th, td) { border-bottom: 1px solid #aaa; padding: 2mm; vertical-align: top; overflow-wrap: anywhere; }
           .sales-receipt-print { position: static; display: block; padding: 0; margin: 0 !important; background: white; backdrop-filter: none; }
           .sales-receipt-paper { display: block; max-height: none; max-width: none; overflow: visible; padding: 0; border: 0; box-shadow: none; color: #111; font: 10pt/1.4 Arial, sans-serif; }
           .sales-receipt-header { display: block; padding: 0; border: 0; background: white; color: #111; break-inside: avoid; }
@@ -205,6 +211,7 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
           <p className="text-sm font-bold text-slate-700">
             {visibleReleases.length} {pending ? 'awaiting handover' : 'receipts'}
           </p>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           <input
             type="search"
             value={search}
@@ -213,6 +220,18 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
             placeholder="Search receipt, request, or client"
             className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:border-yellow-500 sm:w-64"
           />
+          <button
+            type="button"
+            disabled={loading || Boolean(error) || filteredReleases.length === 0}
+            onClick={async () => {
+              await document.querySelector<HTMLImageElement>('.sales-receipt-list-print .sales-letterhead-logo')?.decode().catch(() => {})
+              window.print()
+            }}
+            className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+          >
+            Print list
+          </button>
+          </div>
         </div>
 
         {loading ? (
@@ -268,6 +287,37 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
           </div>
         )}
       </section>
+
+      {!viewingRelease && !loading && !error && filteredReleases.length > 0 && (
+        <section className="sales-receipt-list-print hidden print:block">
+          <SalesLetterhead />
+          <h1 className="mt-3 text-lg font-bold">{title}</h1>
+          <p>{filteredReleases.length} {filteredReleases.length === 1 ? 'record' : 'records'}{search.trim() && ` matching “${search.trim()}”`}</p>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Receipt</th>
+                <th scope="col">Request / Client</th>
+                <th scope="col">Released by</th>
+                <th scope="col">Handover status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredReleases.map((release) => (
+                <tr key={release.id}>
+                  <td><strong>{release.receipt?.reference || release.receiptNumber}</strong><br />{formatDate(release.createdAt)}</td>
+                  <td>{release.request.reference}<br />{release.request.order?.clientName || release.request.customerReference}</td>
+                  <td>{release.releasedBy.name}</td>
+                  <td>
+                    {release.receivedBySalesId ? 'Received' : 'Awaiting handover'}
+                    {release.receivedBySalesAt && <><br />{formatDate(release.receivedBySalesAt)}</>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       {/* Official Receipt Modal */}
       {viewingRelease && (
