@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { key: 'reports', label: 'Sales Reports', icon: DocumentIcon, href: '/sales/reports' },
   { key: 'stock', label: 'Sales Stock', icon: PackageIcon, href: '/sales/stock' },
   { key: 'requests', label: 'Warehouse Requests', icon: InboxIcon, href: '/sales/requests' },
+  { key: 'awaiting-handover', label: 'Awaiting Handover', href: '/sales/awaiting-handover', icon: PackageIcon },
   { key: 'receipts', label: 'Release Receipts', icon: DocumentIcon, href: '/sales/receipts' },
   { key: 'settings', label: 'Account Settings', icon: GearIcon, href: '/sales/settings' },
 ]

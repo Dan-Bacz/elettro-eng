@@ -415,7 +415,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             type: 'WAREHOUSE_RELEASE',
             title: requestStatus === WarehouseRequestStatus.FULFILLED ? 'Materials Released' : 'Partial Materials Release',
             message: `${receiptNumber} is available for warehouse request ${request.reference}.`,
-            link: request.requester.role === 'CLIENT' ? '/client/dashboard' : '/sales/receipts',
+            link: request.requester.role === 'CLIENT' ? '/client/dashboard' : '/sales/awaiting-handover',
           },
         })
       } else if (request.requester.role === 'TECH') {

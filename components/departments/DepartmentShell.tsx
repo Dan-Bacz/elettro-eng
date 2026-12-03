@@ -22,6 +22,7 @@ const NAVIGATION: Record<Department, NavItem[]> = {
     { key: 'catalog', label: 'Product Catalog', href: '/sales/catalog', icon: PackageIcon },
     { key: 'deliveries', label: 'Delivery Monitoring', href: '/sales/deliveries', icon: BarChartIcon },
     { key: 'requests', label: 'Warehouse Requests', href: '/sales/requests', icon: InboxIcon },
+    { key: 'awaiting-handover', label: 'Awaiting Handover', href: '/sales/awaiting-handover', icon: PackageIcon },
     { key: 'receipts', label: 'Materials Received', href: '/sales/receipts', icon: DocumentIcon },
   ],
   warehouse: [
