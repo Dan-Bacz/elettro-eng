@@ -316,19 +316,24 @@ export default function SalesOrdersPage() {
       </div>
 
       <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-1">
-            {statusFilters.map((f) => (
-              <button
-                key={f.value}
-                onClick={() => setFilter(f.value)}
-                className={`rounded-xl px-3 py-2 text-xs font-black transition-all ${
-                  filter === f.value ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-xs font-bold text-slate-700">
+              Status
+              <select value={filter} onChange={(event) => setFilter(event.target.value as Filter)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">
+                {statusFilters.map(({ value, label }) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs font-bold text-slate-700">
+              Sort by
+              <select value={sort} onChange={(event) => setSort(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="status">Order status</option>
+              </select>
+            </label>
           </div>
           <div className="relative lg:w-72"><SearchIcon className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" /><input
             type="text"
@@ -347,14 +352,6 @@ export default function SalesOrdersPage() {
           <label className="text-xs font-bold text-slate-700">
             Through
             <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} className="mt-1 block rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm" />
-          </label>
-          <label className="text-xs font-bold text-slate-700">
-            Sort by
-            <select value={sort} onChange={(event) => setSort(event.target.value)} className="mt-1 block rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="status">Order status</option>
-            </select>
           </label>
           <button
             type="button"
