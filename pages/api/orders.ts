@@ -144,6 +144,9 @@ export default async function handler(req: any, res: any) {
       if (order.fulfillmentMethod === 'PICKUP' && (hasRiderId || hasRiderName)) {
         return res.status(409).json({ error: 'Only delivery orders can be assigned to a rider.' })
       }
+      if (user.role === 'SALES' && order.riderId && (hasRiderId || hasRiderName)) {
+        return res.status(409).json({ error: 'A rider is already assigned to this order.' })
+      }
       if ((hasRiderId && riderId || status === 'COMPLETED' || status === 'READY_FOR_PICKUP' ||
           (status === 'APPROVED' && (order.paymentStatus === SIKATPAY_LIVE_PENDING ||
             (order.paymentStatus === 'UNPAID' && isSikatPayLiveMode())))) && unpaidGcash) {

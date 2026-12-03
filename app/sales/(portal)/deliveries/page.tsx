@@ -332,16 +332,16 @@ export default function SalesDeliveriesPage() {
                           >
                             Details
                           </button>
-                          {order.status !== 'CANCELLED' && order.deliveryStatus !== 'DELIVERED' && (
+                          {!order.riderId && !['CANCELLED', 'DELIVERED', 'COMPLETED'].includes(order.status) && order.deliveryStatus !== 'DELIVERED' && (
                             <button
                               onClick={() => {
                                 setAssigningOrder(order)
-                                setSelectedRiderId(order.riderId || '')
+                                setSelectedRiderId('')
                                 setAssignError('')
                               }}
                               className="rounded-lg bg-yellow-400 px-2.5 py-1 text-xs font-black text-black hover:bg-yellow-300"
                             >
-                              {order.riderId ? 'Reassign' : 'Assign'}
+                              Assign
                             </button>
                           )}
                         </div>

@@ -86,7 +86,7 @@ export default function SalesOrdersPage() {
   const [filter, setFilter] = useState<Filter>('ALL')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
-  const [newestFirst, setNewestFirst] = useState(true)
+  const [sort, setSort] = useState('newest')
   const [printSelection, setPrintSelection] = useState<React.ComponentProps<typeof SalesOrderPrint>['selection'] | null>(null)
 
   // Rider assignment state
@@ -230,7 +230,7 @@ export default function SalesOrdersPage() {
   const invalidDates = Boolean(dateFrom && dateTo && dateFrom > dateTo)
   const printCriteria = [
     fulfillment === 'DELIVERY' ? 'Delivery orders' : 'Pickup orders',
-    newestFirst ? 'Newest first' : 'Oldest first',
+    sort === 'status' ? 'Order status' : sort === 'oldest' ? 'Oldest first' : 'Newest first',
     dateFrom ? `From ${dateFrom}` : '',
     dateTo ? `Through ${dateTo}` : '',
     filter !== 'ALL' ? `Status: ${FILTERS.find((option) => option.value === filter)?.label}` : '',
@@ -256,8 +256,13 @@ export default function SalesOrdersPage() {
     const time = new Date(o.createdAt).getTime()
     return matchesFilter && matchesQuery && !invalidDates && time >= start && time < endExclusive
   }).sort((a, b) => {
+    if (sort === 'status') {
+      const statusDifference = FILTERS.findIndex(({ value }) => value === a.status)
+        - FILTERS.findIndex(({ value }) => value === b.status)
+      if (statusDifference !== 0) return statusDifference
+    }
     const difference = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    return newestFirst ? difference : -difference
+    return sort === 'oldest' ? -difference : difference
   })
 
   const pendingCount = orders.filter((o) => o.status === 'PENDING' && !isSikatPayTestOrder(o.paymentStatus || '')).length
@@ -344,10 +349,11 @@ export default function SalesOrdersPage() {
             <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} className="mt-1 block rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm" />
           </label>
           <label className="text-xs font-bold text-slate-700">
-            Date order
-            <select value={newestFirst ? 'newest' : 'oldest'} onChange={(event) => setNewestFirst(event.target.value === 'newest')} className="mt-1 block rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">
+            Sort by
+            <select value={sort} onChange={(event) => setSort(event.target.value)} className="mt-1 block rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
+              <option value="status">Order status</option>
             </select>
           </label>
           <button
@@ -501,7 +507,7 @@ export default function SalesOrdersPage() {
                     <CheckCircleIcon className="size-4" /> Mark picked up
                   </button>
                 )}
-                {!testOrder && isDelivery && !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(order.status) && <button onClick={() => { setAssigningOrder(order); setSelectedRiderId(order.riderId || ''); setAssignError(''); setViewingOrder(null) }} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">{order.riderId ? 'Reassign rider' : 'Assign rider'}</button>}
+                {!testOrder && isDelivery && !order.riderId && !['DELIVERED', 'COMPLETED', 'CANCELLED'].includes(order.status) && <button onClick={() => { setAssigningOrder(order); setSelectedRiderId(''); setAssignError(''); setViewingOrder(null) }} className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Assign rider</button>}
                 {order.proofOfDelivery && <button onClick={() => { setViewingProof(order); setViewingOrder(null) }} className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white hover:bg-emerald-500">View delivery proof</button>}
                 {order.deliveryHistories && order.deliveryHistories.length > 0 && <button onClick={() => { setViewingHistory(order); setViewingOrder(null) }} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Delivery timeline</button>}
                 <button onClick={() => setViewingOrder(null)} className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-black text-white hover:bg-slate-800">Close</button>
