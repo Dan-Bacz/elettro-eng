@@ -3,10 +3,19 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import SiteVisitAudit, { type SiteVisitRecord } from '@/components/admin/SiteVisitAudit'
+import { ArrowRightIcon, CalendarIcon } from '@/components/admin/icons'
+
+const visitDate = new Intl.DateTimeFormat('en-PH', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Manila',
+})
 
 export default function TechnicianSiteVisitsPage() {
   const [visits, setVisits] = useState<SiteVisitRecord[] | null>(null)
   const [error, setError] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selected = visits?.find(visit => visit.bookingId === selectedId)
   const load = useCallback(async () => {
     try {
       const response = await fetch('/api/site-visits', { cache: 'no-store' })
@@ -19,14 +28,40 @@ export default function TechnicianSiteVisitsPage() {
   }, [])
   useEffect(() => { void load() }, [load])
 
-  return <div className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-xl font-black">Assigned Site Visits</h1>
-      <Link href="/technician/inventory" className="text-sm font-semibold underline">Material prices</Link>
-    </div>
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-    {!visits && !error && <p role="status">Loading site visits...</p>}
-    {visits?.length === 0 && <p>No site visits are assigned to you.</p>}
-    {visits?.map(visit => <SiteVisitAudit key={visit.bookingId} visit={visit} onSaved={load} />)}
+  return <div className="mx-auto max-w-5xl space-y-5">
+    <header className="rounded-3xl bg-gradient-to-br from-slate-950 to-slate-800 px-5 py-6 text-white shadow-sm sm:px-7">
+      {selected && <button type="button" onClick={() => setSelectedId(null)} className="mb-4 rounded-lg border border-white/30 px-3 py-1.5 text-sm font-semibold hover:bg-white/10">Back to site visits</button>}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-black tracking-tight sm:text-3xl">{selected ? 'Site Visit Details' : 'Assigned Site Visits'}</h1>
+        {selected && <Link href="/technician/inventory" className="rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20">Material prices</Link>}
+      </div>
+    </header>
+    {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
+    {!visits && !error && <p role="status" className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">Loading site visits...</p>}
+    {visits?.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">No site visits are assigned to you.</p>}
+    {selected ? <SiteVisitAudit key={selected.bookingId} visit={selected} onSaved={load} /> : Boolean(visits?.length) && (
+      <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        {visits?.map(visit => {
+          const status = visit.submittedAt ? 'Audit submitted' : visit.booking.status === 'PENDING' ? 'Assigned' : 'Closed'
+          const date = visit.scheduledAt ?? visit.requestedAt
+          return <li key={visit.bookingId} className="flex flex-wrap items-center gap-3 p-4 sm:gap-4 sm:px-5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-900">
+              <CalendarIcon className="size-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="break-words font-bold text-slate-900">{visit.booking.title}</h2>
+              <p className="mt-1 text-sm text-slate-600">{visit.booking.client.name}</p>
+              <time dateTime={date} className="mt-1 block text-xs text-slate-600">{visit.scheduledAt ? 'Scheduled' : 'Requested'} {visitDate.format(new Date(date))} (PH time)</time>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${visit.submittedAt ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}>{status}</span>
+              <button type="button" aria-label={`View ${visit.booking.title}`} onClick={() => setSelectedId(visit.bookingId)} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-sm font-bold text-white hover:bg-slate-700">
+                View <ArrowRightIcon className="size-4" />
+              </button>
+            </div>
+          </li>
+        })}
+      </ul>
+    )}
   </div>
 }

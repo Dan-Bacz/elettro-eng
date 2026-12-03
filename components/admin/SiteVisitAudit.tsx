@@ -35,6 +35,7 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
   const [taskText, setTaskText] = useState('')
   const [materials, setMaterials] = useState<string[]>([])
   const [materialName, setMaterialName] = useState('')
+  const [started, setStarted] = useState(false)
   const admin = technicians !== undefined
 
   function addTask() {
@@ -113,7 +114,15 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
       {visit.materials && <p className="whitespace-pre-wrap break-words"><strong>Materials and quantities</strong><br />{visit.materials}</p>}
       <h3 className="font-bold">Project work checklist</h3>
       <ol className="list-decimal space-y-1 pl-5">{visit.tasks.map(task => <li key={task}>{task}</li>)}</ol>
-    </div> : closed ? <p className="text-sm text-slate-600">This visit is closed.</p> : needsFeeVerification ? <p className="text-sm text-slate-600">The fee must be confirmed before the visit can be assigned.</p> :
+    </div> : closed ? <p className="text-sm text-slate-600">This visit is closed.</p> : needsFeeVerification ? <p className="text-sm text-slate-600">The fee must be confirmed before the visit can be assigned.</p> : !admin && !started ? (
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-50 p-4">
+        <div>
+          <h3 className="font-bold text-slate-900">Site visit audit</h3>
+          <p className="mt-1 text-sm text-slate-600">Record your findings, materials, and project checklist.</p>
+        </div>
+        <button type="button" onClick={() => setStarted(true)} className="rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-yellow-300">Start site visit</button>
+      </div>
+    ) :
       <form className="space-y-3" onSubmit={submit}>
         {admin ? <>
           {visit.technicianId ? <>
