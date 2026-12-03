@@ -18,6 +18,7 @@ type FormState = {
   buildingType: string
   preferredDate: string
   preferredTime: string
+  preferredProjectStartDate: string
   description: string
   clientMaterials: string
 }
@@ -33,6 +34,7 @@ const INITIAL_FORM: FormState = {
   buildingType: "Residential",
   preferredDate: "",
   preferredTime: "",
+  preferredProjectStartDate: "",
   description: "",
   clientMaterials: "",
 }
@@ -176,6 +178,10 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
       if (chosen.getUTCDay() === 0) next.preferredDate = "Bookings are unavailable every Sunday."
       if (blackoutDates.has(form.preferredDate)) next.preferredDate = "This date is fully booked. Please choose another date."
     }
+    if (!direct && form.preferredProjectStartDate && (!parseManilaVisitTime(form.preferredProjectStartDate, "06:00") ||
+        form.preferredProjectStartDate < form.preferredDate)) {
+      next.preferredProjectStartDate = "Choose a project start date on or after your requested site visit."
+    }
     if (!form.preferredTime) next.preferredTime = "Please choose a preferred time."
     else {
       const [hour, minute] = form.preferredTime.split(":").map(Number)
@@ -217,6 +223,7 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
           projectLocation: [form.province, form.cityMunicipality, form.barangay, form.address].filter(Boolean).join(", "),
           preferredDate: form.preferredDate,
           preferredTime: form.preferredTime,
+          ...(!direct && form.preferredProjectStartDate ? { preferredProjectStartDate: form.preferredProjectStartDate } : {}),
           description: form.description || undefined,
           buildingType: form.buildingType,
           offerings: selectedOfferingList(),
@@ -537,13 +544,13 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
 
       <section id="booking-visit" aria-labelledby="booking-visit-title" className="scroll-mt-24 space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-8">
         <div>
-          <h2 id="booking-visit-title" className="text-xl font-black tracking-tight sm:text-2xl">{direct ? "Work schedule" : "Site visit schedule"}</h2>
+          <h2 id="booking-visit-title" className="text-xl font-black tracking-tight sm:text-2xl">{direct ? "Project start schedule" : "Site visit schedule"}</h2>
           <p className="mt-1 text-sm text-slate-600">Choose your preferred date and time in Philippine time. Elettro will confirm your schedule.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-date">
-              Preferred {direct ? "work" : "site visit"} date <span className="text-red-500">*</span>
+              {direct ? "Preferred project start date" : "Preferred site visit date"} <span className="text-red-500">*</span>
             </label>
             <input
               id="ib-date"
@@ -569,7 +576,7 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
           </div>
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-1.5" htmlFor="ib-time">
-              Preferred {direct ? "work" : "site visit"} time <span className="text-red-500">*</span>
+              {direct ? "Preferred project start time" : "Preferred site visit time"} <span className="text-red-500">*</span>
             </label>
             <input
               id="ib-time"
@@ -586,6 +593,18 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
           </div>
         </div>
       </section>
+
+      {!direct && <section aria-labelledby="preferred-project-start-title" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8">
+        <h2 id="preferred-project-start-title" className="text-xl font-black tracking-tight sm:text-2xl">Project start preference</h2>
+        <label htmlFor="ib-project-start" className="mt-3 block text-sm font-bold">Preferred project start date <span className="font-normal text-slate-600">(optional)</span></label>
+        <input id="ib-project-start" type="date"
+          min={form.preferredDate || manilaVisitInput(new Date()).slice(0, 10)} value={form.preferredProjectStartDate}
+          onChange={event => updateField("preferredProjectStartDate", event.target.value)}
+          aria-invalid={Boolean(errors.preferredProjectStartDate)} aria-describedby="ib-project-start-help"
+          className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm sm:max-w-xs" />
+        <p id="ib-project-start-help" className="mt-2 text-xs text-slate-600">Choose when you hope to start work, on or after the requested visit. Elettro will review your preference after the survey.</p>
+        {errors.preferredProjectStartDate && <p role="alert" className="mt-1 text-xs text-red-700">{errors.preferredProjectStartDate}</p>}
+      </section>}
 
       {!direct && <section aria-labelledby="site-visit-fee-title" className="rounded-2xl border border-blue-200 bg-white p-4 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">

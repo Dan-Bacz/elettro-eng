@@ -15,6 +15,10 @@ export function formatManilaSchedule(value: Date | string) {
   return manilaSchedule.format(new Date(value)) + ' (PH time)'
 }
 
+export function formatBookingDate(value: Date | string) {
+  return new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value))
+}
+
 export function siteWorkChecklist(tasks: string[], completed: ReadonlySet<string>) {
   return tasks.map((text, index) => {
     const id = 'site-task-' + index

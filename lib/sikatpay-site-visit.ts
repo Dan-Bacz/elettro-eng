@@ -12,7 +12,7 @@ export function siteVisitPaymentReferences(bookingId: string, attempt: number) {
   return [draftPrefix + bookingId, prefix + bookingId + '-' + attempt]
 }
 
-type SiteVisitDraft = { title: string; description: string; requestedAt: string }
+type SiteVisitDraft = { title: string; description: string; requestedAt: string; preferredProjectStartDate?: string }
 
 export async function verifyPaidSiteVisit(paymentId: string, reference: string, amount: number) {
   if (amount !== SITE_VISIT_FEE_CENTAVOS && amount !== LEGACY_SITE_VISIT_FEE_CENTAVOS) return false
@@ -102,6 +102,7 @@ export async function completeSiteVisitCheckout(tx: Prisma.TransactionClient, id
   await tx.booking.create({
     data: {
       id, clientId: draft.clientId, title: payload.title, description: payload.description, status: 'PENDING',
+      preferredProjectStartDate: payload.preferredProjectStartDate ? new Date(payload.preferredProjectStartDate + 'T00:00:00Z') : null,
       siteVisit: { create: { requestedAt: new Date(payload.requestedAt), feeSikatPayRequired: true,
         feeSikatPayPaymentId: paymentId, feeVerifiedAt: new Date() } },
     },

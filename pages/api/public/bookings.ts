@@ -24,6 +24,7 @@ export default async function handler(req: any, res: any) {
     service,
     preferredDate,
     preferredTime,
+    preferredProjectStartDate,
     province,
     cityMunicipality,
     barangay,
@@ -67,6 +68,13 @@ export default async function handler(req: any, res: any) {
   const requestedAt = parseManilaVisitTime(cleanDate, cleanTime)
   if (!requestedAt || requestedAt.getTime() <= Date.now()) return res.status(400).json({ error: 'Choose a future date and time in Philippine time.' })
   const bookingDay = new Date(`${cleanDate}T00:00:00.000Z`)
+  const projectStart = typeof preferredProjectStartDate === 'string' ? preferredProjectStartDate.trim() : ''
+  if (!direct && preferredProjectStartDate != null && typeof preferredProjectStartDate !== 'string') {
+    return res.status(400).json({ error: 'Choose a valid preferred project start date.' })
+  }
+  if (!direct && projectStart && (!parseManilaVisitTime(projectStart, '06:00') || projectStart < cleanDate)) {
+    return res.status(400).json({ error: 'Choose a preferred project start date on or after your requested site visit.' })
+  }
   const [hour, minute] = cleanTime.split(':').map(Number)
   if (bookingDay.getUTCDay() === 0) return res.status(400).json({ error: 'Bookings are unavailable every Sunday.' })
   if (hour < 6 || hour > 18 || (hour === 18 && minute > 0)) return res.status(400).json({ error: 'Bookings are available from 6:00 AM to 6:00 PM.' })
@@ -143,7 +151,9 @@ export default async function handler(req: any, res: any) {
       .join('\n')
 
     if (!direct) {
-      const checkoutUrl = await createSiteVisitCheckout(client.id, { title, description: details, requestedAt: requestedAt.toISOString() })
+      const checkoutUrl = await createSiteVisitCheckout(client.id, {
+        title, description: details, requestedAt: requestedAt.toISOString(), preferredProjectStartDate: projectStart || undefined,
+      })
       return res.status(200).json({ checkoutUrl })
     }
 

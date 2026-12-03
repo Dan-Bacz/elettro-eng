@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
-import { formatManilaSchedule } from "@/lib/site-visit"
+import { formatBookingDate, formatManilaSchedule } from "@/lib/site-visit"
 import { LEGACY_SITE_VISIT_FEE_PHP, openSiteVisitCheckout } from "@/lib/site-visit-fee"
 import { formatPeso } from "./store/storeUtils"
 
@@ -14,6 +14,7 @@ export type ClientBooking = {
   status: string
   startDate: string | null
   requestedWorkAt?: string | null
+  preferredProjectStartDate?: string | null
   directWorkItems?: string[]
   budget?: number | null
   reviewedAt?: string | null
@@ -277,9 +278,10 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
               <div><dt className="font-bold">Project technicians</dt><dd>{technicianNames(selected)}</dd></div>
               <div><dt className="font-bold">Submitted</dt><dd>{date(selected.createdAt)}</dd></div>
               {selected.requestedWorkAt ? <>
-                <div><dt className="font-bold">Requested work schedule</dt><dd>{formatManilaSchedule(selected.requestedWorkAt)}</dd></div>
+                <div><dt className="font-bold">Requested project start</dt><dd>{formatManilaSchedule(selected.requestedWorkAt)}</dd></div>
                 {selected.startDate && <div><dt className="font-bold">{selected.status === "PENDING" && selectedDecision !== "APPROVED" ? "Proposed work schedule" : "Work schedule"}</dt><dd>{formatManilaSchedule(selected.startDate)}</dd></div>}
-              </> : <div><dt className="font-bold">Preferred date</dt><dd>{selected.startDate ? date(selected.startDate) : "Not set"}</dd></div>}
+              </> : selected.startDate && <div><dt className="font-bold">Project start date</dt><dd>{date(selected.startDate)}</dd></div>}
+              {selected.preferredProjectStartDate && <div><dt className="font-bold">Preferred project start date</dt><dd>{formatBookingDate(selected.preferredProjectStartDate)}</dd></div>}
             </dl>
             </section>
             {submittedDetails && <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><h3 className="text-base font-black">Submitted details</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{submittedDetails}</p></section>}

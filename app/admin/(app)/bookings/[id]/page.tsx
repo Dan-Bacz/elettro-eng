@@ -9,7 +9,7 @@ import { formatDate, formatDateTime } from '../../../../../components/admin/type
 import type { BookingObj, UserObj } from '../../../../../components/admin/types'
 import { formatPeso } from '@/components/client/store/storeUtils'
 import SiteVisitAudit, { type SiteVisitRecord } from '@/components/admin/SiteVisitAudit'
-import { formatManilaSchedule, manilaVisitInput } from '@/lib/site-visit'
+import { formatBookingDate, formatManilaSchedule, manilaVisitInput } from '@/lib/site-visit'
 
 export default function AdminBookingDetailPage() {
   const params = useParams<{ id: string }>()
@@ -181,8 +181,9 @@ export default function AdminBookingDetailPage() {
               <Detail label="Allocated Budget" value={booking.budget != null ? formatPeso(booking.budget, 2) : 'Not allocated'} />
               {booking.requestedWorkAt && <>
                 <Detail label="Booking type" value="Direct service with client-supplied materials" />
-                <Detail label="Requested work schedule" value={formatManilaSchedule(booking.requestedWorkAt)} />
+                <Detail label="Requested project start" value={formatManilaSchedule(booking.requestedWorkAt)} />
               </>}
+              {booking.preferredProjectStartDate && <Detail label="Preferred project start date" value={formatBookingDate(booking.preferredProjectStartDate)} />}
               <Detail label={booking.requestedWorkAt ? (booking.status === 'PENDING' ? 'Proposed work schedule' : 'Work schedule') : 'Start Date'} value={booking.requestedWorkAt && booking.startDate ? formatManilaSchedule(booking.startDate) : formatDate(booking.startDate)} />
               <Detail label="End Date" value={formatDate(booking.endDate)} />
             </dl>

@@ -1,5 +1,5 @@
 'use client'
-import { formatManilaSchedule } from '@/lib/site-visit'
+import { formatBookingDate, formatManilaSchedule } from '@/lib/site-visit'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -172,6 +172,7 @@ export default function AdminProjectDetailPage() {
     ['Client', booking.client?.name || 'Unspecified'],
     ['Lead technician', booking.assignedTo?.name || 'Unassigned'],
     ['Start date', formatDate(booking.startDate)],
+    ...(booking.preferredProjectStartDate ? [['Preferred project start date', formatBookingDate(booking.preferredProjectStartDate)]] : []),
     ['End date', formatDate(booking.endDate)],
     ['Budget', booking.budget != null ? formatPeso(booking.budget, 2) : 'Unspecified'],
   ]
