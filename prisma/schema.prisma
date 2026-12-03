@@ -97,6 +97,7 @@ model Booking {
   assignedTo           User?                @relation("AssignedBookings", fields: [assignedToId], references: [id])
   startDate            DateTime?
   requestedWorkAt      DateTime?
+  directWorkItems      String[]             @default([])
   reviewedAt           DateTime?
   endDate              DateTime?
   budget               Float?

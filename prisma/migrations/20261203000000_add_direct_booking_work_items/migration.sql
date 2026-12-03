@@ -1,0 +1,1 @@
+ALTER TABLE "Booking" ADD COLUMN "directWorkItems" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

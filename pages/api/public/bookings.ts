@@ -38,6 +38,7 @@ export default async function handler(req: any, res: any) {
     bookingMode = 'site-visit',
     quantities,
     clientMaterials,
+    workItems,
   } = req.body || {}
 
   if (bookingMode !== 'site-visit' && bookingMode !== 'direct') {
@@ -46,6 +47,14 @@ export default async function handler(req: any, res: any) {
   const direct = bookingMode === 'direct'
   const scope = typeof description === 'string' ? description.trim() : ''
   const materials = typeof clientMaterials === 'string' ? clientMaterials.trim() : ''
+  const directWorkItems: string[] = Array.isArray(workItems)
+    ? workItems.map((item: unknown) => typeof item === 'string' ? item.trim() : '')
+    : []
+  if (direct && (!directWorkItems.length || directWorkItems.length > 50 ||
+    directWorkItems.some(item => !item || item.length > 300 || /[\r\n]/.test(item)) ||
+    new Set(directWorkItems).size !== directWorkItems.length)) {
+    return res.status(400).json({ error: 'Add 1 to 50 distinct work items, with up to 300 characters per item.' })
+  }
   if (direct && (!scope || scope.length > 3000 || !materials || materials.length > 3000)) {
     return res.status(400).json({ error: 'Enter the project scope and the materials you already have. Each field supports up to 3,000 characters.' })
   }
@@ -148,6 +157,7 @@ export default async function handler(req: any, res: any) {
           description: details || null,
           status: 'PENDING',
           requestedWorkAt: requestedAt,
+          directWorkItems,
         },
       })
 

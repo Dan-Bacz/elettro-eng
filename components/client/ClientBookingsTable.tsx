@@ -14,6 +14,7 @@ export type ClientBooking = {
   status: string
   startDate: string | null
   requestedWorkAt?: string | null
+  directWorkItems?: string[]
   budget?: number | null
   reviewedAt?: string | null
   awaitingClientDecision?: boolean
@@ -261,6 +262,10 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
               {selected.latestUpdate && <p className="text-sm text-slate-600">{selected.latestUpdate.message} <time dateTime={selected.latestUpdate.createdAt}>{date(selected.latestUpdate.createdAt, true)}</time></p>}
             </section>
             {submittedDetails && <section><h3 className="text-sm font-bold">Submitted details</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{submittedDetails}</p></section>}
+            {!!selected.directWorkItems?.length && <section>
+              <h3 className="text-sm font-bold">Work checklist</h3>
+              <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">{selected.directWorkItems.map(item => <li key={item} className="break-words">{item}</li>)}</ol>
+            </section>}
             {selected.status === "COMPLETED" && selected.assignedTechnicians.length > 0 && (
               <section className="space-y-2">
                 <h3 className="text-sm font-bold">Rate your technicians</h3>

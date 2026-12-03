@@ -41,6 +41,8 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
   const router = useRouter()
   const [bookingMode, setBookingMode] = useState<"site-visit" | "direct">("site-visit")
   const [quantities, setQuantities] = useState<Record<string, string>>({})
+  const [workItems, setWorkItems] = useState<string[]>([])
+  const [workItemText, setWorkItemText] = useState("")
   const direct = bookingMode === "direct"
   const [selectedOfferings, setSelectedOfferings] = useState<string[]>([])
   const [otherSelected, setOtherSelected] = useState(false)
@@ -118,6 +120,18 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
     return list
   }
 
+  function addWorkItem() {
+    const item = workItemText.trim()
+    if (!item || workItems.length >= 50) return
+    if (workItems.includes(item)) {
+      setErrors(current => ({ ...current, workItems: "This work item is already listed." }))
+      return
+    }
+    setWorkItems([...workItems, item])
+    setWorkItemText("")
+    setErrors(current => ({ ...current, workItems: "" }))
+  }
+
   function updateField(field: keyof FormState, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }))
     setErrors((prev) => ({ ...prev, [field]: "" }))
@@ -157,6 +171,8 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
         next.quantities = "Enter a positive quantity for each selected offering."
       }
       if (!form.description.trim()) next.description = "Describe what needs to be done and where the work is needed."
+      if (workItemText.trim()) next.workItems = "Add the work item you typed before submitting."
+      else if (!workItems.length) next.workItems = "Add at least one work item."
       if (!form.clientMaterials.trim()) next.clientMaterials = "List the materials you already have, including quantities and specifications."
     }
     if (!form.preferredDate) next.preferredDate = "Please choose a preferred date."
@@ -198,6 +214,7 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
           ...(direct ? {
             quantities: [...selectedOfferings, ...(otherSelected ? ["Other"] : [])].map((name) => Number(quantities[name])),
             clientMaterials: form.clientMaterials,
+            workItems,
           } : {}),
           province: form.province,
           cityMunicipality: form.cityMunicipality,
@@ -486,6 +503,34 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
           />
           {errors.description && direct && <p className="mt-1 text-xs text-red-600">{errors.description}</p>}
         </div>
+        {direct && <fieldset className="space-y-3 rounded-xl border border-slate-200 p-4">
+          <legend className="px-1 text-sm font-bold">Work to be completed <span className="text-red-600">*</span></legend>
+          <p className="text-sm text-slate-600">Add each task separately. Your project technician will check off these items as work is completed.</p>
+          {workItems.length > 0 && <ol className="divide-y divide-slate-200">
+            {workItems.map(item => <li key={item} className="flex items-start justify-between gap-3 py-2 text-sm">
+              <span className="min-w-0 break-words">{item}</span>
+              <button type="button" aria-label={`Remove ${item}`} onClick={() => {
+                setWorkItems(workItems.filter(workItem => workItem !== item))
+                setErrors(current => ({ ...current, workItems: "" }))
+              }} className="shrink-0 font-semibold text-red-700">Remove</button>
+            </li>)}
+          </ol>}
+          <label htmlFor="direct-work-item" className="block text-sm font-bold">New work item</label>
+          <div className="flex flex-wrap items-center gap-2">
+            <input id="direct-work-item" value={workItemText} maxLength={300} disabled={workItems.length >= 50}
+              placeholder="Example: Install two circuit breakers in the main panel"
+              onChange={event => setWorkItemText(event.target.value)}
+              onKeyDown={event => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                  event.preventDefault()
+                  addWorkItem()
+                }
+              }} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm" />
+            <button type="button" disabled={!workItemText.trim() || workItems.length >= 50} onClick={addWorkItem} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold disabled:opacity-50">Add work item</button>
+          </div>
+          <p className="text-xs text-slate-600">{workItems.length} of 50 work items added</p>
+          {errors.workItems && <p role="alert" className="text-sm text-red-700">{errors.workItems}</p>}
+        </fieldset>}
         {direct && <div>
           <label htmlFor="ib-materials" className="mb-1.5 block text-sm font-semibold">Materials you already have <span className="text-red-500">*</span></label>
           <textarea id="ib-materials" rows={3} maxLength={3000} value={form.clientMaterials} onChange={(event) => updateField("clientMaterials", event.target.value)}

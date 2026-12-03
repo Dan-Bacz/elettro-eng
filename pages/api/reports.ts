@@ -128,12 +128,12 @@ export default async function handler(req: any, res: any) {
       const result = await prisma.$transaction(async (tx) => {
         const current = await tx.booking.findUnique({
           where: { id: booking.id },
-          select: { status: true, siteVisit: { select: { tasks: true } } },
+          select: { status: true, directWorkItems: true, siteVisit: { select: { tasks: true } } },
         })
         if (!current || current.status === 'COMPLETED' || current.status === 'CANCELLED') {
           return { error: 'This project is closed.' }
         }
-        if (current.siteVisit && (user.role !== 'TECH' || !['ASSIGNED', 'IN_PROGRESS'].includes(current.status))) {
+        if ((current.siteVisit || current.directWorkItems.length) && (user.role !== 'TECH' || !['ASSIGNED', 'IN_PROGRESS'].includes(current.status))) {
           return { error: 'Only an assigned project technician can report on this approved project.' }
         }
         const latestReport = await tx.report.findFirst({
@@ -142,7 +142,7 @@ export default async function handler(req: any, res: any) {
           select: { progress: true, workDone: true },
         })
         const currentProgress = latestReport?.progress ?? 0
-        const auditedTasks = current.siteVisit?.tasks ?? []
+        const auditedTasks = current.siteVisit?.tasks ?? current.directWorkItems
         const completed = completedSiteTasks(latestReport?.workDone)
         for (const item of normalizedChecklist) if (item.checked) completed.add(item.id)
         const reportChecklist = auditedTasks.length ? siteWorkChecklist(auditedTasks, completed) : normalizedChecklist

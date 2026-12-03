@@ -189,6 +189,10 @@ export default function AdminBookingDetailPage() {
             {booking.description && (
               <div className="mt-4 whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 text-xs text-slate-600">{booking.description}</div>
             )}
+            {!!booking.directWorkItems?.length && <section className="mt-4 border-t border-slate-200 pt-4">
+              <h3 className="text-sm font-bold">Client work checklist</h3>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{booking.directWorkItems.map(item => <li key={item} className="break-words">{item}</li>)}</ol>
+            </section>}
           </div>
 
           {/* Timeline */}

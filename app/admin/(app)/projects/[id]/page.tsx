@@ -149,6 +149,12 @@ export default function AdminProjectDetailPage() {
     tech?: { name?: string }
   }[] }).materialUsages ?? [])
   const audit = booking.siteVisit
+  const directChecklist = !!booking.directWorkItems?.length && (
+    <section className="mt-4 border-t border-slate-200 pt-4">
+      <h3 className="text-sm font-bold">Client work checklist</h3>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{booking.directWorkItems.map(item => <li key={item} className="break-words">{item}</li>)}</ol>
+    </section>
+  )
   const auditDetails = audit && (
     <>
       <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
@@ -269,6 +275,7 @@ export default function AdminProjectDetailPage() {
             </dl>
             {booking.description && <div className="mt-3 border-t border-slate-100 pt-3"><h3 className="text-sm font-bold text-slate-900">Description</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{booking.description}</p></div>}
             {auditDetails && <div className="mt-4 border-t border-slate-200 pt-4"><h3 className="font-bold">Site-visit audit</h3>{auditDetails}</div>}
+            {directChecklist}
           </section>
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5">
@@ -316,6 +323,7 @@ export default function AdminProjectDetailPage() {
             {booking.description && <p className="mt-3 whitespace-pre-wrap break-words">{booking.description}</p>}
           </section>
           {auditDetails && <section className="project-print-section"><h2>Site-visit audit</h2>{auditDetails}</section>}
+          {directChecklist}
           <ProjectProgressReports reports={reports} forPrint />
           {!!materialUsages.length && <section>
             <h2>Material usage</h2>

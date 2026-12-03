@@ -23,6 +23,7 @@ export type UserObj = {
 
 export type BookingObj = {
   siteVisit?: { tasks: string[] } | null
+  directWorkItems?: string[]
   id: string
   title: string
   description?: string | null

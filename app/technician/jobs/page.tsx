@@ -120,7 +120,7 @@ export default function TechnicianJobsPage() {
 
   function draftFor(bookingId: string): ReportDraft {
     const booking = data?.bookings.find(item => item.id === bookingId)
-    const checklist = siteWorkChecklist(booking?.siteVisit?.tasks ?? [], completedSiteTasks(booking?.reports?.[0]?.workDone))
+    const checklist = siteWorkChecklist(booking?.siteVisit?.tasks ?? booking?.directWorkItems ?? [], completedSiteTasks(booking?.reports?.[0]?.workDone))
     return reportDrafts[bookingId] || { progress: '0', content: '', workDone: '', issues: '', nextWork: '', checklist }
   }
 
@@ -260,17 +260,17 @@ export default function TechnicianJobsPage() {
               {/* Structured progress report */}
               {!closed && !readyToComplete && (() => {
                 const draft = draftFor(b.id)
-                const auditedTasks = Boolean(b.siteVisit?.tasks.length)
+                const auditedTasks = Boolean((b.siteVisit?.tasks ?? b.directWorkItems)?.length)
                 const previouslyCompleted = completedSiteTasks(b.reports?.[0]?.workDone)
                 return (
                   <div className="rounded-2xl border border-yellow-200 bg-gradient-to-br from-yellow-50 to-white p-4">
                     <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                      <div><h3 className="text-sm font-black text-slate-900">Add project progress</h3><p className="mt-1 text-[11px] text-slate-500">{auditedTasks ? 'Check completed tasks from the site visit audit. Progress is calculated from the checklist.' : 'Add the work completed in this update. Each report is added to the previous total until the project reaches 100%.'}</p></div>
+                      <div><h3 className="text-sm font-black text-slate-900">Add project progress</h3><p className="mt-1 text-[11px] text-slate-500">{auditedTasks ? 'Check off completed work items. Progress is calculated from the checklist.' : 'Add the work completed in this update. Each report is added to the previous total until the project reaches 100%.'}</p></div>
                       <div className="flex items-center gap-2"><span className="rounded-lg bg-emerald-100 px-2.5 py-1.5 text-xs font-black text-emerald-700">Current: {b.reports?.[0]?.progress ?? 0}%</span>{!auditedTasks && <label className="flex items-center gap-2 text-xs font-black text-slate-700">Add %<input type="number" min="0" max="100" value={draft.progress} onChange={(e) => updateDraft(b.id, { progress: e.target.value })} className="w-20 rounded-lg border border-yellow-200 bg-white px-2 py-1.5 text-center font-black outline-none focus:ring-2 focus:ring-yellow-300" /></label>}</div>
                     </div>
                     <textarea value={draft.content} onChange={(e) => updateDraft(b.id, { content: e.target.value })} placeholder="Progress summary (required)" rows={2} className="mt-3 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-yellow-400 focus:ring-2 focus:ring-yellow-200" />
                     {auditedTasks ? <fieldset className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-white p-3">
-                      <legend className="px-1 text-xs font-bold">Work checklist from the site visit</legend>
+                      <legend className="px-1 text-xs font-bold">{b.siteVisit ? 'Work checklist from the site visit' : 'Work checklist from the client booking'}</legend>
                       {draft.checklist.map(task => <label key={task.id} className="flex items-start gap-2 text-sm">
                         <input type="checkbox" checked={task.checked || previouslyCompleted.has(task.id)} disabled={previouslyCompleted.has(task.id)} onChange={event => {
                           const checked = event.target.checked
