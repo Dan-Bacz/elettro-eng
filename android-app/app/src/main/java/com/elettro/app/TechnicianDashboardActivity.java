@@ -239,10 +239,10 @@ public class TechnicianDashboardActivity extends AppCompatActivity {
             drawerLayout.closeDrawer(GravityCompat.START);
             if (id == R.id.nav_home) { showSection("home"); return true; }
             if (id == R.id.nav_my_jobs) { showSection("jobs"); return true; }
-            if (id == R.id.nav_site_visits || id == R.id.nav_inventory_reference) {
+            if (id == R.id.nav_site_visits || id == R.id.nav_inventory_reference || id == R.id.nav_reports) {
                 Intent intent = new Intent(this, WebViewActivity.class);
                 intent.putExtra(WebViewActivity.EXTRA_ROUTE,
-                        id == R.id.nav_site_visits ? "/technician/site-visits" : "/technician/inventory");
+                        id == R.id.nav_reports ? "/technician/reports" : id == R.id.nav_site_visits ? "/technician/site-visits" : "/technician/inventory");
                 startActivity(intent);
                 return true;
             }

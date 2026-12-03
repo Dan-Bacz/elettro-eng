@@ -29,6 +29,7 @@
             android:id="@+id/nav_notifications"
             android:icon="@drawable/ic_notifications"
             android:title="@string/drawer_notifications" />
+        <item android:id="@+id/nav_reports" android:icon="@drawable/ic_build" android:title="Reports" />
         <item
             android:id="@+id/nav_profile"
             android:icon="@drawable/ic_person"

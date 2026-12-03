@@ -4,12 +4,13 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { GearIcon, GridIcon, LogoutIcon, PackageIcon } from './icons'
+import { BarChartIcon, GearIcon, GridIcon, LogoutIcon, PackageIcon } from './icons'
 
 const NAV_ITEMS = [
   { key: 'dashboard', label: 'Dashboard', icon: GridIcon, href: '/rider/dashboard' },
   { key: 'deliveries', label: 'My Deliveries', icon: PackageIcon, href: '/rider/deliveries' },
   { key: 'completed', label: 'Completed Deliveries', icon: PackageIcon, href: '/rider/completed-deliveries' },
+  { key: 'reports', label: 'Reports', icon: BarChartIcon, href: '/rider/reports' },
   { key: 'settings', label: 'Account Settings', icon: GearIcon, href: '/rider/account-settings' },
 ]
 

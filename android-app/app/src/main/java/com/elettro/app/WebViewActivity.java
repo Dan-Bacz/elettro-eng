@@ -161,6 +161,11 @@ public class WebViewActivity extends AppCompatActivity {
                 return true;
             }
 
+            if (id == R.id.nav_reports) {
+                loadAuthenticatedRoute("/technician/reports");
+                return true;
+            }
+
             String section = null;
             if (id == R.id.nav_notifications) section = "notifications";
             else if (id == R.id.nav_materials) section = "materials";
@@ -174,6 +179,7 @@ public class WebViewActivity extends AppCompatActivity {
         else if ("/technician/site-visits".equals(route)) techNavView.setCheckedItem(R.id.nav_site_visits);
         else if ("/technician/inventory".equals(route)) techNavView.setCheckedItem(R.id.nav_inventory_reference);
         else if ("/technician/material-usage".equals(route)) techNavView.setCheckedItem(R.id.nav_material_usage);
+        else if ("/technician/reports".equals(route)) techNavView.setCheckedItem(R.id.nav_reports);
         else techNavView.setCheckedItem(R.id.nav_home);
     }
 
@@ -198,6 +204,10 @@ public class WebViewActivity extends AppCompatActivity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                if ("elettro://print-report".equals(request.getUrl().toString())) {
+                    if (request.isForMainFrame()) printReport(view);
+                    return true;
+                }
                 if ("elettro://logout".equals(request.getUrl().toString())) {
                     returnToNativeLogin();
                     return true;
@@ -210,6 +220,10 @@ public class WebViewActivity extends AppCompatActivity {
             }
 
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                if ("elettro://print-report".equals(url)) {
+                    printReport(view);
+                    return true;
+                }
                 if ("elettro://logout".equals(url)) {
                     returnToNativeLogin();
                     return true;
@@ -306,6 +320,19 @@ public class WebViewActivity extends AppCompatActivity {
         cookies.setCookie(APP_ORIGIN, "token=" + Uri.encode(token) + "; Path=/; Max-Age=604800; SameSite=Lax");
         cookies.flush();
         webView.loadUrl(APP_ORIGIN + (route.startsWith("/") ? route : "/" + route));
+    }
+
+    private void printReport(WebView view) {
+        if (view.getUrl() == null) return;
+        Uri page = Uri.parse(view.getUrl());
+        if (!isAppUrl(page)) return;
+        String path = page.getPath();
+        if (!"/technician/reports".equals(path) && !"/rider/reports".equals(path)) return;
+        android.print.PrintManager manager = (android.print.PrintManager) getSystemService(PRINT_SERVICE);
+        if (manager == null) return;
+        String title = "/technician/reports".equals(path) ? "Elettro Job Reports" : "Elettro Delivery Reports";
+        manager.print(title, view.createPrintDocumentAdapter(title),
+                new android.print.PrintAttributes.Builder().build());
     }
 
     private boolean isAppUrl(Uri uri) {

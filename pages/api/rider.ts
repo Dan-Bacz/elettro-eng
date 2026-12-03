@@ -57,7 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           proofOfDelivery: true,
           deliveryHistories: {
             orderBy: { createdAt: 'desc' },
-            take: 10,
+            ...(req.query.view === 'reports' ? {} : { take: 10 }),
           },
         },
       })

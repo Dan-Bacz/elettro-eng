@@ -142,9 +142,10 @@ public class RiderDashboardActivity extends AppCompatActivity {
             int id = item.getItemId();
             drawerLayout.closeDrawer(GravityCompat.START);
             if (id == R.id.nav_home) { showSection("home"); return true; }
-            if (id == R.id.nav_deliveries || id == R.id.nav_completed_deliveries || id == R.id.nav_profile) {
+            if (id == R.id.nav_deliveries || id == R.id.nav_completed_deliveries || id == R.id.nav_reports || id == R.id.nav_profile) {
                 String route = "/rider/deliveries";
                 if (id == R.id.nav_completed_deliveries) route = "/rider/completed-deliveries";
+                else if (id == R.id.nav_reports) route = "/rider/reports";
                 else if (id == R.id.nav_profile) route = "/rider/account-settings";
                 android.content.Intent intent = new android.content.Intent(this, WebViewActivity.class);
                 intent.putExtra(WebViewActivity.EXTRA_ROUTE, route);
