@@ -85,11 +85,11 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
 
   const closed = visit.booking.status !== 'PENDING'
   const needsFeeVerification = admin && Boolean((visit.feeSikatPayRequired || visit.feePaymentReference) && !visit.feeVerifiedAt)
-  return <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-    <h2 className="text-sm font-black text-slate-900">{admin ? 'Site visit and audit' : visit.booking.title}</h2>
+  return <section className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
+    <h2 className="[overflow-wrap:anywhere] text-base font-black text-slate-900">{admin ? 'Site visit and audit' : visit.booking.title}</h2>
     {!admin && <>
-      <p className="text-sm">{visit.booking.client.name}{visit.booking.client.phone ? ' / ' + visit.booking.client.phone : ''}</p>
-      <p className="whitespace-pre-wrap break-words text-sm text-slate-600">{visit.booking.description}</p>
+      <p className="[overflow-wrap:anywhere] text-sm">{visit.booking.client.name}{visit.booking.client.phone ? ' / ' + visit.booking.client.phone : ''}</p>
+      <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm text-slate-600">{visit.booking.description}</p>
     </>}
     <p className="text-sm"><strong>Requested site visit</strong> {time.format(new Date(visit.requestedAt))} (PH time)</p>
     <p className="text-sm"><strong>Confirmed site visit</strong> {visit.scheduledAt ? time.format(new Date(visit.scheduledAt)) : 'Awaiting confirmation'}</p>
@@ -110,17 +110,17 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
     </div>}
     {visit.submittedAt ? <div className="space-y-2 border-t pt-3 text-sm">
       <p className="font-semibold text-emerald-800">Audit submitted {time.format(new Date(visit.submittedAt))}</p>
-      <p className="whitespace-pre-wrap break-words"><strong>Findings and scope</strong><br />{visit.findings}</p>
-      {visit.materials && <p className="whitespace-pre-wrap break-words"><strong>Materials and quantities</strong><br />{visit.materials}</p>}
+      <p className="whitespace-pre-wrap [overflow-wrap:anywhere]"><strong>Findings and scope</strong><br />{visit.findings}</p>
+      {visit.materials && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]"><strong>Materials and quantities</strong><br />{visit.materials}</p>}
       <h3 className="font-bold">Project work checklist</h3>
-      <ol className="list-decimal space-y-1 pl-5">{visit.tasks.map(task => <li key={task}>{task}</li>)}</ol>
+      <ol className="list-decimal space-y-1 pl-5 [overflow-wrap:anywhere]">{visit.tasks.map(task => <li key={task}>{task}</li>)}</ol>
     </div> : closed ? <p className="text-sm text-slate-600">This visit is closed.</p> : needsFeeVerification ? <p className="text-sm text-slate-600">The fee must be confirmed before the visit can be assigned.</p> : !admin && !started ? (
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-50 p-4">
         <div>
           <h3 className="font-bold text-slate-900">Site visit audit</h3>
           <p className="mt-1 text-sm text-slate-600">Record your findings, materials, and project checklist.</p>
         </div>
-        <button type="button" onClick={() => setStarted(true)} className="rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-yellow-300">Start site visit</button>
+        <button type="button" onClick={() => setStarted(true)} className="min-h-11 w-full rounded-xl bg-yellow-400 px-4 py-2.5 sm:w-auto text-sm font-bold text-slate-950 hover:bg-yellow-300">Start site visit</button>
       </div>
     ) :
       <form className="space-y-3" onSubmit={submit}>
@@ -142,7 +142,7 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
           </label>
           <BookingMaterialsEditor title="Materials needed" items={materials} searchInventory disabled={busy}
             draftName={materialName} onDraftNameChange={setMaterialName} onChange={items => { setMaterials(items); setError('') }} />
-          <fieldset className="space-y-2 rounded-xl border border-slate-200 p-3">
+          <fieldset className="min-w-0 space-y-2 rounded-xl border border-slate-200 p-3">
             <legend className="px-1 text-sm font-bold">Work to be completed</legend>
             <p className="text-xs text-slate-600">Add each item separately. The project technician will check off these items in My Jobs.</p>
             {tasks.length > 0 && <ol className="divide-y divide-slate-200">
@@ -155,20 +155,20 @@ export default function SiteVisitAudit({ visit, technicians, onSaved }: {
               </li>)}
             </ol>}
             <label htmlFor={`visit-task-${visit.bookingId}`} className="block text-sm font-semibold">New work item</label>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <input id={`visit-task-${visit.bookingId}`} value={taskText} maxLength={300} disabled={busy || tasks.length >= 50}
                 onChange={event => setTaskText(event.target.value)} onKeyDown={event => {
                   if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                     event.preventDefault()
                     addTask()
                   }
-                }} className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-              <button type="button" disabled={busy || !taskText.trim() || tasks.length >= 50} onClick={addTask} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold disabled:opacity-50">Add work item</button>
+                }} className="w-full min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+              <button type="button" disabled={busy || !taskText.trim() || tasks.length >= 50} onClick={addTask} className="min-h-11 rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold disabled:opacity-50">Add work item</button>
             </div>
             <p className="text-xs text-slate-600">{tasks.length} of 50 work items added</p>
           </fieldset>
         </>}
-        <button disabled={busy} className="rounded-lg bg-yellow-400 px-4 py-2 text-sm font-bold disabled:opacity-50">
+        <button disabled={busy} className="min-h-11 w-full rounded-lg bg-yellow-400 px-4 py-2 text-sm font-bold sm:w-auto disabled:opacity-50">
           {busy ? 'Saving...' : admin ? (visit.technicianId ? 'Update visit schedule' : 'Confirm site visit assignment') : 'Submit site visit audit'}
         </button>
       </form>}
