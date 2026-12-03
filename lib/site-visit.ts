@@ -33,3 +33,7 @@ export function completedSiteTasks(workDone: string | null | undefined) {
     return new Set<string>()
   }
 }
+
+export function checklistProgress(completed: number, total: number) {
+  return total > 0 ? Math.floor(100 * completed / total) : 0
+}

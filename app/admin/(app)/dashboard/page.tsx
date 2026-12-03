@@ -342,10 +342,10 @@ export default function AdminDashboardPage() {
                   <span>{p.clientName}</span>
                   <span>{p.techCount} tech{p.techCount === 1 ? '' : 's'}</span>
                 </div>
-                <div className="mt-2 flex items-center gap-2">
+                {p.progress == null ? <p className="mt-2 text-[10px] text-slate-500">Awaiting progress</p> : <div className="mt-2 flex items-center gap-2">
                   <div className="flex-1"><ProgressBar value={p.progress} /></div>
                   <span className="w-8 text-right text-[10px] font-black text-slate-500 tabular-nums">{p.progress}%</span>
-                </div>
+                </div>}
               </div>
             ))}
             {(data.recentProjects || []).length === 0 && (

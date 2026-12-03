@@ -1,5 +1,5 @@
 import { PrismaClient } from '@prisma/client'
-import { completedSiteTasks, siteWorkChecklist } from '@/lib/site-visit'
+import { checklistProgress, completedSiteTasks, siteWorkChecklist } from '@/lib/site-visit'
 import jwt from 'jsonwebtoken'
 import { getJwtSecret } from '../../lib/auth'
 import { isProfilePhotoDataUrl } from '../../lib/profile-photo-data'
@@ -78,8 +78,8 @@ export default async function handler(req: any, res: any) {
   if (req.method === 'POST') {
     try {
       const { bookingId, content, progress, workDone, issues, nextWork, photos = [], checklist, completeProject } = req.body
-      if (!bookingId || !content) {
-        return res.status(400).json({ error: 'Booking and content are required' })
+      if (!bookingId) {
+        return res.status(400).json({ error: 'A booking is required.' })
       }
       if (!Array.isArray(photos) || photos.length > MAX_REPORT_PHOTOS || photos.some((photo) =>
         typeof photo !== 'string' || photo.length > MAX_REPORT_PHOTO_LENGTH || !isProfilePhotoDataUrl(photo))) {
@@ -143,14 +143,16 @@ export default async function handler(req: any, res: any) {
         })
         const currentProgress = latestReport?.progress ?? 0
         const auditedTasks = current.siteVisit?.tasks ?? current.directWorkItems
+        if ((!auditedTasks.length || completing) && !content) return { error: 'Report content is required.' }
         const completed = completedSiteTasks(latestReport?.workDone)
         for (const item of normalizedChecklist) if (item.checked) completed.add(item.id)
         const reportChecklist = auditedTasks.length ? siteWorkChecklist(auditedTasks, completed) : normalizedChecklist
+        const completedCount = reportChecklist.filter(item => item.checked).length
         const nextProgress = auditedTasks.length
-          ? Math.floor(100 * reportChecklist.filter(item => item.checked).length / auditedTasks.length)
+          ? checklistProgress(completedCount, auditedTasks.length)
           : currentProgress + increment
         const workDetails = reportChecklist.length
-          ? JSON.stringify({ summary: String(workDone || '').trim().slice(0, 2000), checklist: reportChecklist })
+          ? JSON.stringify({ summary: auditedTasks.length ? '' : String(workDone || '').trim().slice(0, 2000), checklist: reportChecklist })
           : (workDone || null)
         if (completing && currentProgress !== 100) {
           return { error: 'Submit progress reports until the project reaches 100% before completing it.' }
@@ -163,7 +165,7 @@ export default async function handler(req: any, res: any) {
           data: {
             authorId: user.id,
             bookingId: booking.id,
-            content: String(content),
+            content: auditedTasks.length && !completing ? `${completedCount} of ${auditedTasks.length} work items completed` : String(content),
             progress: completing || auditedTasks.length || progress != null ? nextProgress : null,
             workDone: workDetails,
             issues: issues || null,

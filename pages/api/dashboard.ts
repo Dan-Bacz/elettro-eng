@@ -276,13 +276,11 @@ export default async function handler(req, res) {
       inactive: rejectedTechs.length + pendingRegs.filter((t) => !t.approved && t.status === 'PENDING').length + activeTechs.filter((t) => t.available === false).length,
     }
 
-    // Recent projects with real progress (max report progress, else status-based).
+    // Only show progress recorded by a technician or a completed project.
     const recentProjects = projects.slice(0, 6).map((p) => {
       const latestReport = p.booking?.reports?.[0]
-      const statusProgressMap: Record<string, number> = { APPROVED: 15, ASSIGNED: 0, IN_PROGRESS: 0, COMPLETED: 100, CANCELLED: 100, PENDING: 5 }
-      const progress = latestReport?.progress != null
-        ? Math.max(0, Math.min(100, Number(latestReport.progress) || 0))
-        : (statusProgressMap[p.status || ''] ?? 0)
+      const progress = p.status === 'COMPLETED' ? 100
+        : latestReport?.progress != null && latestReport.progress > 0 ? Math.min(100, latestReport.progress) : null
       return {
         id: p.id,
         title: p.title,

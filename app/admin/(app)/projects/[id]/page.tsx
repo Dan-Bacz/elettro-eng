@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import StatusBadge from '../../../../../components/admin/StatusBadge'
-import { statusProgress, formatDate, formatDateTime } from '../../../../../components/admin/types'
+import { formatDate, formatDateTime } from '../../../../../components/admin/types'
 import type { BookingObj, UserObj } from '../../../../../components/admin/types'
 import { formatPeso } from '@/components/client/store/storeUtils'
 import ProjectProgressReports from '@/components/admin/ProjectProgressReports'
@@ -136,7 +136,7 @@ export default function AdminProjectDetailPage() {
   const reports = booking.reports ?? []
   const activity = booking.technicianActivities ?? []
   const reportedProgress = reports.find(report => report.progress != null)?.progress
-  const progress = booking.status === 'COMPLETED' ? 100 : reportedProgress != null ? Math.max(0, Math.min(100, reportedProgress)) : statusProgress(booking.status)
+  const progress = booking.status === 'COMPLETED' ? 100 : reportedProgress != null && reportedProgress > 0 ? Math.min(100, reportedProgress) : null
   const currentStepIndex = STEPS.indexOf(booking.status)
   const materialUsages = ((booking as BookingObj & { materialUsages?: {
     id: string
@@ -214,8 +214,8 @@ export default function AdminProjectDetailPage() {
           </div>
         </div>
         <div className="mt-5 border-t border-white/15 pt-4">
-          <div className="flex items-center justify-between gap-4 text-sm font-semibold"><span>Project progress</span><span>{progress}%</span></div>
-          <progress aria-label="Project progress" className="mt-2 h-2 w-full rounded-full accent-cyan-400" value={progress} max={100} />
+          <div className="flex items-center justify-between gap-4 text-sm font-semibold"><span>Project progress</span><span>{progress === null ? 'Awaiting progress' : `${progress}%`}</span></div>
+          {progress !== null && <progress aria-label="Project progress" className="mt-2 h-2 w-full rounded-full accent-cyan-400" value={progress} max={100} />}
           {currentStepIndex >= 0 && <ol aria-label="Project stages" className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
             {STEPS.map((stage, index) => <li key={stage} aria-current={index === currentStepIndex ? 'step' : undefined} className={index === currentStepIndex ? 'font-bold text-cyan-200' : 'text-slate-300'}>{stage === 'APPROVED' ? 'Ready for technician assignment' : stage.replaceAll('_', ' ').toLowerCase().replace(/^./, first => first.toUpperCase())}</li>)}
           </ol>}
@@ -316,7 +316,7 @@ export default function AdminProjectDetailPage() {
           <section>
             <h2 className="break-words">{booking.title}</h2>
             <dl className="project-print-meta">
-              {[...details, ['Status', booking.status.replaceAll('_', ' ')], ['Progress', `${progress}%`], ['Created', formatDate(booking.createdAt)], ['Project team', teamMembers.map(member => member.tech?.name || 'Technician').join(', ') || booking.assignedTo?.name || 'Unassigned']].map(([label, value]) => (
+              {[...details, ['Status', booking.status.replaceAll('_', ' ')], ['Progress', progress === null ? 'Awaiting progress' : `${progress}%`], ['Created', formatDate(booking.createdAt)], ['Project team', teamMembers.map(member => member.tech?.name || 'Technician').join(', ') || booking.assignedTo?.name || 'Unassigned']].map(([label, value]) => (
                 <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
               ))}
             </dl>

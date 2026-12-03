@@ -61,7 +61,7 @@ export default function ProjectProgressReports({ reports, forPrint = false }: { 
                   <h3 className="text-sm font-bold text-slate-900">Prepared by {report.author?.name || 'Technician'}</h3>
                   <time dateTime={report.createdAt} className="mt-1 block text-xs text-slate-600">{formatDateTime(report.createdAt)}</time>
                 </div>
-                {report.progress != null && <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">{report.progress}% progress</span>}
+                {report.progress != null && report.progress > 0 && <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">{report.progress}% progress</span>}
               </header>
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-800">{report.content}</p>
               {!!images.length && (

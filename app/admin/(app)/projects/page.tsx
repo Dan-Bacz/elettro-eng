@@ -7,7 +7,7 @@ import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sale
 import PageHeader from '../../../../components/admin/PageHeader'
 import SearchBar from '../../../../components/admin/SearchBar'
 import EmptyState from '../../../../components/admin/EmptyState'
-import { formatDate, statusProgress, STATUS_COLORS } from '../../../../components/admin/types'
+import { formatDate, STATUS_COLORS } from '../../../../components/admin/types'
 import type { BookingStatusValue } from '../../../../components/admin/types'
 import {
   HammerIcon,
@@ -77,14 +77,10 @@ function classifyService(title: string): string {
 
 const PAGE_SIZE = 8
 
-// Real progress: the latest progress reported by the technician (Report.progress).
-// Falls back to the same status-derived value the rest of the admin UI uses.
-function projectProgress(p: ProjectRow): number {
-  const latestReport = p.booking?.reports?.[0]
-  if (latestReport?.progress != null) {
-    return Math.min(100, Math.max(0, Number(latestReport.progress) || 0))
-  }
-  return statusProgress(p.status)
+function projectProgress(p: ProjectRow): number | null {
+  if (p.status === 'COMPLETED') return 100
+  const progress = p.booking?.reports?.find(report => report.progress != null)?.progress
+  return progress != null && progress > 0 ? Math.min(100, progress) : null
 }
 
 function StatusPill({ status }: { status: string }) {
@@ -241,10 +237,10 @@ export default function AdminProjectsPage() {
 
   const analytics = useMemo(() => {
     const total = projects.length
-    const progressValues = projects.map(projectProgress)
-    const average = total
-      ? Math.round(progressValues.reduce((sum, value) => sum + value, 0) / total)
-      : 0
+    const progressValues = projects.map(projectProgress).filter((value): value is number => value !== null)
+    const average = progressValues.length
+      ? Math.round(progressValues.reduce((sum, value) => sum + value, 0) / progressValues.length)
+      : null
     const reported = projects.filter((project) => project.booking?.reports?.[0]?.progress != null).length
     const active = counts.ASSIGNED + counts.IN_PROGRESS
     const completionRate = total ? Math.round((counts.COMPLETED / total) * 100) : 0
@@ -290,14 +286,14 @@ export default function AdminProjectsPage() {
         </div>
         <div className="relative mt-8 flex flex-wrap gap-x-8 gap-y-3 border-t border-white/15 pt-4 text-xs text-slate-300">
           <span><strong className="text-white">{analytics.reported}</strong> of {projects.length} projects reporting</span>
-          <span><strong className="text-white">{analytics.average}%</strong> average progress</span>
+          <span><strong className="text-white">{analytics.average == null ? "Awaiting progress" : `${analytics.average}%`}</strong> average progress</span>
           <span><strong className="text-white">{counts.COMPLETED}</strong> completed</span>
         </div>
       </section>
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         {[
-          { label: 'Average Progress', value: `${analytics.average}%`, note: 'Latest field updates', icon: <ClockIcon className="h-5 w-5" />, accent: 'from-cyan-400 to-blue-600' },
+          { label: 'Average Progress', value: `${analytics.average == null ? "Awaiting progress" : `${analytics.average}%`}`, note: 'Latest field updates', icon: <ClockIcon className="h-5 w-5" />, accent: 'from-cyan-400 to-blue-600' },
           { label: 'Technician Reports', value: analytics.reported, note: `of ${projects.length} projects`, icon: <FlagIcon className="h-5 w-5" />, accent: 'from-violet-400 to-indigo-600' },
           { label: 'Active Projects', value: analytics.active, note: 'Assigned + in progress', icon: <HammerIcon className="h-5 w-5" />, accent: 'from-amber-300 to-orange-600' },
           { label: 'Completion Rate', value: `${analytics.completionRate}%`, note: 'Projects completed', icon: <CheckCircleIcon className="h-5 w-5" />, accent: 'from-emerald-400 to-teal-600' },
@@ -485,6 +481,7 @@ export default function AdminProjectsPage() {
                           <td className="hidden px-3 py-3.5 text-xs font-medium text-slate-600 md:table-cell">{classifyService(p.title)}</td>
                           <td className="px-2 py-3 sm:px-3"><StatusPill status={p.status} /></td>
                           <td className="hidden px-3 py-3.5 lg:table-cell">
+                            {progress === null ? <span className="text-xs text-slate-500">Awaiting progress</span> : (
                             <div className="flex items-center gap-2">
                               <div className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-slate-100">
                                 <div
@@ -494,9 +491,7 @@ export default function AdminProjectsPage() {
                               </div>
                               <span className="w-8 shrink-0 text-right text-[11px] font-bold text-slate-600">{progress}%</span>
                             </div>
-                            <div className="mt-1 text-[9px] font-bold uppercase tracking-wide text-slate-400">
-                              {p.booking?.reports?.[0]?.progress != null ? 'Latest technician report' : 'Based on project status'}
-                            </div>
+                            )}
                           </td>
                           <td className="hidden whitespace-nowrap px-3 py-3.5 text-xs text-slate-500 lg:table-cell">{formatDate(p.startDate || p.booking?.startDate)}</td>
                           <td className="hidden whitespace-nowrap px-3 py-3.5 text-xs text-slate-500 lg:table-cell">{formatDate(p.endDate || p.booking?.endDate)}</td>
@@ -612,7 +607,7 @@ export default function AdminProjectsPage() {
                       <td>{project.booking?.client?.name || '—'}</td>
                       <td>{project.assignments?.map(assignment => assignment.tech?.name || 'Technician').join(', ') || 'Unassigned'}</td>
                       <td>{STATUS_LABEL[project.status] || project.status}</td>
-                      <td>{projectProgress(project)}%</td>
+                      <td>{projectProgress(project) == null ? 'Awaiting progress' : `${projectProgress(project)}%`}</td>
                       <td>{start ? <>Starts {formatDate(start)}</> : null}{start && end && <br />}{end ? <>Ends {formatDate(end)}</> : null}{!start && !end && '—'}</td>
                     </tr>
                   )

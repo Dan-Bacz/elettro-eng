@@ -255,7 +255,7 @@ export type DashboardData = {
     title: string
     status: string
     clientName: string
-    progress: number
+    progress: number | null
     techCount: number
     createdAt: string
     bookId: string
