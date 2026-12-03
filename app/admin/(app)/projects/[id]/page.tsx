@@ -12,8 +12,11 @@ import ProjectProgressReports from '@/components/admin/ProjectProgressReports'
 import MaterialUsageEvidence from '@/components/MaterialUsageEvidence'
 import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sales/DepartmentReportPrint'
 
-const STEPS = ['APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED']
-
+const STEPS = [
+  { status: 'APPROVED', label: 'Ready for assignment' },
+  { status: 'IN_PROGRESS', label: 'In progress' },
+  { status: 'COMPLETED', label: 'Completed' },
+]
 
 export default function AdminProjectDetailPage() {
   const params = useParams<{ id: string }>()
@@ -137,7 +140,8 @@ export default function AdminProjectDetailPage() {
   const activity = booking.technicianActivities ?? []
   const reportedProgress = reports.find(report => report.progress != null)?.progress
   const progress = booking.status === 'COMPLETED' ? 100 : reportedProgress != null && reportedProgress > 0 ? Math.min(100, reportedProgress) : null
-  const currentStepIndex = STEPS.indexOf(booking.status)
+  const currentStepIndex = STEPS.findIndex(step => step.status === (booking.status === 'ASSIGNED' ? 'IN_PROGRESS' : booking.status))
+  const projectReference = (booking.project?.id || booking.id).slice(0, 8).toUpperCase()
   const materialUsages = ((booking as BookingObj & { materialUsages?: {
     id: string
     materialName?: string | null
@@ -157,13 +161,13 @@ export default function AdminProjectDetailPage() {
   )
   const auditDetails = audit && (
     <>
-      <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+      <dl className="mt-4 grid gap-4 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-2 lg:grid-cols-4 [&_dd]:mt-1 [&_dd]:text-slate-700">
         <div><dt className="font-bold">Requested visit</dt><dd>{formatManilaSchedule(audit.requestedAt)}</dd></div>
         {audit.scheduledAt && <div><dt className="font-bold">Scheduled visit</dt><dd>{formatManilaSchedule(audit.scheduledAt)}</dd></div>}
         {audit.technician && <div><dt className="font-bold">Visit technician</dt><dd>{audit.technician.name}</dd></div>}
         {audit.submittedAt && <div><dt className="font-bold">Audit submitted</dt><dd>{formatManilaSchedule(audit.submittedAt)}</dd></div>}
       </dl>
-      {audit.findings && <><h3 className="mt-4 text-sm font-bold">Findings and scope</h3><p className="whitespace-pre-wrap break-words text-sm">{audit.findings}</p></>}
+      {audit.findings && <><h3 className="mt-5 border-t border-slate-200 pt-4 text-sm font-bold">Findings and scope</h3><p className="whitespace-pre-wrap break-words text-sm">{audit.findings}</p></>}
       {audit.materials && <><h3 className="mt-4 text-sm font-bold">Materials and estimated quantities</h3><p className="whitespace-pre-wrap break-words text-sm">{audit.materials}</p></>}
       {!!audit.tasks.length && <><h3 className="mt-4 text-sm font-bold">Work checklist</h3><ol className="list-decimal space-y-1 pl-5 text-sm">{audit.tasks.map((task, index) => <li key={index} className="break-words">{task}</li>)}</ol></>}
     </>
@@ -171,7 +175,7 @@ export default function AdminProjectDetailPage() {
   const details = [
     ['Client', booking.client?.name || 'Unspecified'],
     ['Lead technician', booking.assignedTo?.name || 'Unassigned'],
-    ['Start date', formatDate(booking.startDate)],
+    ['Start date', booking.requestedWorkAt && booking.startDate ? formatManilaSchedule(booking.startDate) : formatDate(booking.startDate)],
     ...(booking.preferredProjectStartDate ? [['Preferred project start date', formatBookingDate(booking.preferredProjectStartDate)]] : []),
     ['End date', formatDate(booking.endDate)],
     ['Budget', booking.budget != null ? formatPeso(booking.budget, 2) : 'Unspecified'],
@@ -199,88 +203,76 @@ export default function AdminProjectDetailPage() {
           .project-print-photos figcaption { text-align: center; font-size: 8pt; }
         }
       `}</style>
-      <div className="reports-print-hidden mx-auto max-w-7xl space-y-5">
-      <Link href="/admin/projects" className="inline-block text-sm font-semibold text-cyan-800 hover:underline">← Back to projects</Link>
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-      {printWarning && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{printWarning}</p>}
-      <header className="rounded-2xl bg-gradient-to-br from-slate-950 to-cyan-950 p-5 text-white sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-cyan-200">Project #{(booking.project?.id || booking.id).slice(0, 8).toUpperCase()}</p>
-            <h1 className="mt-1 break-words text-2xl font-bold tracking-tight sm:text-4xl">{booking.title}</h1>
-            <div className="mt-3 flex flex-wrap items-center gap-2"><StatusBadge status={booking.status} /><span className="text-xs text-slate-300">Created {formatDate(booking.createdAt)}</span></div>
+      <div className="reports-print-hidden mx-auto max-w-7xl space-y-6">
+        <Link href="/admin/projects" className="inline-flex items-center gap-2 text-sm font-bold text-emerald-900 underline decoration-slate-300 underline-offset-4 hover:decoration-emerald-700"><span aria-hidden>&larr;</span> All projects</Link>
+        {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {printWarning && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{printWarning}</p>}
+
+        <header className="relative isolate overflow-hidden rounded-[1.75rem] bg-[#101918] p-5 text-white shadow-lg shadow-slate-900/10 sm:p-8">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,#285249,transparent_65%)]" />
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="min-w-0 max-w-2xl">
+              <p className="text-xs font-bold tracking-wide text-yellow-300">Project #{projectReference}</p>
+              <h1 className="mt-2 break-words text-3xl font-black tracking-tight sm:text-5xl">{booking.title}</h1>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <StatusBadge status={booking.status} />
+                <p className="text-xs text-slate-300">Created {formatDate(booking.createdAt)}</p>
+              </div>
+            </div>
+            <button type="button" onClick={() => void printProject()} disabled={busy || preparingPrint} className="rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-yellow-300 disabled:opacity-50">{preparingPrint ? 'Preparing...' : 'Print project details'}</button>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void printProject()} disabled={busy || preparingPrint} className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-50 disabled:opacity-50">{preparingPrint ? 'Preparing…' : 'Print project details'}</button>
+          <div className="mt-6 grid gap-5 border-t border-white/20 pt-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+            {currentStepIndex >= 0 && (
+              <ol aria-label="Project stages" className="grid grid-cols-3 gap-3 sm:gap-5">
+                {STEPS.map(({ status, label }, index) => (
+                  <li key={status} aria-current={index === currentStepIndex ? 'step' : undefined} className={`border-t-2 pt-2 text-xs font-bold sm:text-sm ${index <= currentStepIndex ? 'border-yellow-400 text-white' : 'border-white/20 text-slate-300'}`}>
+                    {label}
+                  </li>
+                ))}
+              </ol>
+            )}
+            <div className="lg:col-start-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="font-semibold text-slate-200">Reported progress</span>
+                <span className="font-bold tabular-nums text-yellow-300">{progress === null ? 'Awaiting progress' : `${progress}%`}</span>
+              </div>
+              {progress !== null && <progress aria-label="Project progress" className="mt-2 h-2 w-full accent-yellow-400" value={progress} max={100} />}
+            </div>
           </div>
-        </div>
-        <div className="mt-5 border-t border-white/15 pt-4">
-          <div className="flex items-center justify-between gap-4 text-sm font-semibold"><span>Project progress</span><span>{progress === null ? 'Awaiting progress' : `${progress}%`}</span></div>
-          {progress !== null && <progress aria-label="Project progress" className="mt-2 h-2 w-full rounded-full accent-cyan-400" value={progress} max={100} />}
-          {currentStepIndex >= 0 && <ol aria-label="Project stages" className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
-            {STEPS.map((stage, index) => <li key={stage} aria-current={index === currentStepIndex ? 'step' : undefined} className={index === currentStepIndex ? 'font-bold text-cyan-200' : 'text-slate-300'}>{stage === 'APPROVED' ? 'Ready for technician assignment' : stage.replaceAll('_', ' ').toLowerCase().replace(/^./, first => first.toUpperCase())}</li>)}
-          </ol>}
-        </div>
-      </header>
+        </header>
 
-      <nav aria-label="Project sections" className="flex flex-wrap gap-2 text-sm font-semibold text-cyan-900">
-        <a href="#progress-reports" className="rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2">Progress reports</a>
-        <a href="#project-materials" className="rounded-lg border border-slate-200 bg-white px-3 py-2">Materials</a>
-        <a href="#project-activity" className="rounded-lg border border-slate-200 bg-white px-3 py-2">Activity log</a>
-      </nav>
+        <nav aria-label="Project sections" className="flex flex-wrap gap-x-5 gap-y-3 border-b border-slate-200 px-1 pb-4 text-sm font-bold text-emerald-900">
+          {[
+            ['project-overview', 'Overview'],
+            ...(auditDetails || directChecklist ? [['project-scope', auditDetails ? 'Site-visit audit' : 'Work checklist']] : []),
+            ['project-team', 'Team'],
+            ['progress-reports', 'Progress reports'],
+            ['project-materials', 'Materials'],
+            ['project-activity', 'Activity log'],
+          ].map(([id, label]) => <a key={id} href={'#' + id} className="underline decoration-slate-300 underline-offset-4 hover:decoration-emerald-700">{label}</a>)}
+        </nav>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-5">
-          <ProjectProgressReports reports={reports} />
-
-          <section id="project-materials" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-            <h2 className="text-lg font-bold text-slate-950">Material usage</h2>
-            {!materialUsages.length && <p className="mt-3 text-sm text-slate-600">No material usage recorded.</p>}
-            <ul className="mt-2 divide-y divide-slate-100">
-              {materialUsages.map(usage => (
-                <li key={usage.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
-                  <div className="min-w-0">
-                    <p className="break-words font-bold text-slate-900">{usage.inventoryItem?.name || usage.materialName || 'Material'}</p>
-                    <p className="mt-1 break-words text-xs text-slate-600">{usage.tech?.name || 'Technician'} · {formatDateTime(usage.createdAt)}{usage.note ? ` · ${usage.note}` : ''}</p>
-                    {usage.materialName && <MaterialUsageEvidence usageId={usage.id} />}
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="min-w-0 space-y-6">
+            <section id="project-overview" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              <h2 className="text-xl font-black tracking-tight text-slate-950">Project overview</h2>
+              <dl className="mt-4 grid gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                {details.map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-xs font-semibold text-slate-600">{label}</dt>
+                    <dd className="mt-1 break-words text-sm font-bold text-slate-950">{value}</dd>
                   </div>
-                  <span className="shrink-0 rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-900">{usage.quantity} {usage.unit || usage.inventoryItem?.unit || 'pcs'}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section id="project-activity" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-            <h2 className="text-lg font-bold text-slate-950">Activity log</h2>
-            {!activity.length && <p className="mt-3 text-sm text-slate-600">No activity recorded yet.</p>}
-            <ul className="mt-3 space-y-3">
-              {activity.map(entry => (
-                <li key={entry.id} className="border-l-2 border-cyan-200 pl-3">
-                  <p className="whitespace-pre-wrap break-words text-sm text-slate-800">{entry.message}</p>
-                  <p className="mt-1 text-xs text-slate-600">{entry.tech?.name || 'Technician'} · {formatDateTime(entry.createdAt)}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-
-        <aside className="min-w-0 space-y-5">
-          <section className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="text-lg font-bold text-slate-950">Project details</h2>
-            <dl className="mt-3 divide-y divide-slate-100">
-              {details.map(([label, value]) => (
-                <div key={label} className="flex flex-wrap justify-between gap-x-2 gap-y-1 py-2 text-sm">
-                  <dt className="text-slate-600">{label}</dt><dd className="break-words font-semibold text-slate-900">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            {booking.description && <div className="mt-3 border-t border-slate-100 pt-3"><h3 className="text-sm font-bold text-slate-900">Description</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{booking.description}</p></div>}
-            {auditDetails && <div className="mt-4 border-t border-slate-200 pt-4"><h3 className="font-bold">Site-visit audit</h3>{auditDetails}</div>}
-            {directChecklist}
-          </section>
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="text-lg font-bold text-slate-950">Project team</h2>
+                ))}
+              </dl>
+              {booking.description && <details className="mt-4 rounded-xl border border-slate-200 p-4">
+                <summary className="cursor-pointer text-sm font-bold text-emerald-900">Original booking details</summary>
+                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{booking.description}</p>
+              </details>}
+            </section>
+          </div>
+        <aside className="min-w-0">
+          <section id="project-team" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-xl font-black tracking-tight text-slate-950">Project team</h2>
             {!teamMembers.length && !booking.assignedTo && <p className="mt-2 text-sm text-slate-600">No technicians assigned yet.</p>}
             {!teamMembers.length && booking.assignedTo && <p className="mt-2 text-sm font-medium text-slate-800">{booking.assignedTo.name} · Lead</p>}
             <ul className="mt-3 space-y-2">
@@ -303,8 +295,47 @@ export default function AdminProjectDetailPage() {
             )}
           </section>
         </aside>
-      </div>
+        </div>
 
+        <div className="min-w-0 space-y-6">
+
+            {(auditDetails || directChecklist) && <section id="project-scope" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+              {auditDetails && <><h2 className="text-xl font-black tracking-tight text-slate-950">Site-visit audit</h2>{auditDetails}</>}
+              {directChecklist}
+            </section>}
+
+            <ProjectProgressReports reports={reports} />
+
+          <section id="project-materials" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-lg font-bold text-slate-950">Material usage</h2>
+            {!materialUsages.length && <p className="mt-3 text-sm text-slate-600">No material usage recorded.</p>}
+            <ul className="mt-2 divide-y divide-slate-100">
+              {materialUsages.map(usage => (
+                <li key={usage.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="break-words font-bold text-slate-900">{usage.inventoryItem?.name || usage.materialName || 'Material'}</p>
+                    <p className="mt-1 break-words text-xs text-slate-600">{usage.tech?.name || 'Technician'} · {formatDateTime(usage.createdAt)}{usage.note ? ` · ${usage.note}` : ''}</p>
+                    {usage.materialName && <MaterialUsageEvidence usageId={usage.id} />}
+                  </div>
+                  <span className="shrink-0 rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-900">{usage.quantity} {usage.unit || usage.inventoryItem?.unit || 'pcs'}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section id="project-activity" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-lg font-bold text-slate-950">Activity log</h2>
+            {!activity.length && <p className="mt-3 text-sm text-slate-600">No activity recorded yet.</p>}
+            <ul className="mt-3 space-y-3">
+              {activity.map(entry => (
+                <li key={entry.id} className="border-l-2 border-cyan-200 pl-3">
+                  <p className="whitespace-pre-wrap break-words text-sm text-slate-800">{entry.message}</p>
+                  <p className="mt-1 text-xs text-slate-600">{entry.tech?.name || 'Technician'} · {formatDateTime(entry.createdAt)}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
       </div>
       {preparedBy && (
         <section ref={printDocument} className="project-print-document hidden print:block">
@@ -312,7 +343,7 @@ export default function AdminProjectDetailPage() {
             title="Project Details Report"
             preparedBy={{ name: preparedBy, role: 'ADMIN' }}
             period={{ startDate: '', endDate: '' }}
-            filterNote={`Project #${(booking.project?.id || booking.id).slice(0, 8).toUpperCase()}`}
+            filterNote={`Project #${projectReference}`}
           />
           <section>
             <h2 className="break-words">{booking.title}</h2>
