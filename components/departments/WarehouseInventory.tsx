@@ -7,6 +7,8 @@ import type { InventoryItemObj } from '../admin/types'
 type StockStatus = 'IN' | 'LOW' | 'OUT'
 type SortKey = 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'stock-asc' | 'stock-desc'
 
+const addStockButton = 'inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-700 px-3 py-2 text-sm font-bold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700'
+
 const BASE_CATEGORIES = [
   'Lighting',
   'Circuit Breakers',
@@ -281,7 +283,7 @@ export default function WarehouseInventory() {
       {loadError && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{loadError}</div>}
 
       {/* Desktop table */}
-      <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white md:block">
+      <div className="hidden overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
         {loading ? (
           <div className="space-y-2 p-4">
             {[...Array(5)].map((_, i) => (
@@ -295,20 +297,21 @@ export default function WarehouseInventory() {
             <p className="mt-1 text-xs text-slate-500">Products and materials will appear here once recorded.</p>
           </div>
         ) : (
-          <table className="w-full table-fixed text-left text-[11px] [&_th]:overflow-hidden [&_th]:text-ellipsis [&_th]:whitespace-nowrap [&_td]:overflow-hidden [&_td]:text-ellipsis [&_td]:whitespace-nowrap">
+          <table className="w-full min-w-[1120px] text-left text-sm">
+            <caption className="sr-only">Warehouse inventory and current stock levels</caption>
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/70 text-[10px] uppercase tracking-wider text-slate-400">
-                <th className="w-[4%] px-2 py-3 font-black">#</th>
-                <th className="w-[17%] px-2 py-3 font-black">Product</th>
-                <th className="w-[11%] px-2 py-3 font-black">Brand</th>
-                <th className="w-[10%] px-2 py-3 font-black">Model</th>
-                <th className="w-[8%] px-2 py-3 font-black">Size</th>
-                <th className="w-[12%] px-2 py-3 font-black">Category</th>
-                <th className="w-[9%] px-2 py-3 text-right font-black">Buy</th>
-                <th className="w-[9%] px-2 py-3 text-right font-black">Sell</th>
-                <th className="w-[8%] px-2 py-3 text-center font-black">Stock</th>
-                <th className="w-[8%] px-2 py-3 text-center font-black">Status</th>
-                <th className="sticky right-0 z-10 w-[7%] bg-slate-50/95 px-2 py-3 text-right font-black shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.55)]">Action</th>
+              <tr className="bg-slate-900 text-sm text-white">
+                <th scope="col" className="whitespace-nowrap px-3 py-4 font-semibold">#</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-4 font-semibold">Product</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-4 font-semibold">Brand</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-4 font-semibold">Model</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-4 font-semibold">Size</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-4 font-semibold">Category</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-4 text-right font-semibold">Buy price</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-4 text-right font-semibold">Sell price</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-4 text-center font-semibold">Stock</th>
+                <th scope="col" className="whitespace-nowrap px-3 py-4 text-center font-semibold">Status</th>
+                <th scope="col" className="sticky right-0 z-10 min-w-[138px] border-l border-slate-700 bg-slate-900 px-4 py-4 text-center font-semibold">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -316,8 +319,8 @@ export default function WarehouseInventory() {
                 const status = statusBadge[stockOf(item)]
                 const q = Number(item.quantity) || 0
                 return (
-                  <tr key={item.id} className="border-b border-slate-50 transition-colors last:border-0 hover:bg-yellow-50/40">
-                    <td className="px-4 py-2.5 text-xs font-bold text-slate-300">{idx + 1}</td>
+                  <tr key={item.id} className="border-b border-slate-200 even:bg-slate-50 last:border-0 hover:bg-emerald-50">
+                    <td className="px-4 py-2.5 text-xs font-semibold text-slate-600">{idx + 1}</td>
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-3">
                         {item.imageUrl ? (
@@ -331,8 +334,8 @@ export default function WarehouseInventory() {
                           </div>
                         )}
                         <div className="min-w-0">
-                          <div className="truncate text-xs font-bold text-slate-800">{item.name}</div>
-                          <div className="truncate text-[10px] text-slate-400">{item.sku || '—'}</div>
+                          <div className="min-w-[120px] break-words text-sm font-bold text-slate-950">{item.name}</div>
+                          <div className="break-all text-xs text-slate-600">{item.sku || '—'}</div>
                         </div>
                       </div>
                     </td>
@@ -348,15 +351,13 @@ export default function WarehouseInventory() {
                     <td className="px-3 py-2.5 text-right text-xs font-semibold text-slate-700">{item.sellPrice != null ? money(item.sellPrice) : '—'}</td>
                     <td className="px-3 py-2.5 text-center">
                       <div className="text-xs font-black text-slate-800">{q}</div>
-                      <div className="text-[9px] font-medium uppercase tracking-wide text-slate-400">{item.unit || 'pcs'}</div>
+                      <div className="text-xs font-medium text-slate-600">{item.unit || 'pcs'}</div>
                     </td>
                     <td className="px-3 py-2.5 text-center">
-                      <span className={`inline-flex rounded-md border px-2 py-0.5 text-[9px] font-black uppercase tracking-wide ${status.className}`}>{status.label}</span>
+                      <span className={`inline-flex rounded-md border px-2 py-0.5 whitespace-nowrap text-xs font-semibold ${status.className}`}>{status.label}</span>
                     </td>
-                    <td className="sticky right-0 z-[1] truncate bg-white px-2 py-2.5 text-right shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]">
-                      <div className="flex justify-end gap-1">
-                        <button type="button" onClick={() => openAddStock(item)} className="rounded-md px-2 py-1 text-[10px] font-black text-emerald-800 hover:bg-emerald-50">Add Stock</button>
-                      </div>
+                    <td className="sticky right-0 border-l border-slate-200 bg-white px-3 py-3 text-center">
+                      <button type="button" onClick={() => openAddStock(item)} aria-label={`Add stock for ${item.name}`} className={addStockButton}><span aria-hidden="true" className="text-lg leading-none">+</span> Add Stock</button>
                     </td>
                   </tr>
                 )
@@ -427,7 +428,7 @@ export default function WarehouseInventory() {
                 </div>
 
                 <div className="mt-3 flex justify-end gap-2 border-t border-slate-100 pt-3">
-                  <button type="button" onClick={() => openAddStock(item)} className="rounded-lg border border-emerald-200 px-3 py-1.5 text-[10px] font-black text-emerald-800 hover:bg-emerald-50">Add Stock</button>
+                  <button type="button" onClick={() => openAddStock(item)} aria-label={`Add stock for ${item.name}`} className={addStockButton}><span aria-hidden="true" className="text-lg leading-none">+</span> Add Stock</button>
                 </div>
 
               </div>
