@@ -36,7 +36,6 @@ export default async function handler(req: any, res: any) {
     offerings,
     attachment,
     bookingMode = 'site-visit',
-    quantities,
     clientMaterials,
     workItems,
   } = req.body || {}
@@ -122,9 +121,8 @@ export default async function handler(req: any, res: any) {
         ? installations.map((i: string) => String(i).trim()).filter(Boolean)
         : []
     if (direct && (!selectedOffers.length || selectedOffers.length > 30 || selectedOffers.some((name: string) => name.length > 300) ||
-      new Set(selectedOffers).size !== selectedOffers.length || !Array.isArray(quantities) || quantities.length !== selectedOffers.length ||
-      quantities.some((quantity: unknown) => typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0))) {
-      return res.status(400).json({ error: 'Enter a positive quantity for each selected offering.' })
+      new Set(selectedOffers).size !== selectedOffers.length)) {
+      return res.status(400).json({ error: 'Choose 1 to 30 distinct service offerings.' })
     }
 
     const details = [
@@ -132,7 +130,7 @@ export default async function handler(req: any, res: any) {
       cleanEmail ? `Client email: ${cleanEmail}` : '',
       phone ? `Client phone: ${String(phone).trim()}` : '',
       direct ? 'Booking type: Direct service (client-supplied materials)' : '',
-      selectedOffers.length ? `Selected offerings: ${selectedOffers.map((name: string, index: number) => direct ? name + ' × ' + quantities[index] : name).join(', ')}` : '',
+      selectedOffers.length ? `Selected offerings: ${selectedOffers.join(', ')}` : '',
       buildingType ? `Building type: ${String(buildingType).trim()}` : '',
       `Location: ${cleanProjectLocation}`,
       preferredDate ? `Preferred date: ${String(preferredDate).trim()}` : '',

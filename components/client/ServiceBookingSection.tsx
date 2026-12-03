@@ -40,7 +40,6 @@ const INITIAL_FORM: FormState = {
 function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: Service; siteVisitPaymentAvailable: boolean }) {
   const router = useRouter()
   const [bookingMode, setBookingMode] = useState<"site-visit" | "direct">("site-visit")
-  const [quantities, setQuantities] = useState<Record<string, string>>({})
   const [workItems, setWorkItems] = useState<string[]>([])
   const [workItemText, setWorkItemText] = useState("")
   const direct = bookingMode === "direct"
@@ -166,10 +165,6 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
     if (selectedOfferings.length === 0 && !otherSelected) next.offerings = "Please select at least one offering."
     if (otherSelected && !otherSpecified.trim()) next.other = "Please specify your requirement."
     if (direct) {
-      const work = [...selectedOfferings, ...(otherSelected ? ["Other"] : [])]
-      if (work.some((name) => !Number.isFinite(Number(quantities[name])) || Number(quantities[name]) <= 0)) {
-        next.quantities = "Enter a positive quantity for each selected offering."
-      }
       if (!form.description.trim()) next.description = "Describe what needs to be done and where the work is needed."
       if (workItemText.trim()) next.workItems = "Add the work item you typed before submitting."
       else if (!workItems.length) next.workItems = "Add at least one work item."
@@ -212,7 +207,6 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
           service: service.title,
           bookingMode,
           ...(direct ? {
-            quantities: [...selectedOfferings, ...(otherSelected ? ["Other"] : [])].map((name) => Number(quantities[name])),
             clientMaterials: form.clientMaterials,
             workItems,
           } : {}),
@@ -331,24 +325,6 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
           )}
           {errors.offerings && <p className="mt-1.5 text-xs text-red-600">{errors.offerings}</p>}
         </fieldset>
-        {direct && (selectedOfferings.length > 0 || otherSelected) && (
-          <fieldset className="rounded-xl bg-[#f5f5ef] p-4">
-            <legend className="px-1 text-sm font-black">Quantity for each selected offering</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {[...selectedOfferings, ...(otherSelected ? ["Other"] : [])].map((name) => (
-                <label key={name} className="text-sm font-semibold">
-                  {name} <span className="text-red-600">*</span>
-                  <input type="number" step="any" inputMode="decimal" value={quantities[name] ?? ""} onChange={(event) => {
-                    const quantity = event.target.value
-                    setQuantities((current) => ({ ...current, [name]: quantity }))
-                    setErrors((current) => ({ ...current, quantities: "" }))
-                  }} className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
-                </label>
-              ))}
-            </div>
-            {errors.quantities && <p className="mt-2 text-sm text-red-700">{errors.quantities}</p>}
-          </fieldset>
-        )}
       </section>
 
       <section id="booking-project" aria-labelledby="booking-project-title" className="scroll-mt-24 space-y-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:space-y-6 sm:p-8">
