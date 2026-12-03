@@ -6,7 +6,7 @@ export default function PortalLoginLayout({ children }: { children: ReactNode })
     <main className="relative isolate grid min-h-dvh place-items-center bg-black px-4 py-8 text-white sm:px-8 sm:py-12">
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[url('/about.jpg')] bg-cover bg-center" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-b from-black/55 via-black/65 to-black/95" />
-      <div className="w-full max-w-md rounded-[1.75rem] border border-white/25 bg-black p-5 shadow-2xl sm:p-8">
+      <div className="w-full max-w-md rounded-[1.75rem] border border-white/25 bg-[#25282d] p-5 shadow-2xl sm:p-8">
         <div className="mb-6 flex items-center justify-center gap-3 border-b border-white/15 pb-5">
           <Image src="/logo-elettro.jpg" alt="" width={64} height={64} className="size-12 shrink-0 rounded-xl bg-white object-cover" />
           <p className="text-lg font-black tracking-wide">ELETTRO <span className="block text-xs font-medium tracking-normal text-slate-200">Engineering Enterprises</span></p>
