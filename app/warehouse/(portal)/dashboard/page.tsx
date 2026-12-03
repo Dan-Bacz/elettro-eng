@@ -28,7 +28,6 @@ export default function WarehouseDashboardPage() {
   const [salesRequests, setSalesRequests] = useState<any[]>([])
   const [technicianRequests, setTechnicianRequests] = useState<any[]>([])
   const [recentMovements, setRecentMovements] = useState<any[]>([])
-  const [recentReceipts, setRecentReceipts] = useState<any[]>([])
   const [inventoryItems, setInventoryItems] = useState<any[]>([])
   const [releasedTodayCount, setReleasedTodayCount] = useState(0)
 
@@ -47,15 +46,13 @@ export default function WarehouseDashboardPage() {
         setSalesRequests(data.salesRequests || [])
         setTechnicianRequests(data.technicianRequests || [])
         setRecentMovements(data.movements?.slice(0, 6) || [])
-        setRecentReceipts(data.receipts?.slice(0, 6) || [])
         setInventoryItems(data.inventory || [])
 
-        // Count releases today
-        const todayStr = new Date().toISOString().slice(0, 10)
-        const todayReleases = (data.receipts || []).filter((r: any) =>
-          String(r.createdAt).slice(0, 10) === todayStr
-        ).length
-        setReleasedTodayCount(todayReleases)
+        const day = new Intl.DateTimeFormat('en-PH', { dateStyle: 'short', timeZone: 'Asia/Manila' })
+        const today = day.format(new Date())
+        setReleasedTodayCount((data.receipts || []).filter((receipt: { createdAt: string }) =>
+          day.format(new Date(receipt.createdAt)) === today
+        ).length)
       } catch (err: any) {
         setError(err.message || 'Could not fetch warehouse dashboard metrics')
       } finally {
@@ -66,33 +63,24 @@ export default function WarehouseDashboardPage() {
   }, [router])
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-800 bg-[#0b0f10] p-6 text-white shadow-lg sm:p-8">
-        <p className="text-xs font-black uppercase tracking-[0.2em] text-yellow-400">ELETTRO Engineering Enterprises</p>
-        <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">Good {new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}</h1>
-        <p className="mt-2 text-sm text-slate-300">Here&apos;s what&apos;s happening with your warehouse today.</p>
-      </section>
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900">Warehouse Operations Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-500">Live inventory levels, pending material requests, and audited release logs.</p>
+    <div className="mx-auto max-w-screen-2xl space-y-6">
+      <header className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 px-6 py-8 text-white shadow-lg sm:px-9 sm:py-10">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 size-80 rounded-full border-[44px] border-emerald-400/10" />
+        <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+          <div>
+            <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-emerald-300/15 text-emerald-200">
+              <PackageIcon className="size-6" />
+            </div>
+            <h1 className="text-3xl font-black tracking-tight sm:text-4xl">Warehouse Dashboard</h1>
+            <p className="mt-2 max-w-md text-sm leading-6 text-slate-300">Track inventory, review material requests, and monitor stock releases.</p>
+          </div>
+          <nav aria-label="Warehouse shortcuts" className="flex flex-wrap gap-2">
+            <Link href="/warehouse/requests" className="rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-yellow-300">Review requests</Link>
+            <Link href="/warehouse/inventory" className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-bold hover:bg-white/20">Open inventory</Link>
+            <Link href="/warehouse/receipts" className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-bold hover:bg-white/20">Release receipts</Link>
+          </nav>
         </div>
-        <div className="flex gap-2">
-          <Link
-            href="/warehouse/requests"
-            className="rounded-xl bg-yellow-400 px-4 py-2 text-xs font-black text-slate-900 shadow-sm hover:bg-yellow-300 transition-colors"
-          >
-            Review Material Requests
-          </Link>
-          <Link
-            href="/warehouse/inventory"
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition-colors"
-          >
-            Manage Stock
-          </Link>
-        </div>
-      </div>
+      </header>
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700">
@@ -100,20 +88,20 @@ export default function WarehouseDashboardPage() {
         </div>
       )}
 
-      {/* Summary KPI Cards */}
+      <h2 className="text-lg font-black text-slate-950">Warehouse overview</h2>
       {loading ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[...Array(7)].map((_, i) => (
             <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
           ))}
         </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      ) : summary && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {/* Total Products */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Products</span>
-              <PackageIcon className="h-5 w-5 text-slate-400" />
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Total Products</span>
+              <PackageIcon className="h-5 w-5 text-slate-600" />
             </div>
             <div className="mt-3 text-3xl font-black text-slate-900">{summary?.totalProducts ?? 0}</div>
             <div className="mt-1 text-xs text-slate-500">Inventory catalog lines</div>
@@ -146,7 +134,7 @@ export default function WarehouseDashboardPage() {
           {/* Pending Sales Requests */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Pending Sales Req.</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Pending sales</span>
               <InboxIcon className="h-5 w-5 text-blue-500" />
             </div>
             <div className="mt-3 text-3xl font-black text-blue-700">
@@ -158,7 +146,7 @@ export default function WarehouseDashboardPage() {
           {/* Pending Technician Requests */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-purple-600">Pending Tech Req.</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-purple-600">Pending technician</span>
               <InboxIcon className="h-5 w-5 text-purple-500" />
             </div>
             <div className="mt-3 text-3xl font-black text-purple-700">
@@ -170,8 +158,8 @@ export default function WarehouseDashboardPage() {
           {/* Materials Released Today */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Releases Today</span>
-              <DocumentIcon className="h-5 w-5 text-slate-400" />
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Releases Today</span>
+              <DocumentIcon className="h-5 w-5 text-slate-600" />
             </div>
             <div className="mt-3 text-3xl font-black text-slate-900">{releasedTodayCount}</div>
             <div className="mt-1 text-xs text-slate-500">Released receipts today</div>
@@ -180,8 +168,8 @@ export default function WarehouseDashboardPage() {
           {/* Total Warehouse Releases */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Releases</span>
-              <BarChartIcon className="h-5 w-5 text-slate-400" />
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Total Releases</span>
+              <BarChartIcon className="h-5 w-5 text-slate-600" />
             </div>
             <div className="mt-3 text-3xl font-black text-slate-900">{summary?.totalReceipts ?? 0}</div>
             <div className="mt-1 text-xs text-slate-500">{summary?.totalReleasedQty ?? 0} units released to date</div>
@@ -189,29 +177,30 @@ export default function WarehouseDashboardPage() {
         </div>
       )}
 
-      {/* Main Grid: Incoming Sales & Technician Requests */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <StockHealthPanel items={inventoryItems} />
-        {/* Incoming Sales Material Requests */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+      {!loading && summary && <>
+      <StockHealthPanel items={inventoryItems} />
+      <h2 className="text-lg font-black text-slate-950">Material requests</h2>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {/* Sales requests */}
+        <div className="min-w-0 space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-black text-slate-900">Incoming Sales Material Requests</h2>
+              <h2 className="text-base font-black text-slate-900">Sales requests</h2>
               <p className="text-xs text-slate-500">Requests originating from Sales officers or confirmed orders.</p>
             </div>
-            <Link href="/warehouse/requests?source=SALES" className="text-xs font-bold text-yellow-600 hover:text-yellow-700">
+            <Link href="/warehouse/requests?source=SALES" className="text-xs font-bold text-emerald-800 hover:underline">
               View all →
             </Link>
           </div>
 
           {salesRequests.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
+            <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-600">
               No sales material requests.
             </div>
           ) : (
             <div className="space-y-3">
               {salesRequests.slice(0, 4).map((req) => (
-                <div key={req.id} className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-3">
+                <div key={req.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-black text-slate-800">{req.reference}</span>
@@ -235,26 +224,26 @@ export default function WarehouseDashboardPage() {
           )}
         </div>
 
-        {/* Incoming Technician Material Requests */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+        {/* Technician requests */}
+        <div className="min-w-0 space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-black text-slate-900">Incoming Technician Material Requests</h2>
+              <h2 className="text-base font-black text-slate-900">Technician requests</h2>
               <p className="text-xs text-slate-500">Requests submitted by field technicians for project jobs.</p>
             </div>
-            <Link href="/warehouse/requests?source=TECHNICIAN" className="text-xs font-bold text-yellow-600 hover:text-yellow-700">
+            <Link href="/warehouse/requests?source=TECHNICIAN" className="text-xs font-bold text-emerald-800 hover:underline">
               View all →
             </Link>
           </div>
 
           {technicianRequests.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
+            <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-600">
               No technician material requests.
             </div>
           ) : (
             <div className="space-y-3">
               {technicianRequests.slice(0, 4).map((req) => (
-                <div key={req.id} className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-3">
+                <div key={req.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-black text-slate-800">{req.reference}</span>
@@ -279,16 +268,16 @@ export default function WarehouseDashboardPage() {
         </div>
       </div>
 
-      {/* Low-Stock Alerts & Recent Movements */}
+      <h2 className="text-lg font-black text-slate-950">Stock activity</h2>
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Low-Stock Alerts */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+        <div className="min-w-0 space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-black text-slate-900">Low-Stock Alerts</h2>
               <p className="text-xs text-slate-500">Materials requiring replenishment or immediate attention.</p>
             </div>
-            <Link href="/warehouse/inventory" className="text-xs font-bold text-yellow-600 hover:text-yellow-700">
+            <Link href="/warehouse/inventory" className="text-xs font-bold text-emerald-800 hover:underline">
               Receive Stock →
             </Link>
           </div>
@@ -300,10 +289,10 @@ export default function WarehouseDashboardPage() {
           ) : (
             <div className="divide-y divide-slate-100">
               {lowStockItems.slice(0, 5).map((item) => (
-                <div key={item.id} className="flex items-center justify-between py-2.5">
+                <div key={item.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div>
                     <div className="text-xs font-bold text-slate-800">{item.name}</div>
-                    <div className="text-[10px] text-slate-400">SKU: {item.sku || 'N/A'} · Reorder level: {item.reorderLevel} {item.unit || 'pcs'}</div>
+                    <div className="text-[10px] text-slate-600">SKU: {item.sku || 'N/A'} · Reorder level: {item.reorderLevel} {item.unit || 'pcs'}</div>
                   </div>
                   <div className="text-right">
                     <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs font-black text-amber-800">
@@ -317,25 +306,25 @@ export default function WarehouseDashboardPage() {
         </div>
 
         {/* Recent Inventory Movements */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+        <div className="min-w-0 space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-black text-slate-900">Recent Inventory Movement History</h2>
+              <h2 className="text-base font-black text-slate-900">Recent stock movements</h2>
               <p className="text-xs text-slate-500">Audited stock receipts, releases, adjustments, and returns.</p>
             </div>
-            <Link href="/warehouse/inventory" className="text-xs font-bold text-yellow-600 hover:text-yellow-700">
-              View History →
+            <Link href="/warehouse/inventory" className="text-xs font-bold text-emerald-800 hover:underline">
+              View inventory →
             </Link>
           </div>
 
           {recentMovements.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">
+            <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-600">
               No recent movements logged.
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
               {recentMovements.map((m) => (
-                <div key={m.id} className="flex items-center justify-between py-2 text-xs">
+                <div key={m.id} className="flex items-center justify-between gap-3 py-2 text-xs">
                   <div>
                     <span className={`inline-block rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase mr-2 ${
                       m.type === 'STOCK_RECEIVED' ? 'bg-emerald-100 text-emerald-700' :
@@ -345,7 +334,7 @@ export default function WarehouseDashboardPage() {
                       {m.type.replace(/_/g, ' ')}
                     </span>
                     <span className="font-bold text-slate-800">{m.inventoryItem?.name}</span>
-                    <div className="text-[10px] text-slate-400 mt-0.5">
+                    <div className="text-[10px] text-slate-600 mt-0.5">
                       {m.worker?.name} · {m.reason || 'Movement'}
                     </div>
                   </div>
@@ -358,6 +347,7 @@ export default function WarehouseDashboardPage() {
           )}
         </div>
       </div>
+      </>}
     </div>
   )
 }
