@@ -79,7 +79,9 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
   const [openingPayment, setOpeningPayment] = useState(false)
   const [paymentError, setPaymentError] = useState("")
   const dialog = useRef<HTMLDialogElement>(null)
+  const ratings = useRef<HTMLElement>(null)
   const selected = bookings.find(booking => booking.id === selectedId)
+  const canRate = selected?.status === "COMPLETED" && selected.assignedTechnicians.length > 0
   const selectedDecision = savedDecision?.id === selectedId ? savedDecision?.status : undefined
   const submittedDetails = selected?.description?.replace(
     /^(Selected offerings:[^\r\n]*\r?\n)(?:Offering prices:[^\r\n]*\r?\n)?(?:Estimated partial amount:[^\r\n]*\r?\n)?/m,
@@ -184,13 +186,27 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
         setConfirmCancellation(false)
         setDecisionError("")
         setPaymentError("")
-      }} className="m-auto max-h-[85dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto overscroll-contain rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-slate-950/60">
+      }} className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[96dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-3xl bg-[#f5f5ef] p-0 text-slate-950 shadow-2xl backdrop:bg-slate-950/65 backdrop:backdrop-blur-sm sm:inset-0 sm:m-auto sm:max-h-[92dvh] sm:w-[calc(100%_-_3rem)] sm:max-w-6xl sm:rounded-3xl">
         {selected && <>
-          <header className="sticky top-0 flex items-start justify-between gap-3 border-b border-slate-200 bg-white p-4 sm:p-5">
-            <div><p className="text-xs font-semibold text-cyan-800">{selected.reference}</p><h2 id="client-booking-title" className="mt-1 break-words text-lg font-black text-slate-900">{selected.title}</h2></div>
-            <button type="button" onClick={() => dialog.current?.close()} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold">Close</button>
+          <header className="sticky top-0 z-10 border-b-4 border-yellow-400 bg-gradient-to-br from-[#101918] to-[#173830] p-5 text-white sm:px-8 sm:py-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold tracking-wide text-yellow-300">{selected.reference}</p>
+                <h2 id="client-booking-title" className="mt-1 break-words text-2xl font-black tracking-tight sm:text-3xl">{selected.title}</h2>
+                <p className="mt-2 text-sm font-semibold text-emerald-100">{bookingStatus(selected, selected.awaitingClientDecision ? selectedDecision : undefined)}</p>
+              </div>
+              <button type="button" autoFocus onClick={() => dialog.current?.close()} className="shrink-0 rounded-xl border border-white/30 px-3 py-2 text-sm font-bold transition-colors hover:bg-white/10">Close</button>
+            </div>
+            {canRate && <button type="button" onClick={() => {
+              ratings.current?.focus({ preventScroll: true })
+              ratings.current?.scrollIntoView({ block: "start" })
+            }} className="mt-3 rounded-xl bg-yellow-400 px-4 py-2.5 text-sm font-black text-slate-950 hover:bg-yellow-300">
+              Rate technicians
+            </button>}
           </header>
-          <div className="space-y-4 p-4 sm:p-5">
+          <div className="space-y-5 p-4 sm:p-8">
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+              <aside className="min-w-0 space-y-4 lg:order-2">
             {selected.budget != null && (
               <section className="rounded-xl border border-yellow-200 bg-yellow-50 p-4">
                 <h3 className="text-sm font-bold text-slate-800">Budget allocation</h3>
@@ -226,8 +242,17 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
               </section>
             )}
             {decisionError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{decisionError}</p>}
-            <dl className="grid gap-3 rounded-xl bg-slate-50 p-3 text-sm sm:grid-cols-2">
-              <div><dt className="font-bold">Status</dt><dd>{bookingStatus(selected, selected.awaitingClientDecision ? selectedDecision : undefined)}</dd></div>
+            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+              <h3 className="text-base font-black">Project progress</h3>
+              <Progress booking={selected} />
+              {selected.latestUpdate && <p className="text-sm text-slate-600">{selected.latestUpdate.message} <time dateTime={selected.latestUpdate.createdAt}>{date(selected.latestUpdate.createdAt, true)}</time></p>}
+            </section>
+              </aside>
+              <div className="min-w-0 space-y-4">
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+            <h3 className="text-base font-black">Booking overview</h3>
+            <dl className="mt-4 grid gap-4 text-sm text-slate-700 sm:grid-cols-2 [&_dd]:mt-1 [&_dt]:text-slate-950">
+              <div><dt className="font-bold">Booking type</dt><dd>{selected.siteVisit ? "Site visit" : selected.requestedWorkAt ? "Direct booking" : "Service booking"}</dd></div>
               {selected.siteVisit && <div>
                 <dt className="font-bold">{selected.siteVisit.scheduledAt ? 'Confirmed site visit' : 'Requested site visit'}</dt>
                 <dd>{visitDate.format(new Date(selected.siteVisit.scheduledAt ?? selected.siteVisit.requestedAt))} (PH time)</dd>
@@ -249,26 +274,24 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
                 <dd>{selected.siteVisit.feeVerifiedAt ? "Payment verified" : "Awaiting payment verification"}</dd>
                 <dd className="break-all text-slate-600">Reference {selected.siteVisit.feePaymentReference}</dd>
               </div>}
-              <div><dt className="font-bold">Assigned technician</dt><dd>{technicianNames(selected)}</dd></div>
+              <div><dt className="font-bold">Project technicians</dt><dd>{technicianNames(selected)}</dd></div>
               <div><dt className="font-bold">Submitted</dt><dd>{date(selected.createdAt)}</dd></div>
               {selected.requestedWorkAt ? <>
                 <div><dt className="font-bold">Requested work schedule</dt><dd>{formatManilaSchedule(selected.requestedWorkAt)}</dd></div>
                 {selected.startDate && <div><dt className="font-bold">{selected.status === "PENDING" && selectedDecision !== "APPROVED" ? "Proposed work schedule" : "Work schedule"}</dt><dd>{formatManilaSchedule(selected.startDate)}</dd></div>}
               </> : <div><dt className="font-bold">Preferred date</dt><dd>{selected.startDate ? date(selected.startDate) : "Not set"}</dd></div>}
             </dl>
-            <section className="space-y-2 rounded-xl border border-slate-200 p-3">
-              <h3 className="text-sm font-bold">Project progress</h3>
-              <Progress booking={selected} />
-              {selected.latestUpdate && <p className="text-sm text-slate-600">{selected.latestUpdate.message} <time dateTime={selected.latestUpdate.createdAt}>{date(selected.latestUpdate.createdAt, true)}</time></p>}
             </section>
-            {submittedDetails && <section><h3 className="text-sm font-bold">Submitted details</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{submittedDetails}</p></section>}
-            {!!selected.directWorkItems?.length && <section>
-              <h3 className="text-sm font-bold">Work checklist</h3>
-              <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">{selected.directWorkItems.map(item => <li key={item} className="break-words">{item}</li>)}</ol>
+            {submittedDetails && <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><h3 className="text-base font-black">Submitted details</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{submittedDetails}</p></section>}
+            {!!selected.directWorkItems?.length && <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+              <h3 className="text-base font-black">Work checklist</h3>
+              <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-slate-700">{selected.directWorkItems.map(item => <li key={item} className="break-words">{item}</li>)}</ol>
             </section>}
-            {selected.status === "COMPLETED" && selected.assignedTechnicians.length > 0 && (
-              <section className="space-y-2">
-                <h3 className="text-sm font-bold">Rate your technicians</h3>
+              </div>
+            </div>
+            {canRate && (
+              <section ref={ratings} tabIndex={-1} aria-label="Rate your technicians" className="scroll-mt-56 space-y-3 rounded-2xl border border-yellow-200 bg-yellow-50 p-4 focus:outline focus:outline-2 focus:outline-yellow-500 sm:p-5">
+                <h3 className="text-lg font-black">Rate your technicians</h3>
                 {selected.assignedTechnicians.map(technician => <StaffRatingForm key={`${selected.id}-${technician.id}`} kind="booking" recordId={selected.id} staff={technician} rating={selected.staffRatings?.find(rating => rating.staffId === technician.id)} onSaved={onRatingSaved} />)}
               </section>
             )}
