@@ -17,6 +17,7 @@ type SalesReportData = {
     cancelledOrders: number
     returnedOrders: number
     totalSalesRevenue: number
+    totalIncome: number
     grossSalesIncome: number
     completedSalesCount: number
     dailyTotalIncome: number
@@ -101,8 +102,9 @@ export default function SalesDashboardPage() {
               <Link href="/sales/deliveries" className="rounded-xl bg-white/10 px-4 py-2.5 text-xs font-black text-white ring-1 ring-white/15 transition hover:bg-white/15">Track deliveries</Link>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/10 backdrop-blur"><div className="text-[10px] font-black uppercase tracking-wider text-slate-400">Orders</div><div className="mt-2 text-3xl font-black">{summary?.totalOrders || 0}</div><div className="mt-1 text-[10px] font-bold text-slate-400">all time</div></div>
+            <div className="rounded-2xl bg-emerald-400 p-4 text-slate-950 shadow-lg shadow-emerald-500/20"><div className="text-[10px] font-black uppercase tracking-wider text-emerald-950/70">Total sales income</div><div className="mt-2 text-2xl font-black">{money(summary?.totalIncome || 0)}</div><div className="mt-1 text-[10px] font-bold text-emerald-950/70">POS + completed orders</div></div>
             <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/10 backdrop-blur"><div className="text-[10px] font-black uppercase tracking-wider text-slate-400">Handover</div><div className="mt-2 text-3xl font-black">{summary?.releasesHandedOver || 0}</div><div className="mt-1 text-[10px] font-bold text-slate-400">confirmed releases</div></div>
             <div className="col-span-2 rounded-2xl bg-yellow-400 p-4 text-slate-950 shadow-lg shadow-yellow-500/20 sm:col-span-1"><div className="text-[10px] font-black uppercase tracking-wider text-slate-700">Gross income today</div><div className="mt-2 text-2xl font-black">{money(summary?.dailyTotalIncome || 0)}</div><div className="mt-1 text-[10px] font-bold text-slate-700">{(summary?.completedSalesCount || 0) + (summary?.dailySuccessfulOrdersCount || 0)} completed sales today</div></div>
           </div>
