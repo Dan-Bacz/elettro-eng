@@ -35,15 +35,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const parsed = new Date(`${to}T23:59:59.999`)
       if (!Number.isNaN(parsed.getTime())) dateTo = parsed
     }
-    const sales = await prisma.salesSale.findMany({
-      where: {
-        ...(dateFrom || dateTo ? { createdAt: { ...(dateFrom ? { gte: dateFrom } : {}), ...(dateTo ? { lte: dateTo } : {}) } } : {}),
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 200,
-      include: { items: true, createdBy: { select: { name: true } } },
-    })
-    return res.status(200).json({ stock, sales })
+    const salesWhere = dateFrom || dateTo
+      ? { createdAt: { ...(dateFrom ? { gte: dateFrom } : {}), ...(dateTo ? { lte: dateTo } : {}) } }
+      : undefined
+    const [sales, salesTotal] = await Promise.all([
+      prisma.salesSale.findMany({
+        where: salesWhere,
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+        include: { items: true, createdBy: { select: { name: true } } },
+      }),
+      prisma.salesSale.aggregate({ where: salesWhere, _sum: { total: true } }),
+    ])
+    return res.status(200).json({ stock, sales, successfulCounterSalesTotal: Number(salesTotal._sum.total || 0) })
   }
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })

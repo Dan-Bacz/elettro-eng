@@ -11,6 +11,7 @@ const money = (value: number) => `₱${value.toLocaleString(undefined, { minimum
 
 export default function SalesPOS() {
   const [stock, setStock] = useState<SalesStockItem[]>([])
+  const [successfulCounterSalesTotal, setSuccessfulCounterSalesTotal] = useState(0)
   const [sale, setSale] = useState<SaleLine[]>([])
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('ALL')
@@ -33,7 +34,9 @@ export default function SalesPOS() {
       setLoading(true)
       const response = await fetch('/api/sales-sales')
       if (!response.ok) throw new Error('Could not load Sales stock.')
-      setStock((await response.json()).stock || [])
+      const data = await response.json()
+      setStock(data.stock || [])
+      setSuccessfulCounterSalesTotal(Number(data.successfulCounterSalesTotal || 0))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load Sales stock.')
     } finally {
@@ -108,7 +111,7 @@ export default function SalesPOS() {
           <div><div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.22em] text-yellow-300"><span className="h-2 w-2 rounded-full bg-emerald-400" /> Sales counter online</div><h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Point of Sale</h1><p className="mt-2 max-w-xl text-sm font-medium leading-6 text-slate-300">Find an available product, collect payment, and print a polished receipt.</p></div>
           <div className="flex flex-wrap gap-2"><Link href="/sales/sales-receipts" className="flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-black text-white ring-1 ring-white/15 transition hover:bg-white/15"><DocumentIcon className="h-4 w-4" /> Sales receipts</Link><button type="button" onClick={() => { setSale([]); setError('') }} disabled={!sale.length} className="rounded-xl bg-yellow-400 px-4 py-2.5 text-xs font-black text-slate-950 transition hover:bg-yellow-300 disabled:cursor-not-allowed disabled:opacity-40">Clear counter</button></div>
         </div>
-        <div className="relative mt-6 grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-3"><div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/10"><div className="text-[10px] font-black uppercase tracking-wider text-slate-400">Ready stock</div><div className="mt-1 text-xl font-black">{stock.length}</div></div><div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/10"><div className="text-[10px] font-black uppercase tracking-wider text-slate-400">Cart items</div><div className="mt-1 text-xl font-black">{itemCount}</div></div><div className="col-span-2 rounded-2xl bg-yellow-400 p-3 text-slate-950 sm:col-span-1"><div className="text-[10px] font-black uppercase tracking-wider text-slate-700">Current total</div><div className="mt-1 text-xl font-black">{money(total)}</div></div></div>
+        <div className="relative mt-6 grid max-w-3xl grid-cols-2 gap-2 sm:grid-cols-4"><div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/10"><div className="text-[10px] font-black uppercase tracking-wider text-slate-400">Ready stock</div><div className="mt-1 text-xl font-black">{stock.length}</div></div><div className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/10"><div className="text-[10px] font-black uppercase tracking-wider text-slate-400">Cart items</div><div className="mt-1 text-xl font-black">{itemCount}</div></div><div className="rounded-2xl bg-yellow-400 p-3 text-slate-950"><div className="text-[10px] font-black uppercase tracking-wider text-slate-700">Current total</div><div className="mt-1 text-xl font-black">{money(total)}</div></div><div className="rounded-2xl bg-emerald-400 p-3 text-slate-950"><div className="text-[10px] font-black uppercase tracking-wider text-emerald-950/70">Successful counter sales</div><div className="mt-1 text-xl font-black">{money(successfulCounterSalesTotal)}</div></div></div>
       </section>
 
       {error && <div role="alert" className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-bold text-red-700"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-red-100">!</span>{error}</div>}
