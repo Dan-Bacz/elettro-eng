@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { InventoryItemObj } from '../admin/types'
+import InventoryModal from '../admin/InventoryModal'
 
 type StockStatus = 'IN' | 'LOW' | 'OUT'
 type SortKey = 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'stock-asc' | 'stock-desc'
@@ -47,6 +48,7 @@ export default function WarehouseInventory() {
   const [reason, setReason] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const [addItemOpen, setAddItemOpen] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -191,14 +193,37 @@ export default function WarehouseInventory() {
     }
   }
 
+  async function handleAddItem(data: Record<string, any>) {
+    setSubmitting(true)
+    setSubmitError('')
+    try {
+      const res = await fetch('/api/inventory', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+      const result = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(result.error || 'Could not add inventory item')
+      setAddItemOpen(false)
+      await load()
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Could not add inventory item')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <div className="space-y-5">
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-black text-slate-900 sm:text-2xl">Inventory & Stock</h1>
-          <p className="mt-0.5 text-xs font-medium text-slate-400">View products and materials, and add stock when it arrives.</p>
+          <p className="mt-0.5 text-xs font-medium text-slate-400">Add materials, view products, and record stock when it arrives.</p>
         </div>
+        <button type="button" onClick={() => { setSubmitError(''); setAddItemOpen(true) }} className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950">
+          <span aria-hidden="true" className="text-lg leading-none">+</span> Add Item
+        </button>
       </div>
 
       {/* Summary */}
@@ -460,6 +485,16 @@ export default function WarehouseInventory() {
           </form>
         </div>
       )}
+
+      <InventoryModal
+        open={addItemOpen}
+        initial={null}
+        categories={categories}
+        submitting={submitting}
+        error={submitError}
+        onSubmit={handleAddItem}
+        onClose={() => !submitting && setAddItemOpen(false)}
+      />
     </div>
   )
 }

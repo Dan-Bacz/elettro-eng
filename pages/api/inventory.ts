@@ -5,6 +5,26 @@ const prisma = new PrismaClient()
 
 export const config = { api: { responseLimit: '12mb' } }
 
+function normalized(value: unknown): string {
+  return String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+function optionalText(value: unknown): string | null {
+  const text = String(value ?? '').trim()
+  return text ? text : null
+}
+
+function sameInventoryIdentity(item: any, input: Record<string, unknown>): boolean {
+  return [
+    normalized(item.name) === normalized(input.name),
+    normalized(item.category) === normalized(input.category),
+    normalized(item.brand) === normalized(input.brand),
+    normalized(item.model) === normalized(input.model),
+    normalized(item.size) === normalized(input.size),
+    normalized(item.unit || 'pcs') === normalized(input.unit || 'pcs'),
+  ].every(Boolean)
+}
+
 export default async function handler(req, res) {
   try {
     const session = await getSessionUser(getTokenFromRequest(req))
@@ -55,8 +75,67 @@ export default async function handler(req, res) {
       return res.json(items)
     }
 
-    res.setHeader('Allow', 'GET')
-    return res.status(405).json({ error: 'Inventory details are read-only. Use Add Stock to record incoming stock.' })
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'GET, POST')
+      return res.status(405).json({ error: 'Method not allowed' })
+    }
+
+    if (!['ADMIN', 'WAREHOUSE'].includes(session.role)) return res.status(403).json({ error: 'Forbidden' })
+
+    const body = (req.body || {}) as Record<string, unknown>
+    const name = String(body.name ?? '').trim()
+    const category = optionalText(body.category)
+    const brand = optionalText(body.brand)
+    const model = optionalText(body.model)
+    const size = optionalText(body.size)
+    const unit = optionalText(body.unit) || 'pcs'
+    const quantity = Number(body.quantity ?? 0)
+    const reorderLevel = Number(body.reorderLevel ?? 10)
+    const buyPrice = body.buyPrice == null || body.buyPrice === '' ? null : Number(body.buyPrice)
+    const sellPrice = body.sellPrice == null || body.sellPrice === '' ? null : Number(body.sellPrice)
+
+    if (!name) return res.status(400).json({ error: 'Item name is required' })
+    if (!category) return res.status(400).json({ error: 'Category is required' })
+    if (!Number.isInteger(quantity) || quantity < 0) return res.status(400).json({ error: 'Initial stock must be a whole number of 0 or more' })
+    if (!Number.isInteger(reorderLevel) || reorderLevel < 0) return res.status(400).json({ error: 'Minimum stock must be a whole number of 0 or more' })
+    if ((buyPrice !== null && (!Number.isFinite(buyPrice) || buyPrice < 0)) || (sellPrice !== null && (!Number.isFinite(sellPrice) || sellPrice < 0))) {
+      return res.status(400).json({ error: 'Prices must be valid non-negative numbers' })
+    }
+    if (buyPrice !== null && sellPrice !== null && sellPrice < buyPrice) {
+      return res.status(400).json({ error: 'Sell price cannot be less than the buy price' })
+    }
+
+    const possibleDuplicates = await prisma.inventoryItem.findMany({
+      where: { deletedAt: null, name: { equals: name, mode: 'insensitive' } },
+      select: { id: true, name: true, category: true, brand: true, model: true, size: true, unit: true },
+    })
+    if (possibleDuplicates.some((item) => sameInventoryIdentity(item, { name, category, brand, model, size, unit }))) {
+      return res.status(409).json({ error: 'Item already exists with the same name, category, brand, model, size, and unit.' })
+    }
+
+    try {
+      const item = await prisma.inventoryItem.create({
+        data: {
+          name,
+          category,
+          brand,
+          model,
+          size,
+          description: optionalText(body.description),
+          quantity,
+          unit,
+          buyPrice,
+          sellPrice,
+          reorderLevel,
+          imageUrl: optionalText(body.imageUrl),
+          imageData: optionalText(body.imageData),
+        },
+      })
+      return res.status(201).json(item)
+    } catch (error) {
+      console.error('Inventory create error', error)
+      return res.status(500).json({ error: 'Could not add inventory item' })
+    }
   } catch (error) {
     console.error('Inventory API error', error)
     return res.status(500).json({ error: 'Could not load inventory' })
