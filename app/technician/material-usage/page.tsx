@@ -2,14 +2,13 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import MaterialUsageEvidence from '@/components/MaterialUsageEvidence'
-import ReportPhotoPicker from '@/components/ReportPhotoPicker'
 import { formatDateTime } from '@/components/admin/types'
 
 type Material = { id: string; name: string; unit: string | null }
 type Project = {
   id: string
   title: string
-  warehouseRequests: { items: { inventoryItem: Material; requestedQuantity: number; releasedQuantity: number }[] }[]
+  warehouseRequests: { items: { inventoryItem: Material; releasedQuantity: number }[] }[]
 }
 type Usage = {
   id: string
@@ -70,13 +69,8 @@ export default function TechnicianMaterialUsagePage() {
 
 function ProjectUsage({ project }: { project: Project }) {
   const [selection, setSelection] = useState('')
-  const [materialName, setMaterialName] = useState('')
   const [quantity, setQuantity] = useState('1')
-  const [unit, setUnit] = useState('pcs')
   const [note, setNote] = useState('')
-  const [receipt, setReceipt] = useState<string[]>([])
-  const [product, setProduct] = useState<string[]>([])
-  const [preparing, setPreparing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
@@ -84,12 +78,11 @@ function ProjectUsage({ project }: { project: Project }) {
   const [usages, setUsages] = useState<Usage[] | null>(null)
   const materials = new Map<string, Material & { requested: number }>()
   for (const request of project.warehouseRequests) {
-    for (const { inventoryItem, requestedQuantity } of request.items) {
+    for (const { inventoryItem, releasedQuantity } of request.items) {
       materials.set(inventoryItem.id, { ...inventoryItem, requested: (materials.get(inventoryItem.id)?.requested ?? 0) + releasedQuantity })
     }
   }
-  const other = selection === 'other'
-  const ready = other ? !!(materialName.trim() && receipt[0] && product[0]) : materials.has(selection)
+  const ready = materials.has(selection)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -109,7 +102,7 @@ function ProjectUsage({ project }: { project: Project }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!ready || saving || preparing) return
+    if (!ready || saving) return
     setSaving(true)
     setError('')
     setStatus('')
@@ -121,21 +114,15 @@ function ProjectUsage({ project }: { project: Project }) {
           bookingId: project.id,
           quantity: Number(quantity),
           note,
-          ...(other
-            ? { materialName, unit, receiptPhoto: receipt[0], productPhoto: product[0] }
-            : { inventoryItemId: selection }),
+          inventoryItemId: selection,
         }),
       })
       const result = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(result.error || 'Unable to record usage.')
       setUsages(current => [result.usage, ...(current ?? []).filter(item => item.id !== result.usage.id)])
       setSelection('')
-      setMaterialName('')
       setQuantity('1')
-      setUnit('pcs')
       setNote('')
-      setReceipt([])
-      setProduct([])
       setStatus('Material usage recorded.')
     } catch (error) {
       setError((error as Error).message)
@@ -151,24 +138,18 @@ function ProjectUsage({ project }: { project: Project }) {
         <fieldset disabled={saving} className="space-y-4">
           <label className={label}>
             <span>Material</span>
-            <select className={field} value={selection} onChange={event => setSelection(event.target.value)} required disabled={preparing}>
+            <select className={field} value={selection} onChange={event => setSelection(event.target.value)} required>
               <option value="">Select a material</option>
               {Array.from(materials.values(), item => <option key={item.id} value={item.id}>{item.name} ({item.requested} {item.unit || 'pcs'} released)</option>)}
             </select>
             {materials.size === 0 && <span className="block text-xs font-normal text-slate-500">Materials will appear after admin approval and warehouse release.</span>}
           </label>
-          {other && <label className={label}><span>Material name</span><input className={field} value={materialName} onChange={event => setMaterialName(event.target.value)} maxLength={160} required /></label>}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={label}><span>Quantity used</span><input className={field} type="number" min="1" max="1000000" step="1" value={quantity} onChange={event => setQuantity(event.target.value)} required /></label>
-            {other && <label className={label}><span>Unit</span><input className={field} value={unit} onChange={event => setUnit(event.target.value)} maxLength={24} required /></label>}
           </div>
           <label className={label}><span>Usage note (optional)</span><textarea className={field} rows={2} value={note} onChange={event => setNote(event.target.value)} maxLength={500} /></label>
-          {other && <div className="grid gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
-            <ReportPhotoPicker label="Receipt photo (required)" photos={receipt} onChange={setReceipt} onProcessing={setPreparing} maxPhotos={1} disabled={saving || preparing} />
-            <ReportPhotoPicker label="Product used photo (required)" photos={product} onChange={setProduct} onProcessing={setPreparing} maxPhotos={1} disabled={saving || preparing} />
-          </div>}
         </fieldset>
-        <button type="submit" disabled={!ready || saving || preparing} className="rounded-lg bg-cyan-800 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{saving ? 'Recording…' : 'Record usage'}</button>
+        <button type="submit" disabled={!ready || saving} className="rounded-lg bg-cyan-800 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{saving ? 'Recording…' : 'Record usage'}</button>
         {status && <p role="status" className="text-sm text-emerald-700">{status}</p>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       </form>
