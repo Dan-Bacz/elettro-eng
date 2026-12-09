@@ -38,9 +38,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             },
             select: {
               items: {
-                where: { releasedQuantity: { gt: 0 }, inventoryItem: { deletedAt: null } },
+                where: {
+                  releasedQuantity: { gt: 0 },
+                  releaseItems: { some: { quantity: { gt: 0 } } },
+                  inventoryItem: { deletedAt: null },
+                },
                 select: {
                   requestedQuantity: true,
+                  releasedQuantity: true,
                   inventoryItem: { select: { id: true, name: true, unit: true } },
                 },
               },
@@ -90,6 +95,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         warehouseRequestItems: {
           some: {
             releasedQuantity: { gt: 0 },
+            releaseItems: { some: { quantity: { gt: 0 } } },
             request: {
               bookingId,
               ...technicianMaterialRequestFilter(user.id),
@@ -105,13 +111,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       warehouseRequestItems: user.role === 'TECH' ? {
         where: {
           releasedQuantity: { gt: 0 },
+          releaseItems: { some: { quantity: { gt: 0 } } },
           request: {
             bookingId,
             ...technicianMaterialRequestFilter(user.id),
             status: { in: RELEASED_REQUEST_STATUSES },
           },
         },
-        select: { releasedQuantity: true },
+        select: { releaseItems: { select: { quantity: true } } },
       } : false,
     },
   }) : null
@@ -120,7 +127,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(404).json({ error: 'Inventory item not found.' })
   }
   if (inventoryItemId && user.role === 'TECH') {
-    const releasedQuantity = item?.warehouseRequestItems.reduce((total, requestItem) => total + requestItem.releasedQuantity, 0) ?? 0
+    const releasedQuantity = item?.warehouseRequestItems.reduce((total, requestItem) => total + requestItem.releaseItems.reduce((sum, releaseItem) => sum + releaseItem.quantity, 0), 0) ?? 0
     const previousUsage = await prisma.projectMaterialUsage.aggregate({
       where: { bookingId, inventoryItemId: item?.id },
       _sum: { quantity: true },

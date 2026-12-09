@@ -9,7 +9,7 @@ type Material = { id: string; name: string; unit: string | null }
 type Project = {
   id: string
   title: string
-  warehouseRequests: { items: { inventoryItem: Material; requestedQuantity: number }[] }[]
+  warehouseRequests: { items: { inventoryItem: Material; requestedQuantity: number; releasedQuantity: number }[] }[]
 }
 type Usage = {
   id: string
@@ -85,7 +85,7 @@ function ProjectUsage({ project }: { project: Project }) {
   const materials = new Map<string, Material & { requested: number }>()
   for (const request of project.warehouseRequests) {
     for (const { inventoryItem, requestedQuantity } of request.items) {
-      materials.set(inventoryItem.id, { ...inventoryItem, requested: (materials.get(inventoryItem.id)?.requested ?? 0) + requestedQuantity })
+      materials.set(inventoryItem.id, { ...inventoryItem, requested: (materials.get(inventoryItem.id)?.requested ?? 0) + releasedQuantity })
     }
   }
   const other = selection === 'other'
@@ -153,7 +153,7 @@ function ProjectUsage({ project }: { project: Project }) {
             <span>Material</span>
             <select className={field} value={selection} onChange={event => setSelection(event.target.value)} required disabled={preparing}>
               <option value="">Select a material</option>
-              {Array.from(materials.values(), item => <option key={item.id} value={item.id}>{item.name} ({item.requested} {item.unit || 'pcs'} requested)</option>)}
+              {Array.from(materials.values(), item => <option key={item.id} value={item.id}>{item.name} ({item.requested} {item.unit || 'pcs'} released)</option>)}
             </select>
             {materials.size === 0 && <span className="block text-xs font-normal text-slate-500">Materials will appear after admin approval and warehouse release.</span>}
           </label>
