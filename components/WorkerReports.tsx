@@ -55,6 +55,9 @@ function printDocument(title: string, content: string) {
   printWindow.document.write(`<!doctype html><html><head><title>${escapeHtml(title)}</title><style>body{font:14px Arial,sans-serif;color:#0f172a;margin:36px;line-height:1.5}h1{font-size:25px;margin:0 0 4px}h2{font-size:18px;margin:24px 0 8px;border-bottom:2px solid #0f172a;padding-bottom:6px}h3{font-size:15px;margin:18px 0 4px}p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0;padding:14px;background:#f1f5f9;border-radius:10px}.card{border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin:12px 0;break-inside:avoid}.label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#64748b;font-weight:bold}.photo{width:150px;height:110px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;margin:4px}button{padding:9px 14px;border:0;border-radius:7px;background:#facc15;font-weight:bold}@media print{button{display:none}.card{break-inside:avoid}}</style></head><body><button onclick="window.print()">Print</button>${content}</body></html>`)
   printWindow.document.close()
   printWindow.focus()
+  window.setTimeout(() => {
+    try { printWindow.print() } catch { /* The print button remains available in the generated window. */ }
+  }, 250)
   return true
 }
 
@@ -64,7 +67,7 @@ function downloadDocument(title: string, content: string) {
   link.href = URL.createObjectURL(blob)
   link.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`
   link.click()
-  URL.revokeObjectURL(link.href)
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
 
 function reportHtml(job: BookingObj): string {
