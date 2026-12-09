@@ -1,6 +1,6 @@
 'use client'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import StatusBadge from '../../../components/admin/StatusBadge'
 import EmptyState from '../../../components/admin/EmptyState'
 import type { BookingObj, UserObj } from '../../../components/admin/types'
@@ -25,6 +25,8 @@ type ReportDraft = {
   checklist: ChecklistItem[]
 }
 
+type JobView = 'in-progress' | 'completed'
+
 const TECH_UPDATE_STATUSES = ['ASSIGNED', 'IN_PROGRESS', 'CANCELLED']
 
 export default function TechnicianJobsPage() {
@@ -33,6 +35,7 @@ export default function TechnicianJobsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null)
+  const [jobView, setJobView] = useState<JobView>('in-progress')
   const dialog = useRef<HTMLDialogElement>(null)
   const b = data?.bookings.find((booking) => booking.id === selectedJobId)
 
@@ -52,6 +55,14 @@ export default function TechnicianJobsPage() {
   const [preparingPhoto, setPreparingPhoto] = useState(false)
   const closed = b?.status === 'COMPLETED' || b?.status === 'CANCELLED'
   const readyToComplete = !closed && b?.reports?.[0]?.progress === 100
+  const visibleBookings = useMemo(() => {
+    if (!data) return []
+    return data.bookings.filter((booking) => jobView === 'completed'
+      ? booking.status === 'COMPLETED'
+      : ['ASSIGNED', 'IN_PROGRESS'].includes(booking.status))
+  }, [data, jobView])
+  const inProgressCount = data?.bookings.filter((booking) => ['ASSIGNED', 'IN_PROGRESS'].includes(booking.status)).length ?? 0
+  const completedCount = data?.bookings.filter((booking) => booking.status === 'COMPLETED').length ?? 0
   async function load() {
     try {
       const res = await fetch('/api/tech')
@@ -192,15 +203,28 @@ export default function TechnicianJobsPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-black tracking-tight text-slate-950">My Jobs</h1>
       <div className="rounded-[1.6rem] border border-slate-200/90 bg-white p-5 shadow-[0_18px_40px_-26px_rgba(15,23,42,.52)] sm:p-6">
-        <h2 className="text-sm font-black text-slate-900">Assigned jobs ({data.bookings.length})</h2>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-black text-slate-900">My job list</h2>
+            <p className="mt-1 text-xs text-slate-500">Switch between current work and finished jobs.</p>
+          </div>
+          <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Job status filter">
+            <button type="button" role="tab" aria-selected={jobView === 'in-progress'} onClick={() => setJobView('in-progress')} className={`rounded-lg px-3 py-2 text-xs font-black transition-colors ${jobView === 'in-progress' ? 'bg-slate-950 text-yellow-300 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+              In Progress ({inProgressCount})
+            </button>
+            <button type="button" role="tab" aria-selected={jobView === 'completed'} onClick={() => setJobView('completed')} className={`rounded-lg px-3 py-2 text-xs font-black transition-colors ${jobView === 'completed' ? 'bg-emerald-700 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+              Completed ({completedCount})
+            </button>
+          </div>
+        </div>
 
-        {data.bookings.length === 0 ? (
+        {visibleBookings.length === 0 ? (
           <div className="mt-4">
-            <EmptyState icon="🧾" title="No jobs assigned yet" message="When the admin assigns a job to you, it will appear here." />
+            <EmptyState icon="🧾" title={jobView === 'completed' ? 'No completed jobs yet' : 'No jobs in progress'} message={jobView === 'completed' ? 'Completed jobs will appear here after you finish the work.' : 'Assigned and active jobs will appear here.'} />
           </div>
         ) : (
           <div className="mt-4 space-y-3">
-            {data.bookings.map((job) => (
+            {visibleBookings.map((job) => (
               <article key={job.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
