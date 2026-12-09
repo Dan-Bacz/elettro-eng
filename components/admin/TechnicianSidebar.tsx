@@ -14,8 +14,8 @@ const NAV_ITEMS = [
   { key: 'materials', label: 'Material Requests', icon: CartIcon, href: '/technician/dashboard#materials' },
   { key: 'material-usage', label: 'Material Usage', icon: HammerIcon, href: '/technician/material-usage' },
   { key: 'notifications', label: 'Notifications', icon: BellIcon, href: '/technician/dashboard#notifications' },
-  { key: 'settings', label: 'Account Settings', icon: GearIcon, href: '/technician/dashboard#settings' },
   { key: 'reports', label: 'Reports', icon: BarChartIcon, href: '/technician/reports' },
+  { key: 'settings', label: 'Account Settings', icon: GearIcon, href: '/technician/dashboard#settings' },
 ]
 
 type TechnicianSidebarProps = {
