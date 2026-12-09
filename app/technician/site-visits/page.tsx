@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import SiteVisitAudit, { type SiteVisitRecord } from '@/components/admin/SiteVisitAudit'
 import { ArrowRightIcon, CalendarIcon } from '@/components/admin/icons'
 
@@ -11,11 +11,17 @@ const visitDate = new Intl.DateTimeFormat('en-PH', {
   timeZone: 'Asia/Manila',
 })
 
+type VisitView = 'in-progress' | 'submitted'
+
 export default function TechnicianSiteVisitsPage() {
   const [visits, setVisits] = useState<SiteVisitRecord[] | null>(null)
   const [error, setError] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [visitView, setVisitView] = useState<VisitView>('in-progress')
   const selected = visits?.find(visit => visit.bookingId === selectedId)
+  const visibleVisits = useMemo(() => visits?.filter(visit => visitView === 'submitted' ? Boolean(visit.submittedAt) : !visit.submittedAt) ?? [], [visits, visitView])
+  const inProgressCount = visits?.filter(visit => !visit.submittedAt).length ?? 0
+  const submittedCount = visits?.filter(visit => Boolean(visit.submittedAt)).length ?? 0
   const load = useCallback(async () => {
     try {
       const response = await fetch('/api/site-visits', { cache: 'no-store' })
@@ -40,8 +46,24 @@ export default function TechnicianSiteVisitsPage() {
     {!visits && !error && <p role="status" className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-600">Loading site visits...</p>}
     {visits?.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">No site visits are assigned to you.</p>}
     {selected ? <SiteVisitAudit key={selected.bookingId} visit={selected} onSaved={load} /> : Boolean(visits?.length) && (
+      <>
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <div>
+          <h2 className="text-sm font-black text-slate-900">Site visit list</h2>
+          <p className="mt-1 text-xs text-slate-500">Separate visits still being worked on from submitted audits.</p>
+        </div>
+        <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Site visit status filter">
+          <button type="button" role="tab" aria-selected={visitView === 'in-progress'} onClick={() => setVisitView('in-progress')} className={`rounded-lg px-3 py-2 text-xs font-black transition-colors ${visitView === 'in-progress' ? 'bg-slate-950 text-yellow-300 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+            In Progress ({inProgressCount})
+          </button>
+          <button type="button" role="tab" aria-selected={visitView === 'submitted'} onClick={() => setVisitView('submitted')} className={`rounded-lg px-3 py-2 text-xs font-black transition-colors ${visitView === 'submitted' ? 'bg-emerald-700 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}>
+            Audit Submitted ({submittedCount})
+          </button>
+        </div>
+      </div>
+      {visibleVisits.length === 0 ? <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-600">{visitView === 'submitted' ? 'No audits have been submitted yet.' : 'No site visits are currently in progress.'}</p> : (
       <ul className="space-y-3 sm:space-y-0 sm:divide-y sm:divide-slate-100 sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-white sm:shadow-sm">
-        {visits?.map(visit => {
+        {visibleVisits.map(visit => {
           const status = visit.submittedAt ? 'Audit submitted' : visit.booking.status === 'PENDING' ? 'Assigned' : 'Closed'
           const date = visit.scheduledAt ?? visit.requestedAt
           return <li key={visit.bookingId} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex sm:items-center sm:gap-4 sm:rounded-none sm:border-0 sm:px-5 sm:py-4 sm:shadow-none">
@@ -62,6 +84,8 @@ export default function TechnicianSiteVisitsPage() {
           </li>
         })}
       </ul>
+      )}
+      </>
     )}
   </div>
 }
