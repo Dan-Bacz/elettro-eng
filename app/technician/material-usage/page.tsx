@@ -154,8 +154,8 @@ function ProjectUsage({ project }: { project: Project }) {
             <select className={field} value={selection} onChange={event => setSelection(event.target.value)} required disabled={preparing}>
               <option value="">Select a material</option>
               {Array.from(materials.values(), item => <option key={item.id} value={item.id}>{item.name} ({item.requested} {item.unit || 'pcs'} requested)</option>)}
-              <option value="other">Material outside my requests</option>
             </select>
+            {materials.size === 0 && <span className="block text-xs font-normal text-slate-500">Materials will appear after admin approval and warehouse release.</span>}
           </label>
           {other && <label className={label}><span>Material name</span><input className={field} value={materialName} onChange={event => setMaterialName(event.target.value)} maxLength={160} required /></label>}
           <div className="grid gap-3 sm:grid-cols-2">

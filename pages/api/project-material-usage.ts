@@ -7,6 +7,8 @@ import { MAX_REPORT_PHOTO_LENGTH } from '../../lib/report-photos'
 
 const prisma = new PrismaClient()
 
+const RELEASED_REQUEST_STATUSES = ['APPROVED', 'PARTIALLY_FULFILLED', 'FULFILLED'] as const
+
 async function canAccessBooking(user: { id: string; role: string }, bookingId: string) {
   if (user.role === 'ADMIN') return true
   const booking = await prisma.booking.findFirst({
@@ -30,10 +32,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           title: true,
           status: true,
           warehouseRequests: {
-            where: technicianMaterialRequestFilter(user.id),
+            where: {
+              ...technicianMaterialRequestFilter(user.id),
+              status: { in: RELEASED_REQUEST_STATUSES },
+            },
             select: {
               items: {
-                where: { inventoryItem: { deletedAt: null } },
+                where: { releasedQuantity: { gt: 0 }, inventoryItem: { deletedAt: null } },
                 select: {
                   requestedQuantity: true,
                   inventoryItem: { select: { id: true, name: true, unit: true } },
@@ -82,17 +87,52 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       id: inventoryItemId,
       deletedAt: null,
       ...(user.role === 'TECH' ? {
-        warehouseRequestItems: { some: { request: { bookingId, ...technicianMaterialRequestFilter(user.id) } } },
+        warehouseRequestItems: {
+          some: {
+            releasedQuantity: { gt: 0 },
+            request: {
+              bookingId,
+              ...technicianMaterialRequestFilter(user.id),
+              status: { in: RELEASED_REQUEST_STATUSES },
+            },
+          },
+        },
       } : {}),
     },
-    select: { id: true, unit: true },
+    select: {
+      id: true,
+      unit: true,
+      warehouseRequestItems: user.role === 'TECH' ? {
+        where: {
+          releasedQuantity: { gt: 0 },
+          request: {
+            bookingId,
+            ...technicianMaterialRequestFilter(user.id),
+            status: { in: RELEASED_REQUEST_STATUSES },
+          },
+        },
+        select: { releasedQuantity: true },
+      } : false,
+    },
   }) : null
   if (inventoryItemId && !item) {
     if (user.role === 'TECH') return res.status(400).json({ error: 'Choose a material you requested for this project.' })
     return res.status(404).json({ error: 'Inventory item not found.' })
   }
+  if (inventoryItemId && user.role === 'TECH') {
+    const releasedQuantity = item?.warehouseRequestItems.reduce((total, requestItem) => total + requestItem.releasedQuantity, 0) ?? 0
+    const previousUsage = await prisma.projectMaterialUsage.aggregate({
+      where: { bookingId, inventoryItemId: item?.id },
+      _sum: { quantity: true },
+    })
+    const usedQuantity = previousUsage._sum.quantity ?? 0
+    if (usedQuantity + quantity > releasedQuantity) {
+      return res.status(400).json({ error: `Only ${Math.max(0, releasedQuantity - usedQuantity)} ${item?.unit || 'pcs'} of this released material is available to record.` })
+    }
+  }
   let evidence
   if (!inventoryItemId) {
+    if (user.role === 'TECH') return res.status(403).json({ error: 'Only admin-approved and warehouse-released materials can be recorded.' })
     if (!materialName) return res.status(400).json({ error: 'Enter the name of the unrequested material.' })
     const { receiptPhoto, productPhoto } = req.body
     if (!isProfilePhotoDataUrl(receiptPhoto) || receiptPhoto.length > MAX_REPORT_PHOTO_LENGTH ||
