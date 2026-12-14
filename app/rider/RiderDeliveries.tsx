@@ -165,7 +165,7 @@ function DeliveryDetails({ order, onUpdate }: { order: Delivery; onUpdate: (chan
           <button type="submit" className={button} disabled={busy || preparing || !nextStatus || (needsReason && !reason.trim())}>Save status</button>
         </form>
       )}
-      {order.deliveryStatus === 'IN_TRANSIT' && (
+      {order.deliveryStatus === 'OUT_FOR_DELIVERY' && (
         <form onSubmit={event => void submit(event, 'complete')} className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 sm:p-4">
           <h3 className="text-sm font-black text-emerald-950">Complete delivery</h3>
           <div className="grid gap-3 sm:grid-cols-2">

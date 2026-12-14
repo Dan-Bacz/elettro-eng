@@ -1,12 +1,15 @@
 export const riderDeliveryTransitions: Record<string, readonly string[]> = {
-  ASSIGNED: ['PREPARING_DISPATCH', 'IN_TRANSIT', 'DELIVERY_FAILED', 'CANCELLED'],
-  PREPARING_DISPATCH: ['IN_TRANSIT', 'DELIVERY_FAILED', 'CANCELLED'],
-  IN_TRANSIT: ['DELIVERY_FAILED', 'CANCELLED', 'RETURN_REQUESTED'],
-  DELIVERY_FAILED: ['IN_TRANSIT', 'CANCELLED', 'RETURN_REQUESTED'],
+  ASSIGNED: ['PICKED_UP', 'OUT_FOR_DELIVERY', 'DELIVERY_FAILED', 'CANCELLED'],
+  PICKED_UP: ['OUT_FOR_DELIVERY', 'DELIVERY_FAILED', 'CANCELLED'],
+  OUT_FOR_DELIVERY: ['DELIVERED', 'RESCHEDULED', 'REFUSED_BY_CUSTOMER', 'RETURNED', 'DELIVERY_FAILED', 'CANCELLED'],
+  DELIVERY_FAILED: ['PICKED_UP', 'OUT_FOR_DELIVERY', 'CANCELLED', 'RETURNED'],
+  RESCHEDULED: ['PICKED_UP', 'OUT_FOR_DELIVERY', 'DELIVERY_FAILED', 'CANCELLED'],
+  REFUSED_BY_CUSTOMER: ['RETURNED', 'DELIVERY_FAILED', 'CANCELLED'],
+  RETURNED: ['CANCELLED'],
 }
 
 export function riderDeliveryNeedsReason(status: string) {
-  return ['DELIVERY_FAILED', 'CANCELLED', 'CANCELLATION_REQUESTED', 'RETURN_REQUESTED'].includes(status)
+  return ['DELIVERY_FAILED', 'CANCELLED', 'RESCHEDULED', 'REFUSED_BY_CUSTOMER', 'RETURNED'].includes(status)
 }
 
 export function formatDeliveryTime(value: string | Date) {
@@ -16,5 +19,16 @@ export function formatDeliveryTime(value: string | Date) {
 }
 
 export function riderDeliveryLabel(status: string) {
-  return status === 'DELIVERED' ? 'Completed' : status.replaceAll('_', ' ').toLowerCase().replace(/^./, first => first.toUpperCase())
+  const labels: Record<string, string> = {
+    ASSIGNED: 'Assigned',
+    PICKED_UP: 'Picked Up',
+    OUT_FOR_DELIVERY: 'Out for Delivery',
+    DELIVERED: 'Delivered',
+    RESCHEDULED: 'Rescheduled',
+    REFUSED_BY_CUSTOMER: 'Refused by Customer',
+    RETURNED: 'Returned',
+    DELIVERY_FAILED: 'Delivery Failed',
+    CANCELLED: 'Cancelled',
+  }
+  return labels[status] || status.replaceAll('_', ' ').toLowerCase().replace(/^./, first => first.toUpperCase())
 }
