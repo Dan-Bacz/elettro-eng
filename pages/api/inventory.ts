@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client'
 import { getSessionUser, getTokenFromRequest } from '../../lib/auth'
+import { inventorySkuPrefix } from '../../lib/inventory-sku'
 
 const prisma = new PrismaClient()
 
@@ -23,6 +24,19 @@ function sameInventoryIdentity(item: any, input: Record<string, unknown>): boole
     normalized(item.size) === normalized(input.size),
     normalized(item.unit || 'pcs') === normalized(input.unit || 'pcs'),
   ].every(Boolean)
+}
+
+async function nextInventorySku(category: string): Promise<string> {
+  const prefix = inventorySkuPrefix(category)
+  const rows = await prisma.inventoryItem.findMany({
+    where: { sku: { startsWith: `${prefix}-` } },
+    select: { sku: true },
+  })
+  const nextNumber = rows.reduce((highest, row) => {
+    const match = row.sku?.match(new RegExp(`^${prefix}-(\\d+)$`, 'i'))
+    return Math.max(highest, match ? Number(match[1]) : 0)
+  }, 0) + 1
+  return `${prefix}-${String(nextNumber).padStart(3, '0')}`
 }
 
 export default async function handler(req, res) {
@@ -114,9 +128,11 @@ export default async function handler(req, res) {
     }
 
     try {
+      const sku = await nextInventorySku(category)
       const item = await prisma.inventoryItem.create({
         data: {
           name,
+          sku,
           category,
           brand,
           model,

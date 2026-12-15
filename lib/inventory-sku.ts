@@ -6,6 +6,7 @@ export function inventorySkuPrefix(category: string | null | undefined): string 
   if (/panel|board/.test(value)) return 'PNL'
   if (/switch|outlet/.test(value)) return 'SW'
   if (/conduit|fitting/.test(value)) return 'CNF'
+  if (/electrical equipment/.test(value)) return 'EE'
   if (/tool|accessor/.test(value)) return 'TLS'
   return 'OTH'
 }
