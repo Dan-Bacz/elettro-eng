@@ -13,7 +13,7 @@ import type { OrderObj } from '../../../../components/admin/types'
 import { formatDeliveryTime, riderDeliveryLabel } from '@/lib/rider-delivery-status'
 import { watchOrderUpdates } from '@/lib/order-refresh'
 
-type Filter = 'ALL' | 'PENDING' | 'APPROVED' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED'
+type Filter = 'ALL' | 'PENDING' | 'APPROVED' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED' | 'AWAITING_ASSIGNMENT' | 'ASSIGNED' | 'PICKED_UP' | 'OUT_FOR_DELIVERY' | 'RESCHEDULED' | 'REFUSED_BY_CUSTOMER' | 'DELIVERY_FAILED' | 'RETURNED'
 
 const FULFILLMENT_VIEWS = [
   { value: 'DELIVERY', label: 'Delivery', description: 'Assign riders and track deliveries.' },
@@ -30,6 +30,14 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'DELIVERED', label: 'Delivered (Awaiting Receipt)' },
   { value: 'COMPLETED', label: 'Completed' },
   { value: 'CANCELLED', label: 'Cancelled' },
+  { value: 'AWAITING_ASSIGNMENT', label: 'Awaiting rider' },
+  { value: 'ASSIGNED', label: 'Assigned' },
+  { value: 'PICKED_UP', label: 'Picked Up' },
+  { value: 'OUT_FOR_DELIVERY', label: 'Out for Delivery' },
+  { value: 'RESCHEDULED', label: 'Rescheduled' },
+  { value: 'REFUSED_BY_CUSTOMER', label: 'Refused by Customer' },
+  { value: 'DELIVERY_FAILED', label: 'Delivery Failed' },
+  { value: 'RETURNED', label: 'Returned' },
 ]
 
 const STATUS_STYLES: Record<string, string> = {
@@ -77,6 +85,18 @@ function formatDate(iso?: string | null) {
     hour: '2-digit',
     minute: '2-digit',
   })
+}
+
+function getSalesStatus(order: OrderObj) {
+  return order.fulfillmentMethod === 'DELIVERY' && order.riderId
+    ? order.deliveryStatus || 'ASSIGNED'
+    : order.status
+}
+
+function getSalesStatusLabel(order: OrderObj) {
+  return order.fulfillmentMethod === 'DELIVERY' && order.riderId
+    ? riderDeliveryLabel(getSalesStatus(order))
+    : getSalesStatus(order).replace(/_/g, ' ')
 }
 
 export default function SalesOrdersPage() {
@@ -243,10 +263,10 @@ export default function SalesOrdersPage() {
 
   const fulfillmentOrders = orders.filter((order) => (order.fulfillmentMethod ?? 'DELIVERY') === fulfillment)
   const statusFilters = FILTERS.filter(({ value }) => fulfillment === 'DELIVERY'
-    ? value !== 'READY_FOR_PICKUP'
-    : value !== 'SHIPPED' && value !== 'DELIVERED')
+    ? value !== 'READY_FOR_PICKUP' && value !== 'COMPLETED'
+    : !['SHIPPED', 'DELIVERED', 'AWAITING_ASSIGNMENT', 'ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'RESCHEDULED', 'REFUSED_BY_CUSTOMER', 'DELIVERY_FAILED', 'RETURNED'].includes(value))
   const visible = fulfillmentOrders.filter((o) => {
-    const matchesFilter = filter === 'ALL' || o.status === filter
+    const matchesFilter = filter === 'ALL' || getSalesStatus(o) === filter
     const q = query.trim().toLowerCase()
     const matchesQuery =
       !q ||
@@ -261,8 +281,8 @@ export default function SalesOrdersPage() {
     return matchesFilter && matchesQuery && !invalidDates && time >= start && time < endExclusive
   }).sort((a, b) => {
     if (sort === 'status') {
-      const statusDifference = FILTERS.findIndex(({ value }) => value === a.status)
-        - FILTERS.findIndex(({ value }) => value === b.status)
+      const statusDifference = FILTERS.findIndex(({ value }) => value === getSalesStatus(a))
+        - FILTERS.findIndex(({ value }) => value === getSalesStatus(b))
       if (statusDifference !== 0) return statusDifference
     }
     const difference = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -413,14 +433,9 @@ export default function SalesOrdersPage() {
                       <div className="text-sm font-black text-slate-800">{order.clientName || 'Unnamed client'}</div><div className="mt-1 text-[10px] font-medium text-slate-400">{order.items?.length || 0} line items · {order.fulfillmentMethod === 'DELIVERY' ? 'Delivery' : 'Pickup'}</div>
                     </td>
                     <td className="px-5 py-5">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-600'}`}>
-                        {isSikatPayTestOrder(order.paymentStatus || '') ? order.paymentStatus === SIKATPAY_TEST_PAID ? 'Test paid' : 'Test pending' : order.status.replace(/_/g, ' ')}
+                      <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${order.fulfillmentMethod === 'DELIVERY' && order.riderId ? DELIVERY_STATUS_STYLES[getSalesStatus(order)] || 'bg-slate-100 text-slate-600' : STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-600'}`}>
+                        {isSikatPayTestOrder(order.paymentStatus || '') ? order.paymentStatus === SIKATPAY_TEST_PAID ? 'Test paid' : 'Test pending' : getSalesStatusLabel(order)}
                       </span>
-                      {fulfillment === 'DELIVERY' && order.status !== 'CANCELLED' && (
-                        <p className="mt-1.5 text-xs font-medium text-slate-600">
-                          {riderDeliveryLabel(order.deliveryStatus || 'AWAITING_ASSIGNMENT')}
-                        </p>
-                      )}
                     </td>
                     <td className="px-5 py-5 text-right">
                       <button
@@ -466,8 +481,8 @@ export default function SalesOrdersPage() {
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 p-4">
-                  <h3 className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">Order status</h3>
-                  <span className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[10px] font-black uppercase ${STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-600'}`}>{isSikatPayTestOrder(order.paymentStatus || '') ? order.paymentStatus === SIKATPAY_TEST_PAID ? 'Test paid' : 'Test pending' : order.status.replace(/_/g, ' ')}</span>
+                  <h3 className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">{isDelivery && order.riderId ? 'Delivery status' : 'Order status'}</h3>
+                  <span className={`mt-2 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-black uppercase ${isDelivery && order.riderId ? DELIVERY_STATUS_STYLES[getSalesStatus(order)] || 'bg-slate-100 text-slate-600' : STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-600'}`}>{isSikatPayTestOrder(order.paymentStatus || '') ? order.paymentStatus === SIKATPAY_TEST_PAID ? 'Test paid' : 'Test pending' : getSalesStatusLabel(order)}</span>
                   {testOrder && <p className="mt-2 text-xs font-semibold text-blue-800">SikatPay simulation. Fulfillment is disabled.</p>}
                   <div className="mt-3 space-y-1 text-xs text-slate-600">
                     <p><span className="font-bold">Fulfillment:</span> {isDelivery ? 'Delivery' : 'Pickup'}</p>
