@@ -262,7 +262,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
                       </div>
                     )}
                   </div>
-                  <footer className="warehouse-print-prepared-by"><strong>Prepared by</strong> {snap.warehouseOfficer || snap.warehouseWorker || 'Warehouse staff'}</footer>
+                  <footer className="warehouse-print-prepared-by"><strong>Prepared by</strong> {snap.warehouseOfficer || snap.warehouseWorker || 'Warehouse staff'} — WAREHOUSE</footer>
                 </div>
 
                 {/* Items Table */}
@@ -375,7 +375,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
               </tbody>
             </table>
           </div>
-          <footer className="warehouse-print-prepared-by"><strong>Prepared by</strong> {register.preparedBy.name}</footer>
+          <footer className="warehouse-print-prepared-by"><strong>Prepared by</strong> {register.preparedBy.name} — {register.preparedBy.role.replaceAll('_', ' ')}</footer>
         </section>
       )}
 

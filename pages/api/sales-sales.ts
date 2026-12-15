@@ -43,7 +43,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         where: salesWhere,
         orderBy: { createdAt: 'desc' },
         take: 200,
-        include: { items: true, createdBy: { select: { name: true } } },
+        include: { items: true, createdBy: { select: { name: true, role: true } } },
       }),
       prisma.salesSale.aggregate({ where: salesWhere, _sum: { total: true } }),
     ])
@@ -111,7 +111,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           createdById: user.id,
           items: { create: items },
         },
-        include: { items: true, createdBy: { select: { name: true } } },
+        include: { items: true, createdBy: { select: { name: true, role: true } } },
       })
       return sale
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })

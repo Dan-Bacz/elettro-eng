@@ -396,7 +396,7 @@ export default function AdminMaterialsRequestsPage() {
               ))}</tbody>
             </table>
           ) : <RequestDetails request={printTarget.request} />}
-          <footer className="admin-print-prepared-by"><strong>Prepared by</strong> {printTarget.preparedBy}</footer>
+          <footer className="admin-print-prepared-by"><strong>Prepared by</strong> {printTarget.preparedBy} — ADMIN</footer>
         </section>
       )}
     </div>

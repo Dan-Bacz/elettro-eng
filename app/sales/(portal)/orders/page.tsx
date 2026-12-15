@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { flushSync } from 'react-dom'
 import SalesOrderPrint from '../../../../components/sales/SalesOrderPrint'
-import { getReportPreparer } from '@/lib/report-preparer'
+import { getReportPreparerDetails } from '@/lib/report-preparer'
 import { isSikatPayTestOrder, SIKATPAY_TEST_PAID } from '../../../../lib/sikatpay-test-status'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
@@ -242,7 +242,7 @@ export default function SalesOrdersPage() {
     | { kind: 'list'; orders: OrderObj[]; criteria: string[] }
     | { kind: 'order'; order: OrderObj }
   ) {
-    const preparedBy = await getReportPreparer('Sales Department')
+    const preparedBy = await getReportPreparerDetails('Sales Department', 'SALES')
     flushSync(() => setPrintSelection({ ...selection, preparedBy }))
     await document.querySelector<HTMLImageElement>('.sales-orders-print .sales-letterhead-logo')?.decode().catch(() => {})
     window.print()

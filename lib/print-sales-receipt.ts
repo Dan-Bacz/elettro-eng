@@ -6,7 +6,7 @@ export type PrintableSale = {
   paymentAmount: number
   changeAmount: number
   createdAt: string
-  createdBy?: { name: string } | null
+  createdBy?: { name: string; role?: string | null } | null
   items: { name: string; quantity: number; unit: string | null; unitPrice: number }[]
 }
 
@@ -56,6 +56,8 @@ export function printSalesReceipt(sale: PrintableSale, receipt: Window | null): 
   .totals { margin: 5mm 0 0 auto; max-width: 70mm; }
   .totals div { display: flex; justify-content: space-between; gap: 4mm; padding: 1mm 0; }
   .totals .total { border-bottom: 1px solid #555; font-weight: bold; }
+  .prepared-by { position: fixed; right: 0; bottom: 4mm; left: 0; border-top: 1px solid #555; padding-top: 2mm; text-align: right; font-size: 8pt; }
+  @page { margin-bottom: 18mm; }
   header, tr, .totals { break-inside: avoid; }
   @media screen {
     main { padding: 24px; }
@@ -73,7 +75,7 @@ export function printSalesReceipt(sale: PrintableSale, receipt: Window | null): 
     <div><dt>Receipt reference</dt><dd>${reference}</dd></div>
     <div><dt>Issued on</dt><dd>${new Date(sale.createdAt).toLocaleString()}</dd></div>
     <div><dt>Customer</dt><dd>${escapeHtml(sale.customerName || 'Walk-in customer')}</dd></div>
-    <div><dt>Prepared by</dt><dd>${escapeHtml(sale.createdBy?.name || 'Sales staff')}</dd></div>
+    <div><dt>Recorded by</dt><dd>${escapeHtml(sale.createdBy?.name || 'Sales staff')}</dd></div>
     ${sale.customerContact ? `<div><dt>Customer contact</dt><dd>${escapeHtml(sale.customerContact)}</dd></div>` : ''}
   </dl>
 </header>
@@ -86,6 +88,7 @@ export function printSalesReceipt(sale: PrintableSale, receipt: Window | null): 
   <div><dt>Cash received</dt><dd>${money.format(sale.paymentAmount)}</dd></div>
   <div><dt>Change</dt><dd>${money.format(sale.changeAmount)}</dd></div>
 </dl>
+<footer class="prepared-by"><strong>Prepared by</strong> ${escapeHtml(sale.createdBy?.name || 'Sales staff')} — ${escapeHtml((sale.createdBy?.role || 'SALES').replaceAll('_', ' '))}</footer>
 </main></body></html>`)
   receipt.addEventListener('load', () => {
     receipt.focus()

@@ -4,7 +4,7 @@ import SalesLetterhead from './SalesLetterhead'
 type PrintSelection = (
   | { kind: 'list'; orders: OrderObj[]; criteria: string[] }
   | { kind: 'order'; order: OrderObj }
-) & { preparedBy: string }
+) & { preparedBy: { name: string; role: string } }
 
 const money = (amount: number) => amount.toLocaleString('en-PH', { style: 'currency', currency: 'PHP' })
 const date = (value: string) => new Date(value).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })
@@ -57,7 +57,7 @@ export default function SalesOrderPrint({ selection }: { selection: PrintSelecti
           ))}</tbody>
         </table>
       ) : <OrderDetails order={selection.order} />}
-      <footer className="sales-print-prepared-by"><strong>Prepared by</strong> {selection.preparedBy}</footer>
+      <footer className="sales-print-prepared-by"><strong>Prepared by</strong> {selection.preparedBy.name} — {selection.preparedBy.role.replaceAll('_', ' ')}</footer>
     </section>
   )
 }

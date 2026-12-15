@@ -318,7 +318,7 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
               ))}
             </tbody>
           </table>
-          <footer className="sales-print-prepared-by"><strong>Prepared by</strong> {filteredReleases[0]?.releasedBy.name || 'Sales Department'}</footer>
+          <footer className="sales-print-prepared-by"><strong>Prepared by</strong> {filteredReleases[0]?.releasedBy.name || 'Sales Department'} — SALES</footer>
         </section>
       )}
 
@@ -423,7 +423,7 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
                 </div>
               </div>
 
-              <footer className="sales-print-prepared-by"><strong>Prepared by</strong> {viewingRelease.releasedBy.name}</footer>
+              <footer className="sales-print-prepared-by"><strong>Prepared by</strong> {viewingRelease.releasedBy.name} — WAREHOUSE</footer>
 
               {confirmingHandover && !viewingRelease.receivedBySalesId && (
                 <form

@@ -36,7 +36,7 @@ export default function DepartmentReportPrint({
         </div>
       </dl>
       {filterNote && <p className="department-print-filter">{filterNote}</p>}
-      <div className="department-print-prepared-by"><span>Prepared by</span><strong>{preparedBy.name}</strong></div>
+      <div className="department-print-prepared-by"><span>Prepared by</span><strong>{preparedBy.name} — {preparedBy.role.replaceAll('_', ' ')}</strong></div>
     </header>
   )
 }
