@@ -11,6 +11,24 @@ export const riderDeliveryTransitions: Record<string, readonly string[]> = {
   IN_TRANSIT: ['DELIVERED', 'RESCHEDULED', 'REFUSED_BY_CUSTOMER', 'RETURNED', 'DELIVERY_FAILED', 'CANCELLED'],
 }
 
+export const riderDeliveryStatuses = [
+  'ASSIGNED',
+  'PICKED_UP',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'RESCHEDULED',
+  'REFUSED_BY_CUSTOMER',
+  'RETURNED',
+  'DELIVERY_FAILED',
+  'CANCELLED',
+] as const
+
+export function normalizeRiderDeliveryStatus(status: string | null | undefined) {
+  if (status === 'IN_TRANSIT') return 'OUT_FOR_DELIVERY'
+  if (status === 'PREPARING_DISPATCH') return 'ASSIGNED'
+  return status || 'ASSIGNED'
+}
+
 export function riderDeliveryNeedsReason(status: string) {
   return status === 'DELIVERY_FAILED'
 }
@@ -23,6 +41,7 @@ export function formatDeliveryTime(value: string | Date) {
 
 export function riderDeliveryLabel(status: string) {
   const labels: Record<string, string> = {
+    AWAITING_ASSIGNMENT: 'Awaiting Rider',
     ASSIGNED: 'Assigned',
     PICKED_UP: 'Picked Up',
     OUT_FOR_DELIVERY: 'Out for Delivery',
@@ -33,5 +52,6 @@ export function riderDeliveryLabel(status: string) {
     DELIVERY_FAILED: 'Delivery Failed',
     CANCELLED: 'Cancelled',
   }
-  return labels[status] || status.replaceAll('_', ' ').toLowerCase().replace(/^./, first => first.toUpperCase())
+  const normalized = normalizeRiderDeliveryStatus(status)
+  return labels[normalized] || normalized.replaceAll('_', ' ').toLowerCase().replace(/^./, first => first.toUpperCase())
 }

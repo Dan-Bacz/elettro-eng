@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sales/DepartmentReportPrint'
 import { formatPeso } from '@/components/client/store/storeUtils'
-import { formatDeliveryTime, riderDeliveryLabel } from '@/lib/rider-delivery-status'
+import { formatDeliveryTime, normalizeRiderDeliveryStatus, riderDeliveryLabel } from '@/lib/rider-delivery-status'
 import { watchOrderUpdates } from '@/lib/order-refresh'
 import type { OrderObj } from './types'
 
@@ -112,7 +112,7 @@ export default function AdminSalesView({ view }: { view: View }) {
           order.reference, order.clientName || 'Client',
           [
             statusLabel(order.status),
-            order.fulfillmentMethod === 'DELIVERY' && order.deliveryStatus ? riderDeliveryLabel(order.deliveryStatus) : '',
+            order.fulfillmentMethod === 'DELIVERY' && order.deliveryStatus ? riderDeliveryLabel(normalizeRiderDeliveryStatus(order.deliveryStatus)) : '',
             order.expectedArrivalAt && !['CANCELLED', 'DELIVERED', 'RETURNED'].includes(order.deliveryStatus || '') && order.status !== 'CANCELLED'
               ? `Expected ${formatDeliveryTime(order.expectedArrivalAt)}` : '',
           ].filter(Boolean).join(' · '),

@@ -6,6 +6,7 @@ import Image from 'next/image'
 import EmptyState from '../../../../components/admin/EmptyState'
 import { BarChartIcon } from '../../../../components/admin/icons'
 import type { OrderObj } from '../../../../components/admin/types'
+import { normalizeRiderDeliveryStatus, riderDeliveryLabel } from '../../../../lib/rider-delivery-status'
 
 type DeliveryFilter =
   | 'ALL'
@@ -148,7 +149,7 @@ export default function SalesDeliveriesPage() {
   }
 
   const deliveryOrders = orders.filter((o) => {
-    const status = o.deliveryStatus || 'AWAITING_ASSIGNMENT'
+    const status = normalizeRiderDeliveryStatus(o.deliveryStatus || 'AWAITING_ASSIGNMENT')
     const matchesFilter = filter === 'ALL' || status === filter
     const q = query.trim().toLowerCase()
     const matchesQuery =
@@ -165,7 +166,7 @@ export default function SalesDeliveriesPage() {
   // KPI counters
   const totalDeliveries = orders.length
   const awaitingCount = orders.filter((o) => (o.deliveryStatus || 'AWAITING_ASSIGNMENT') === 'AWAITING_ASSIGNMENT').length
-  const inTransitCount = orders.filter((o) => ['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(o.deliveryStatus || '')).length
+  const inTransitCount = orders.filter((o) => ['PICKED_UP', 'OUT_FOR_DELIVERY'].includes(normalizeRiderDeliveryStatus(o.deliveryStatus))).length
   const deliveredCount = orders.filter((o) => o.deliveryStatus === 'DELIVERED').length
   const failedCount = orders.filter((o) => o.deliveryStatus === 'DELIVERY_FAILED').length
 
@@ -265,7 +266,7 @@ export default function SalesDeliveriesPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {deliveryOrders.map((order) => {
-                  const deliveryStatus = order.deliveryStatus || 'AWAITING_ASSIGNMENT'
+                  const deliveryStatus = normalizeRiderDeliveryStatus(order.deliveryStatus || 'AWAITING_ASSIGNMENT')
                   const hasProof = Boolean(order.proofOfDelivery)
 
                   return (
@@ -305,7 +306,7 @@ export default function SalesDeliveriesPage() {
                             STATUS_BADGES[deliveryStatus] || 'bg-slate-100 text-slate-700'
                           }`}
                         >
-                          {deliveryStatus.replace(/_/g, ' ')}
+                          {riderDeliveryLabel(deliveryStatus)}
                         </span>
                         {order.deliveryFailedReason && (
                           <div className="mt-0.5 text-[10px] text-red-600 truncate max-w-[140px]" title={order.deliveryFailedReason}>
@@ -397,10 +398,10 @@ export default function SalesDeliveriesPage() {
                   </span>
                   <span
                     className={`mt-1 inline-block rounded-lg border px-2 py-0.5 text-xs font-black uppercase ${
-                      STATUS_BADGES[selectedOrder.deliveryStatus || 'AWAITING_ASSIGNMENT'] || 'bg-slate-100 text-slate-700'
+                      STATUS_BADGES[normalizeRiderDeliveryStatus(selectedOrder.deliveryStatus || 'AWAITING_ASSIGNMENT')] || 'bg-slate-100 text-slate-700'
                     }`}
                   >
-                    {(selectedOrder.deliveryStatus || 'AWAITING_ASSIGNMENT').replace(/_/g, ' ')}
+                    {riderDeliveryLabel(normalizeRiderDeliveryStatus(selectedOrder.deliveryStatus || 'AWAITING_ASSIGNMENT'))}
                   </span>
                 </div>
 

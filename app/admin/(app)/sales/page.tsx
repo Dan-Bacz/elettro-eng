@@ -8,7 +8,7 @@ import EmptyState from '../../../../components/admin/EmptyState'
 import PageHeader from '../../../../components/admin/PageHeader'
 import { ArrowRightIcon, CartIcon } from '../../../../components/admin/icons'
 import type { OrderObj } from '../../../../components/admin/types'
-import { formatDeliveryTime, riderDeliveryLabel } from '@/lib/rider-delivery-status'
+import { formatDeliveryTime, normalizeRiderDeliveryStatus, riderDeliveryLabel } from '@/lib/rider-delivery-status'
 import { watchOrderUpdates } from '@/lib/order-refresh'
 
 type Filter = 'ALL' | 'PENDING' | 'APPROVED' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED'
@@ -291,7 +291,7 @@ export default function AdminSalesPage() {
                       <div className="mt-3 rounded-xl border border-slate-200 p-3">
                         <h3 className="text-xs font-black text-slate-800">Delivery record</h3>
                         <div className="mt-2 space-y-1 text-xs text-slate-700">
-                          <p><strong>Status:</strong> {riderDeliveryLabel(order.status === 'CANCELLED' ? 'CANCELLED' : order.deliveryStatus || 'AWAITING_ASSIGNMENT')}</p>
+                          <p><strong>Status:</strong> {riderDeliveryLabel(normalizeRiderDeliveryStatus(order.status === 'CANCELLED' ? 'CANCELLED' : order.deliveryStatus || 'ASSIGNED'))}</p>
                           {order.riderName && <p><strong>Rider:</strong> {order.riderName}</p>}
                           {order.trackingNumber && <p><strong>Tracking:</strong> {order.trackingNumber}</p>}
                           {order.expectedArrivalAt && <p><strong>Expected arrival:</strong> {formatDeliveryTime(order.expectedArrivalAt)}</p>}

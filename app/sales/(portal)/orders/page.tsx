@@ -10,7 +10,7 @@ import Image from 'next/image'
 import EmptyState from '../../../../components/admin/EmptyState'
 import { CartIcon, CheckCircleIcon, SearchIcon } from '../../../../components/admin/icons'
 import type { OrderObj } from '../../../../components/admin/types'
-import { formatDeliveryTime, riderDeliveryLabel } from '@/lib/rider-delivery-status'
+import { formatDeliveryTime, normalizeRiderDeliveryStatus, riderDeliveryLabel } from '@/lib/rider-delivery-status'
 import { watchOrderUpdates } from '@/lib/order-refresh'
 
 type Filter = 'ALL' | 'PENDING' | 'APPROVED' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED' | 'AWAITING_ASSIGNMENT' | 'ASSIGNED' | 'PICKED_UP' | 'OUT_FOR_DELIVERY' | 'RESCHEDULED' | 'REFUSED_BY_CUSTOMER' | 'DELIVERY_FAILED' | 'RETURNED'
@@ -88,9 +88,9 @@ function formatDate(iso?: string | null) {
 }
 
 function getSalesStatus(order: OrderObj) {
-  return order.fulfillmentMethod === 'DELIVERY' && order.riderId
-    ? order.deliveryStatus || 'ASSIGNED'
-    : order.status
+  if (order.fulfillmentMethod !== 'DELIVERY') return order.status
+  if (!order.riderId && !order.deliveryStatus) return 'AWAITING_ASSIGNMENT'
+  return normalizeRiderDeliveryStatus(order.deliveryStatus)
 }
 
 function getSalesStatusLabel(order: OrderObj) {

@@ -8,6 +8,7 @@ import FilterBar from '../../../../components/admin/FilterBar'
 import EmptyState from '../../../../components/admin/EmptyState'
 import { CartIcon } from '../../../../components/admin/icons'
 import type { OrderObj } from '../../../../components/admin/types'
+import { normalizeRiderDeliveryStatus, riderDeliveryLabel } from '../../../../lib/rider-delivery-status'
 
 type Filter = 'ALL' | 'PENDING' | 'APPROVED' | 'PROCESSING' | 'READY_FOR_PICKUP' | 'SHIPPED' | 'DELIVERED' | 'COMPLETED' | 'CANCELLED'
 
@@ -182,8 +183,8 @@ export default function AdminOrdersPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-black text-slate-900">{order.reference}</span>
-                      <span className={`rounded-lg px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-600'}`}>
-                        {STATUS_LABELS[order.status] || order.status}
+                      <span className={`rounded-lg px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${order.fulfillmentMethod === 'DELIVERY' ? 'border border-indigo-200 bg-indigo-50 text-indigo-800' : STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-600'}`}>
+                        {order.fulfillmentMethod === 'DELIVERY' ? riderDeliveryLabel(normalizeRiderDeliveryStatus(order.deliveryStatus)) : STATUS_LABELS[order.status] || order.status}
                       </span>
                       <span className="text-[10px] text-slate-400">{formatDate(order.createdAt)}</span>
                       {order.warehouseRequest && (
