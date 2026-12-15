@@ -152,6 +152,8 @@ export default function AdminProjectDetailPage() {
     inventoryItem?: { name?: string; unit?: string | null }
     tech?: { name?: string }
   }[] }).materialUsages ?? [])
+  const projectStartDate = booking.project?.startDate || null
+  const projectEndDate = booking.project?.endDate || null
   const audit = booking.siteVisit
   const directChecklist = !!booking.directWorkItems?.length && (
     <section className="mt-4 border-t border-slate-200 pt-4">
@@ -175,9 +177,9 @@ export default function AdminProjectDetailPage() {
   const details = [
     ['Client', booking.client?.name || 'Unspecified'],
     ['Lead technician', booking.assignedTo?.name || 'Unassigned'],
-    ['Start date', booking.requestedWorkAt && booking.startDate ? formatManilaSchedule(booking.startDate) : formatDate(booking.startDate)],
+    ['Project started', formatDateTime(projectStartDate)],
     ...(booking.preferredProjectStartDate ? [['Preferred project start date', formatBookingDate(booking.preferredProjectStartDate)]] : []),
-    ['End date', formatDate(booking.endDate)],
+    ['Project completed', formatDateTime(projectEndDate)],
     ['Budget', booking.budget != null ? formatPeso(booking.budget, 2) : 'Unspecified'],
   ]
 

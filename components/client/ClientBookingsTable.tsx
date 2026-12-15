@@ -20,6 +20,7 @@ export type ClientBooking = {
   reviewedAt?: string | null
   awaitingClientDecision?: boolean
   siteVisit?: { requestedAt: string; scheduledAt: string | null; technician: { name: string } | null; feePaymentReference?: string | null; feeVerifiedAt?: string | null; feeSikatPayRequired?: boolean } | null
+  project?: { startDate: string | null; endDate: string | null; status: string } | null
   createdAt: string
   assignedTechnicians: { id: string; name: string }[]
   latestUpdate: { message: string; createdAt: string } | null
@@ -67,6 +68,11 @@ function Progress({ booking }: { booking: ClientBooking }) {
       <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-800">{percent}%</span>
     </div>
   )
+}
+
+function ProjectDates({ booking }: { booking: ClientBooking }) {
+  if (!booking.project) return null
+  return <p className="mt-2 text-[11px] leading-5 text-slate-500"><span className="font-semibold text-slate-700">Started:</span> {booking.project.startDate ? date(booking.project.startDate, true) : 'Awaiting first progress report'}<span className="mx-1.5 text-slate-300">·</span><span className="font-semibold text-slate-700">Ended:</span> {booking.project.endDate ? date(booking.project.endDate, true) : 'In progress'}</p>
 }
 
 export type BookingContact = { email: string; phone: string }
@@ -157,6 +163,7 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
             </div>
             <p className="break-words text-sm text-slate-700"><span className="font-semibold">Technician</span> · {technicianNames(booking)}</p>
             <Progress booking={booking} />
+            <ProjectDates booking={booking} />
             <button type="button" aria-haspopup="dialog" aria-label={`View details for ${booking.reference}`} onClick={() => setSelectedId(booking.id)} className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-bold text-slate-800 hover:bg-slate-100">View details</button>
           </li>
         ))}
@@ -175,7 +182,7 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
                 </th>
                 <td className="px-4 py-4"><span className="inline-block rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">{bookingStatus(booking)}</span></td>
                 <td className="min-w-32 break-words px-4 py-4 text-slate-700">{technicianNames(booking)}</td>
-                <td className="w-40 px-4 py-4"><Progress booking={booking} /></td>
+                <td className="w-40 px-4 py-4"><Progress booking={booking} /><ProjectDates booking={booking} /></td>
                 <td className="px-4 py-4"><button type="button" aria-haspopup="dialog" aria-label={`View details for ${booking.reference}`} onClick={() => setSelectedId(booking.id)} className="whitespace-nowrap rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-100">View details</button></td>
               </tr>
             ))}
@@ -277,6 +284,10 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
               </div>}
               <div><dt className="font-bold">Project technicians</dt><dd>{technicianNames(selected)}</dd></div>
               <div><dt className="font-bold">Submitted</dt><dd>{date(selected.createdAt)}</dd></div>
+              {(selected.project?.startDate || selected.project?.endDate) && <>
+                <div><dt className="font-bold">Project started</dt><dd>{selected.project?.startDate ? date(selected.project.startDate, true) : 'Awaiting first progress report'}</dd></div>
+                <div><dt className="font-bold">Project completed</dt><dd>{selected.project?.endDate ? date(selected.project.endDate, true) : 'In progress'}</dd></div>
+              </>}
               {selected.requestedWorkAt ? <>
                 <div><dt className="font-bold">Requested project start</dt><dd>{formatManilaSchedule(selected.requestedWorkAt)}</dd></div>
                 {selected.startDate && <div><dt className="font-bold">{selected.status === "PENDING" && selectedDecision !== "APPROVED" ? "Proposed work schedule" : "Work schedule"}</dt><dd>{formatManilaSchedule(selected.startDate)}</dd></div>}

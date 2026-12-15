@@ -128,7 +128,12 @@ export default async function handler(req: any, res: any) {
       const result = await prisma.$transaction(async (tx) => {
         const current = await tx.booking.findUnique({
           where: { id: booking.id },
-          select: { status: true, directWorkItems: true, siteVisit: { select: { tasks: true } } },
+          select: {
+            status: true,
+            directWorkItems: true,
+            siteVisit: { select: { tasks: true } },
+            project: { select: { startDate: true, endDate: true } },
+          },
         })
         if (!current || current.status === 'COMPLETED' || current.status === 'CANCELLED') {
           return { error: 'This project is closed.' }
@@ -178,12 +183,27 @@ export default async function handler(req: any, res: any) {
           }
         })
 
-        const status = completing ? 'COMPLETED' : (auditedTasks.length || progress != null) && nextProgress > 0 ? 'IN_PROGRESS' : current.status
+        const projectCompleted = nextProgress === 100 || completing
+        const projectStarted = !latestReport
+        const status = projectCompleted
+          ? 'COMPLETED'
+          : projectStarted || ((auditedTasks.length || progress != null) && nextProgress > 0)
+            ? 'IN_PROGRESS'
+            : current.status
         if (status !== current.status) {
           await tx.booking.update({ where: { id: booking.id }, data: { status } })
-          await tx.project.updateMany({ where: { bookingId: booking.id }, data: { status } })
         }
-        return { report: newReport }
+        if (status !== current.status || projectStarted || projectCompleted) {
+          await tx.project.updateMany({
+            where: { bookingId: booking.id },
+            data: {
+              ...(status !== current.status ? { status } : {}),
+              ...(projectStarted && !current.project?.startDate ? { startDate: newReport.createdAt } : {}),
+              ...(projectCompleted && !current.project?.endDate ? { endDate: newReport.createdAt } : {}),
+            },
+          })
+        }
+        return { report: newReport, completed: projectCompleted }
       }, { isolationLevel: 'Serializable' })
       if (!result.report) return res.status(400).json({ error: result.error })
 
@@ -195,8 +215,8 @@ export default async function handler(req: any, res: any) {
             data: admins.map((admin) => ({
               userId: admin.id,
               type: 'REPORT',
-              title: completing ? 'Final Project Results' : 'New Progress Report',
-              message: `${user.name} submitted ${completing ? 'final results' : 'a progress report'} for "${booking.title}".`,
+              title: result.completed ? 'Project Completed' : 'New Progress Report',
+              message: `${user.name} submitted ${result.completed ? 'the final project report' : 'a progress report'} for "${booking.title}".`,
               link: `/admin/projects/${booking.id}`
             }))
           })
@@ -206,8 +226,8 @@ export default async function handler(req: any, res: any) {
           data: {
             userId: booking.clientId,
             type: 'BOOKING',
-            title: completing ? 'Service Completed' : 'Service Progress Updated',
-            message: completing ? `Your booking "${booking.title}" is complete.` : `A progress report was added to your booking "${booking.title}".`,
+            title: result.completed ? 'Service Completed' : 'Service Progress Updated',
+            message: result.completed ? `Your booking "${booking.title}" is complete.` : `A progress report was added to your booking "${booking.title}".`,
             link: `/client/dashboard#booking-${booking.id}`,
           },
         })

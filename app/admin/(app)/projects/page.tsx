@@ -493,8 +493,8 @@ export default function AdminProjectsPage() {
                             </div>
                             )}
                           </td>
-                          <td className="hidden whitespace-nowrap px-3 py-3.5 text-xs text-slate-500 lg:table-cell">{formatDate(p.startDate || p.booking?.startDate)}</td>
-                          <td className="hidden whitespace-nowrap px-3 py-3.5 text-xs text-slate-500 lg:table-cell">{formatDate(p.endDate || p.booking?.endDate)}</td>
+                          <td className="hidden whitespace-nowrap px-3 py-3.5 text-xs text-slate-500 lg:table-cell">{formatDate(p.startDate)}</td>
+                          <td className="hidden whitespace-nowrap px-3 py-3.5 text-xs text-slate-500 lg:table-cell">{formatDate(p.endDate)}</td>
                           <td className="relative px-2 py-3 text-right sm:px-3 sm:py-3.5">
                             <button
                               onClick={() => setOpenMenu(openMenu === p.id ? null : p.id)}
@@ -599,8 +599,8 @@ export default function AdminProjectsPage() {
               </thead>
               <tbody>
                 {printTarget.rows.map(project => {
-                  const start = project.startDate || project.booking?.startDate
-                  const end = project.endDate || project.booking?.endDate
+                  const start = project.startDate
+                  const end = project.endDate
                   return (
                     <tr key={project.id}>
                       <td><strong>{project.title}</strong><br />#{project.id.slice(0, 8).toUpperCase()}</td>
