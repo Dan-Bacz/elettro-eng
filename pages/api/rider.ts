@@ -4,6 +4,7 @@ import { getSessionUser, getTokenFromRequest } from '../../lib/auth'
 import { uploadToCloudinary } from '../../lib/cloudinary'
 import { isProfilePhotoDataUrl } from '../../lib/profile-photo-data'
 import { formatDeliveryTime, riderDeliveryLabel, riderDeliveryNeedsReason, riderDeliveryTransitions } from '../../lib/rider-delivery-status'
+import { sendTextbeeSms } from '../../lib/textbee'
 
 const prisma = new PrismaClient()
 
@@ -137,7 +138,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     try {
       const order = await prisma.order.findUnique({
         where: { id: String(orderId) },
-        include: { items: true },
+        include: { items: true, client: { select: { phone: true } } },
       })
 
       if (!order) return res.status(404).json({ error: 'Order not found' })
@@ -223,6 +224,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return ord
       })
 
+      if (status) {
+        const smsMessage = [
+          `Elettro Engineering: Order ${withOrderDetails(order).reference} is now ${riderDeliveryLabel(nextStatus)}.`,
+          reason ? `Reason: ${String(reason).trim()}` : '',
+        ].filter(Boolean).join(' ')
+        void sendTextbeeSms(order.phone || order.client?.phone, smsMessage)
+      }
+
       return res.status(200).json({ ok: true, order: withOrderDetails(updated) })
     } catch (error: any) {
       if (error.code === 'P2025') return res.status(409).json({ error: 'This delivery changed. Refresh and try again.' })
@@ -242,7 +251,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     try {
       const order = await prisma.order.findUnique({
         where: { id: String(orderId) },
-        include: { items: true, proofOfDelivery: true },
+        include: { items: true, proofOfDelivery: true, client: { select: { phone: true } } },
       })
 
       if (!order) return res.status(404).json({ error: 'Order not found' })
@@ -345,6 +354,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
         return { order: updatedOrder, proof }
       })
+
+      void sendTextbeeSms(
+        order.phone || order.client?.phone,
+        `Elettro Engineering: Order ${withOrderDetails(order).reference} is now Delivered.`,
+      )
 
       return res.status(200).json({
         ok: true,

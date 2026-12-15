@@ -58,13 +58,9 @@ const DELIVERY_STATUS_STYLES: Record<string, string> = {
   OUT_FOR_DELIVERY: 'bg-indigo-50 text-indigo-800 border-indigo-300',
   RESCHEDULED: 'bg-amber-50 text-amber-800 border-amber-300',
   REFUSED_BY_CUSTOMER: 'bg-orange-50 text-orange-800 border-orange-300',
-  PREPARING_DISPATCH: 'bg-blue-50 text-blue-800 border-blue-300',
-  IN_TRANSIT: 'bg-indigo-50 text-indigo-800 border-indigo-300',
   DELIVERED: 'bg-emerald-50 text-emerald-800 border-emerald-300',
   DELIVERY_FAILED: 'bg-red-50 text-red-800 border-red-300',
-  CANCELLATION_REQUESTED: 'bg-orange-50 text-orange-800 border-orange-300',
   CANCELLED: 'bg-gray-100 text-gray-700 border-gray-300',
-  RETURN_REQUESTED: 'bg-purple-50 text-purple-800 border-purple-300',
   RETURNED: 'bg-purple-100 text-purple-900 border-purple-300',
 }
 
@@ -433,7 +429,7 @@ export default function SalesOrdersPage() {
                       <div className="text-sm font-black text-slate-800">{order.clientName || 'Unnamed client'}</div><div className="mt-1 text-[10px] font-medium text-slate-400">{order.items?.length || 0} line items · {order.fulfillmentMethod === 'DELIVERY' ? 'Delivery' : 'Pickup'}</div>
                     </td>
                     <td className="px-5 py-5">
-                      <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${order.fulfillmentMethod === 'DELIVERY' && order.riderId ? DELIVERY_STATUS_STYLES[getSalesStatus(order)] || 'bg-slate-100 text-slate-600' : STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-600'}`}>
+                      <span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${order.fulfillmentMethod === 'DELIVERY' ? DELIVERY_STATUS_STYLES[getSalesStatus(order)] || 'bg-slate-100 text-slate-600' : STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-600'}`}>
                         {isSikatPayTestOrder(order.paymentStatus || '') ? order.paymentStatus === SIKATPAY_TEST_PAID ? 'Test paid' : 'Test pending' : getSalesStatusLabel(order)}
                       </span>
                     </td>
@@ -457,7 +453,7 @@ export default function SalesOrdersPage() {
         const order = viewingOrder
         const testOrder = isSikatPayTestOrder(order.paymentStatus || '')
         const isDelivery = order.fulfillmentMethod !== 'PICKUP'
-        const deliveryStatus = order.deliveryStatus || 'AWAITING_ASSIGNMENT'
+        const deliveryStatus = getSalesStatus(order)
         return (
           <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && setViewingOrder(null)}>
             <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white shadow-2xl">
@@ -481,8 +477,8 @@ export default function SalesOrdersPage() {
                 </div>
 
                 <div className="rounded-2xl border border-slate-200 p-4">
-                  <h3 className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">{isDelivery && order.riderId ? 'Delivery status' : 'Order status'}</h3>
-                  <span className={`mt-2 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-black uppercase ${isDelivery && order.riderId ? DELIVERY_STATUS_STYLES[getSalesStatus(order)] || 'bg-slate-100 text-slate-600' : STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-600'}`}>{isSikatPayTestOrder(order.paymentStatus || '') ? order.paymentStatus === SIKATPAY_TEST_PAID ? 'Test paid' : 'Test pending' : getSalesStatusLabel(order)}</span>
+                  <h3 className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">{isDelivery ? 'Delivery status' : 'Order status'}</h3>
+                  <span className={`mt-2 inline-flex rounded-full border px-2.5 py-1 text-[10px] font-black uppercase ${isDelivery ? DELIVERY_STATUS_STYLES[getSalesStatus(order)] || 'bg-slate-100 text-slate-600' : STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-600'}`}>{isSikatPayTestOrder(order.paymentStatus || '') ? order.paymentStatus === SIKATPAY_TEST_PAID ? 'Test paid' : 'Test pending' : getSalesStatusLabel(order)}</span>
                   {testOrder && <p className="mt-2 text-xs font-semibold text-blue-800">SikatPay simulation. Fulfillment is disabled.</p>}
                   <div className="mt-3 space-y-1 text-xs text-slate-600">
                     <p><span className="font-bold">Fulfillment:</span> {isDelivery ? 'Delivery' : 'Pickup'}</p>
