@@ -79,8 +79,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const status = ord.deliveryStatus
 
         if (isToday) todayCount++
-        if (['ASSIGNED', 'PREPARING_DISPATCH'].includes(status)) pendingCount++
-        if (status === 'IN_TRANSIT') inTransitCount++
+        if (['ASSIGNED', 'PICKED_UP', 'RESCHEDULED', 'PREPARING_DISPATCH'].includes(status)) pendingCount++
+        if (['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(status)) inTransitCount++
         if (status === 'DELIVERED') completedCount++
         if (['DELIVERY_FAILED', 'CANCELLED', 'RETURNED'].includes(status)) failedCount++
       }
@@ -109,7 +109,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   }
 
-  // PATCH: Update delivery status (e.g., IN_TRANSIT, DELIVERY_FAILED, CANCELLATION_REQUESTED, RETURN_REQUESTED)
+  // PATCH: Update delivery status after Sales assigns the rider.
   if (req.method === 'PATCH') {
     const { orderId, status, reason, notes, expectedArrivalAt } = req.body || {}
     const hasSchedule = expectedArrivalAt !== undefined
@@ -160,8 +160,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           error: `Cannot transition delivery from ${currentDeliveryStatus} to ${status}`,
         })
       }
-      if (hasSchedule && (!['ASSIGNED', 'PREPARING_DISPATCH', 'IN_TRANSIT', 'DELIVERY_FAILED'].includes(currentDeliveryStatus) ||
-          (status && !['PREPARING_DISPATCH', 'IN_TRANSIT'].includes(status)))) {
+      if (hasSchedule && (!['ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'PREPARING_DISPATCH', 'IN_TRANSIT', 'DELIVERY_FAILED'].includes(currentDeliveryStatus) ||
+          (status && !['PICKED_UP', 'OUT_FOR_DELIVERY', 'PREPARING_DISPATCH', 'IN_TRANSIT'].includes(status)))) {
         return res.status(409).json({ error: 'Expected arrival can only be scheduled for an active delivery.' })
       }
 
@@ -184,7 +184,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             trackingNumber,
             ...(scheduleChanged ? { expectedArrivalAt: scheduled } : {}),
             deliveryFailedReason: reason ? String(reason).trim() : order.deliveryFailedReason,
-            status: status === DeliveryStatus.IN_TRANSIT ? OrderStatus.SHIPPED : order.status,
+            status: status === DeliveryStatus.OUT_FOR_DELIVERY || status === DeliveryStatus.IN_TRANSIT
+              ? OrderStatus.SHIPPED
+              : order.status,
             updatedAt: new Date(),
           },
         })
@@ -249,8 +251,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(403).json({ error: 'Forbidden: You are not assigned to this delivery' })
       }
 
-      if (order.deliveryStatus !== DeliveryStatus.IN_TRANSIT || order.status === OrderStatus.CANCELLED) {
-        return res.status(409).json({ error: 'Only an in-transit delivery can be completed.' })
+      if ((order.deliveryStatus !== DeliveryStatus.OUT_FOR_DELIVERY && order.deliveryStatus !== DeliveryStatus.IN_TRANSIT) || order.status === OrderStatus.CANCELLED) {
+        return res.status(409).json({ error: 'Only an out-for-delivery delivery can be completed.' })
       }
       if (order.paymentMethod === 'GCASH' && order.paymentStatus !== 'PAID') {
         return res.status(409).json({ error: 'Confirm GCash payment before completing delivery.' })
@@ -269,7 +271,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const result = await prisma.$transaction(async (tx) => {
         const arrivedAt = new Date()
         const updatedOrder = await tx.order.update({
-          where: { id: order.id, riderId: user.id, deliveryStatus: DeliveryStatus.IN_TRANSIT, updatedAt: order.updatedAt },
+          where: { id: order.id, riderId: user.id, deliveryStatus: order.deliveryStatus, updatedAt: order.updatedAt },
           data: {
             deliveryStatus: DeliveryStatus.DELIVERED,
             status: OrderStatus.DELIVERED,

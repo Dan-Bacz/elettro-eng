@@ -158,7 +158,7 @@ function DeliveryDetails({ order, onUpdate }: { order: Delivery; onUpdate: (chan
             <span>New delivery status</span>
             <select className={field} value={nextStatus} onChange={event => setNextStatus(event.target.value)} required disabled={busy}>
               <option value="">Select status</option>
-              {allowed.map(status => <option key={status} value={status}>{status === 'IN_TRANSIT' ? 'Start delivery (in transit)' : status === 'CANCELLED' ? 'Cancel delivery' : riderDeliveryLabel(status)}</option>)}
+              {allowed.filter(status => status !== 'DELIVERED').map(status => <option key={status} value={status}>{status === 'IN_TRANSIT' ? 'Out for Delivery' : status === 'CANCELLED' ? 'Cancel delivery' : riderDeliveryLabel(status)}</option>)}
             </select>
           </label>
           {needsReason && <label className="block space-y-1 text-sm font-semibold"><span>Reason</span><textarea className={field} rows={2} required value={reason} onChange={event => setReason(event.target.value)} /></label>}

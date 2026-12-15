@@ -46,6 +46,10 @@ const STATUS_STYLES: Record<string, string> = {
 const DELIVERY_STATUS_STYLES: Record<string, string> = {
   AWAITING_ASSIGNMENT: 'bg-slate-100 text-slate-700 border-slate-300',
   ASSIGNED: 'bg-amber-50 text-amber-800 border-amber-300',
+  PICKED_UP: 'bg-blue-50 text-blue-800 border-blue-300',
+  OUT_FOR_DELIVERY: 'bg-indigo-50 text-indigo-800 border-indigo-300',
+  RESCHEDULED: 'bg-amber-50 text-amber-800 border-amber-300',
+  REFUSED_BY_CUSTOMER: 'bg-orange-50 text-orange-800 border-orange-300',
   PREPARING_DISPATCH: 'bg-blue-50 text-blue-800 border-blue-300',
   IN_TRANSIT: 'bg-indigo-50 text-indigo-800 border-indigo-300',
   DELIVERED: 'bg-emerald-50 text-emerald-800 border-emerald-300',

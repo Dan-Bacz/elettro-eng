@@ -11,17 +11,23 @@ type DeliveryFilter =
   | 'ALL'
   | 'AWAITING_ASSIGNMENT'
   | 'ASSIGNED'
-  | 'IN_TRANSIT'
+  | 'PICKED_UP'
+  | 'OUT_FOR_DELIVERY'
   | 'DELIVERED'
   | 'DELIVERY_FAILED'
   | 'CANCELLED'
+  | 'RESCHEDULED'
+  | 'REFUSED_BY_CUSTOMER'
   | 'RETURNED'
 
 const FILTERS: { value: DeliveryFilter; label: string }[] = [
   { value: 'ALL', label: 'All Deliveries' },
   { value: 'AWAITING_ASSIGNMENT', label: 'Awaiting Rider' },
   { value: 'ASSIGNED', label: 'Assigned' },
-  { value: 'IN_TRANSIT', label: 'In Transit' },
+  { value: 'PICKED_UP', label: 'Picked Up' },
+  { value: 'OUT_FOR_DELIVERY', label: 'Out for Delivery' },
+  { value: 'RESCHEDULED', label: 'Rescheduled' },
+  { value: 'REFUSED_BY_CUSTOMER', label: 'Refused by Customer' },
   { value: 'DELIVERED', label: 'Delivered' },
   { value: 'DELIVERY_FAILED', label: 'Failed' },
   { value: 'CANCELLED', label: 'Cancelled' },
@@ -32,7 +38,10 @@ const STATUS_BADGES: Record<string, string> = {
   AWAITING_ASSIGNMENT: 'bg-slate-100 text-slate-700 border-slate-300',
   ASSIGNED: 'bg-amber-50 text-amber-800 border-amber-300',
   PREPARING_DISPATCH: 'bg-blue-50 text-blue-800 border-blue-300',
-  IN_TRANSIT: 'bg-indigo-50 text-indigo-800 border-indigo-300',
+  PICKED_UP: 'bg-blue-50 text-blue-800 border-blue-300',
+  OUT_FOR_DELIVERY: 'bg-indigo-50 text-indigo-800 border-indigo-300',
+  RESCHEDULED: 'bg-amber-50 text-amber-800 border-amber-300',
+  REFUSED_BY_CUSTOMER: 'bg-orange-50 text-orange-800 border-orange-300',
   DELIVERED: 'bg-emerald-50 text-emerald-800 border-emerald-300',
   DELIVERY_FAILED: 'bg-red-50 text-red-800 border-red-300',
   CANCELLATION_REQUESTED: 'bg-orange-50 text-orange-800 border-orange-300',
@@ -156,7 +165,7 @@ export default function SalesDeliveriesPage() {
   // KPI counters
   const totalDeliveries = orders.length
   const awaitingCount = orders.filter((o) => (o.deliveryStatus || 'AWAITING_ASSIGNMENT') === 'AWAITING_ASSIGNMENT').length
-  const inTransitCount = orders.filter((o) => o.deliveryStatus === 'IN_TRANSIT').length
+  const inTransitCount = orders.filter((o) => ['PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'].includes(o.deliveryStatus || '')).length
   const deliveredCount = orders.filter((o) => o.deliveryStatus === 'DELIVERED').length
   const failedCount = orders.filter((o) => o.deliveryStatus === 'DELIVERY_FAILED').length
 
