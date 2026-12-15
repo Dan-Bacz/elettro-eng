@@ -46,7 +46,6 @@ export default function WarehouseInventory() {
   const [sort, setSort] = useState<SortKey>('newest')
   const [stockItem, setStockItem] = useState<InventoryItemObj | null>(null)
   const [quantity, setQuantity] = useState('')
-  const [reason, setReason] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const [addItemOpen, setAddItemOpen] = useState(false)
@@ -163,7 +162,6 @@ export default function WarehouseInventory() {
   function openAddStock(item: InventoryItemObj) {
     setStockItem(item)
     setQuantity('')
-    setReason('')
     setSubmitError('')
   }
 
@@ -180,7 +178,6 @@ export default function WarehouseInventory() {
           action: 'receive',
           inventoryItemId: stockItem.id,
           quantity: Number(quantity),
-          reason: reason.trim(),
         }),
       })
       const result = await res.json().catch(() => ({}))
@@ -474,14 +471,10 @@ export default function WarehouseInventory() {
               Quantity received
               <input type="number" required min={1} max={1000000} step={1} value={quantity} onChange={(event) => setQuantity(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
             </label>
-            <label className="block text-sm font-bold text-slate-700">
-              Reason or supplier reference
-              <input required maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2" />
-            </label>
             {submitError && <p role="alert" className="text-sm font-semibold text-red-700">{submitError}</p>}
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" disabled={submitting} onClick={() => setStockItem(null)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700">Cancel</button>
-              <button type="submit" disabled={submitting || !reason.trim()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">{submitting ? 'Adding stock...' : 'Add Stock'}</button>
+              <button type="submit" disabled={submitting} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">{submitting ? 'Adding stock...' : 'Add Stock'}</button>
             </div>
           </form>
         </div>

@@ -42,7 +42,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const quantity = req.body?.quantity
 
   if (!inventoryItemId) return res.status(400).json({ error: 'Inventory item is required' })
-  if (!reason) return res.status(400).json({ error: 'A reason is required for every stock movement' })
   if (action !== 'receive') return res.status(400).json({ error: 'Only incoming stock can be recorded here' })
   if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
     return res.status(400).json({ error: 'Received quantity must be a whole number from 1 to 1,000,000' })
@@ -74,7 +73,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           stockBefore: inventory.quantity,
           stockAfter,
           workerId: user.id,
-          reason,
+          reason: reason || null,
         },
       })
 
