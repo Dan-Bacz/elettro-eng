@@ -52,7 +52,7 @@ function reportFieldsHtml(report: { workDone?: string | null; issues?: string | 
 function printDocument(title: string, content: string, preparedBy = 'ELETTRO Engineering Enterprises', preparedRole = 'TECHNICIAN') {
   const printWindow = window.open('', '_blank', 'width=900,height=700')
   if (!printWindow) return false
-  printWindow.document.write(`<!doctype html><html><head><title>${escapeHtml(title)}</title><style>@page{size:Letter;margin:12mm 12mm 22mm}body{font:14px Arial,sans-serif;color:#0f172a;margin:36px;line-height:1.5}h1{font-size:25px;margin:0 0 4px}h2{font-size:18px;margin:24px 0 8px;border-bottom:2px solid #0f172a;padding-bottom:6px}h3{font-size:15px;margin:18px 0 4px}p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0;padding:14px;background:#f1f5f9;border-radius:10px}.card{border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin:12px 0;break-inside:avoid}.label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#64748b;font-weight:bold}.photo{width:150px;height:110px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;margin:4px}button{padding:9px 14px;border:0;border-radius:7px;background:#facc15;font-weight:bold}.prepared-by{position:fixed!important;right:0!important;bottom:0!important;left:0!important;z-index:10;background:white;border-top:1px solid #555;padding:2mm 0 2mm;text-align:right;font-size:11px}@media print{button{display:none}.card{break-inside:avoid}}</style></head><body><button onclick="window.print()">Print</button>${content}<footer class="prepared-by"><strong>Prepared by</strong> ${escapeHtml(preparedBy)} — ${escapeHtml(preparedRole)}</footer></body></html>`)
+  printWindow.document.write(`<!doctype html><html><head><title>${escapeHtml(title)}</title><style>@page{size:Letter;margin:12mm}body{font:14px Arial,sans-serif;color:#0f172a;margin:36px;line-height:1.5}h1{font-size:25px;margin:0 0 4px}h2{font-size:18px;margin:24px 0 8px;border-bottom:2px solid #0f172a;padding-bottom:6px}h3{font-size:15px;margin:18px 0 4px}p{margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0;padding:14px;background:#f1f5f9;border-radius:10px}.card{border:1px solid #cbd5e1;border-radius:12px;padding:14px;margin:12px 0;break-inside:avoid}.label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:#64748b;font-weight:bold}.photo{width:150px;height:110px;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px;margin:4px}button{padding:9px 14px;border:0;border-radius:7px;background:#facc15;font-weight:bold}.prepared-by{display:flex;justify-content:flex-end;gap:8px;margin-top:36px;border-top:1px solid #555;padding-top:8px;text-align:right;font-size:11px}@media print{button{display:none}.card{break-inside:avoid}}</style></head><body><button onclick="window.print()">Print</button>${content}<footer class="prepared-by"><strong>Prepared by</strong> ${escapeHtml(preparedBy)} — ${escapeHtml(preparedRole)}</footer></body></html>`)
   printWindow.document.close()
   printWindow.focus()
   window.setTimeout(() => {
@@ -173,14 +173,14 @@ export default function WorkerReports({ worker }: { worker: 'technician' | 'ride
     <style jsx global>{`
       @media print {
         body:has(.worker-reports) { background: white; }
-        @page { size: Letter; margin: 12mm 12mm 22mm; }
+        @page { size: Letter; margin: 12mm; }
         body:has(.worker-reports) :is(aside, header, footer):not(.worker-report-heading):not(.worker-print-prepared-by) { display: none !important; }
         body:has(.worker-reports) main { padding: 0 !important; margin: 0 !important; }
         body:has(.worker-reports) main:not(:has(.worker-reports)) { display: none !important; }
         body:has(.worker-reports) div:has(> main .worker-reports) { margin: 0 !important; padding: 0 !important; }
         .worker-reports :is(h1, h2, h3) { break-after: avoid; }
         .worker-report-entry { break-inside: avoid; }
-        .worker-print-prepared-by { position: fixed !important; right: 0 !important; bottom: 0 !important; left: 0 !important; z-index: 10; background: white; border-top: 1px solid #555; padding: 2mm 0 2mm; text-align: right; font-size: 8pt; }
+        .worker-print-prepared-by { position: static !important; display: flex; justify-content: flex-end; gap: 2mm; margin-top: 12mm; border-top: 1px solid #555; padding-top: 2mm; text-align: right; font-size: 8pt; }
       }
     `}</style>
     <header className="worker-report-heading flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-slate-950 p-5 text-white print:bg-white print:p-0 print:text-black">

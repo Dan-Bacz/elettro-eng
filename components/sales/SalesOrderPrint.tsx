@@ -17,7 +17,7 @@ export default function SalesOrderPrint({ selection }: { selection: PrintSelecti
     <section className="sales-orders-print hidden">
       <style jsx global>{`
         @media print {
-          @page { size: Letter; margin: 12mm 12mm 22mm; }
+          @page { size: Letter; margin: 12mm; }
           html:has(.sales-orders-print), body:has(.sales-orders-print) { height: auto; overflow: visible; background: white; }
           div:has(> div > main > .sales-orders-page .sales-orders-print) { min-height: 0; background: white; }
           div:has(> div > main > .sales-orders-page .sales-orders-print) > aside,
@@ -32,7 +32,7 @@ export default function SalesOrderPrint({ selection }: { selection: PrintSelecti
           .sales-orders-print tr { break-inside: avoid; }
           .sales-orders-print :is(th, td) { padding: 2mm 1.5mm; border-bottom: 1px solid #bbb; font-size: 9pt; overflow-wrap: anywhere; }
           .sales-orders-print thead th { border-block: 1px solid #555; }
-          .sales-orders-print .sales-print-prepared-by { position: fixed !important; right: 0 !important; bottom: 0 !important; left: 0 !important; z-index: 10; display: flex; justify-content: flex-end; gap: 2mm; background: white; border-top: 1px solid #555; padding: 2mm 0 2mm; font-size: 8pt; }
+          .sales-orders-print .sales-print-prepared-by { position: static !important; display: flex; justify-content: flex-end; gap: 2mm; margin-top: 12mm; border-top: 1px solid #555; padding-top: 2mm; font-size: 8pt; }
         }
       `}</style>
       <header>

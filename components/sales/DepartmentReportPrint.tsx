@@ -50,7 +50,7 @@ export function DepartmentReportStyles() {
         .department-report-page .report-table td { border-top: 1px solid #eef2f7; color: #64748b; padding: 12px 16px; vertical-align: middle; }
 
         @media print {
-          @page { size: Letter; margin: 12mm 12mm 22mm; }
+          @page { size: Letter; margin: 12mm; }
           html:has(.department-report-page),
           body:has(.department-report-page) { height: auto !important; overflow: visible !important; }
           body:has(.department-report-page),
@@ -64,12 +64,13 @@ export function DepartmentReportStyles() {
           .department-report-page { color: #111; font: 10pt/1.4 Arial, sans-serif; }
           .department-report-page > * + * { margin-top: 6mm !important; }
 
-          .department-print-header { display: block; margin-top: 0 !important; break-inside: avoid; }
+          .department-report-page { display: flex !important; flex-direction: column !important; }
+          .department-print-header { display: contents; }
           .department-print-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 5mm; }
           .department-print-meta dt { font-size: 8pt; font-weight: 700; }
           .department-print-meta dd { margin: 0; overflow-wrap: anywhere; }
           .department-print-filter { margin-top: 2mm; overflow-wrap: anywhere; }
-          .department-print-prepared-by { position: fixed !important; right: 0 !important; bottom: 0 !important; left: 0 !important; z-index: 10; display: flex; justify-content: flex-end; gap: 2mm; background: white; border-top: 1px solid #555; padding: 2mm 0 2mm; font-size: 8pt; }
+          .department-print-prepared-by { order: 999; position: static !important; display: flex; justify-content: flex-end; gap: 2mm; margin-top: 12mm; border-top: 1px solid #555; padding-top: 2mm; font-size: 8pt; }
 
           .department-print-summary { display: grid; grid-template-columns: repeat(var(--report-summary-columns, 3), minmax(0, 1fr)); gap: 0; border-block: 1px solid #555; break-inside: avoid; }
           .department-report-page .reports-print-card { overflow: visible; border: 0; border-radius: 0; box-shadow: none; background: white; }
