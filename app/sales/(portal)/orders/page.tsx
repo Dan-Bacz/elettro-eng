@@ -40,6 +40,20 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'RETURNED', label: 'Returned' },
 ]
 
+const DELIVERY_FILTER_VALUES = new Set<Filter>([
+  'ALL',
+  'AWAITING_ASSIGNMENT',
+  'ASSIGNED',
+  'PICKED_UP',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'RESCHEDULED',
+  'REFUSED_BY_CUSTOMER',
+  'RETURNED',
+  'DELIVERY_FAILED',
+  'CANCELLED',
+])
+
 const STATUS_STYLES: Record<string, string> = {
   PENDING: 'bg-amber-100 text-amber-700',
   APPROVED: 'bg-blue-100 text-blue-700',
@@ -90,7 +104,7 @@ function getSalesStatus(order: OrderObj) {
 }
 
 function getSalesStatusLabel(order: OrderObj) {
-  return order.fulfillmentMethod === 'DELIVERY' && order.riderId
+  return order.fulfillmentMethod === 'DELIVERY'
     ? riderDeliveryLabel(getSalesStatus(order))
     : getSalesStatus(order).replace(/_/g, ' ')
 }
@@ -259,7 +273,7 @@ export default function SalesOrdersPage() {
 
   const fulfillmentOrders = orders.filter((order) => (order.fulfillmentMethod ?? 'DELIVERY') === fulfillment)
   const statusFilters = FILTERS.filter(({ value }) => fulfillment === 'DELIVERY'
-    ? value !== 'READY_FOR_PICKUP' && value !== 'COMPLETED'
+    ? DELIVERY_FILTER_VALUES.has(value)
     : !['SHIPPED', 'DELIVERED', 'AWAITING_ASSIGNMENT', 'ASSIGNED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'RESCHEDULED', 'REFUSED_BY_CUSTOMER', 'DELIVERY_FAILED', 'RETURNED'].includes(value))
   const visible = fulfillmentOrders.filter((o) => {
     const matchesFilter = filter === 'ALL' || getSalesStatus(o) === filter
