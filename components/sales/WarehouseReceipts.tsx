@@ -158,6 +158,7 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
     <div className="sales-receipts-page space-y-6">
       <style jsx global>{`
         @media print {
+          @page { margin-bottom: 18mm; }
           html:has(.sales-receipt-print, .sales-receipt-list-print),
           body:has(.sales-receipt-print, .sales-receipt-list-print) { height: auto; overflow: visible; background: white; }
           div:has(> div > main > .sales-receipts-page :is(.sales-receipt-print, .sales-receipt-list-print)) { background: white; min-height: 0; }
@@ -192,6 +193,7 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
           .sales-receipt-items td { border-bottom: 1px solid #bbb; }
           .sales-receipt-items thead { display: table-header-group; background: white; }
           .sales-receipt-items tr { break-inside: avoid; overflow-wrap: anywhere; }
+          .sales-print-prepared-by { position: fixed; right: 0; bottom: 4mm; left: 0; display: flex; justify-content: flex-end; gap: 2mm; border-top: 1px solid #555; padding-top: 2mm; font-size: 8pt; }
         }
       `}</style>
 
@@ -316,6 +318,7 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
               ))}
             </tbody>
           </table>
+          <footer className="sales-print-prepared-by"><strong>Prepared by</strong> {filteredReleases[0]?.releasedBy.name || 'Sales Department'}</footer>
         </section>
       )}
 
@@ -340,7 +343,7 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
                   ['Request reference', viewingRelease.request.reference],
                   ['Request source', viewingRelease.request.source.toLowerCase().replace(/_/g, ' ')],
                   ['Released on', formatDate(viewingRelease.createdAt)],
-                  ['Prepared by', viewingRelease.releasedBy.name],
+                  ['Warehouse officer', viewingRelease.releasedBy.name],
                   ['Sales Department Officer', viewingRelease.salesRecipient?.name || 'Awaiting handover'],
                   ['Handover status', viewingRelease.receivedBySalesId ? `Received on ${formatDate(viewingRelease.receivedBySalesAt)}` : 'Awaiting handover'],
                 ].map(([label, value]) => (
@@ -419,6 +422,8 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
                   </div>
                 </div>
               </div>
+
+              <footer className="sales-print-prepared-by"><strong>Prepared by</strong> {viewingRelease.releasedBy.name}</footer>
 
               {confirmingHandover && !viewingRelease.receivedBySalesId && (
                 <form

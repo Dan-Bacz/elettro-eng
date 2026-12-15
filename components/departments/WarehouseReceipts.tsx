@@ -246,7 +246,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
                       <span className="font-bold text-slate-800">{snap.requestingUser || snap.salesRequester || '—'}</span>
                     </div>
                     <div>
-                      <span className="block font-bold text-slate-400 uppercase text-[9px]">Prepared by</span>
+                      <span className="block font-bold text-slate-400 uppercase text-[9px]">Warehouse officer</span>
                       <span className="font-bold text-slate-800">{snap.warehouseOfficer || snap.warehouseWorker || '—'}</span>
                     </div>
                     {snap.projectReference && (
@@ -262,6 +262,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
                       </div>
                     )}
                   </div>
+                  <footer className="warehouse-print-prepared-by"><strong>Prepared by</strong> {snap.warehouseOfficer || snap.warehouseWorker || 'Warehouse staff'}</footer>
                 </div>
 
                 {/* Items Table */}
@@ -355,7 +356,6 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
             <SalesLetterhead />
             <h2 className="elettro-document-title">Warehouse Receipt Register</h2>
             <div className="warehouse-receipt-meta">
-              <div><strong>Prepared by</strong><div>{register.preparedBy.name}</div></div>
               <div><strong>Receipts on record</strong><div>{register.receipts.length.toLocaleString()}</div></div>
             </div>
           </header>
@@ -375,6 +375,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
               </tbody>
             </table>
           </div>
+          <footer className="warehouse-print-prepared-by"><strong>Prepared by</strong> {register.preparedBy.name}</footer>
         </section>
       )}
 
@@ -413,6 +414,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
           .warehouse-receipt-table td span { color: inherit; background: none; padding: 0; }
           .warehouse-receipt-paper thead th:first-child { width: 17%; }
           .warehouse-receipt-paper thead th:last-child { width: 18%; }
+          .warehouse-print-prepared-by { position: fixed; right: 0; bottom: 4mm; left: 0; display: flex; justify-content: flex-end; gap: 2mm; border-top: 1px solid #555; padding-top: 2mm; font-size: 8pt; }
         }
       `}</style>
     </div>

@@ -17,6 +17,7 @@ export default function SalesOrderPrint({ selection }: { selection: PrintSelecti
     <section className="sales-orders-print hidden">
       <style jsx global>{`
         @media print {
+          @page { margin-bottom: 18mm; }
           html:has(.sales-orders-print), body:has(.sales-orders-print) { height: auto; overflow: visible; background: white; }
           div:has(> div > main > .sales-orders-page .sales-orders-print) { min-height: 0; background: white; }
           div:has(> div > main > .sales-orders-page .sales-orders-print) > aside,
@@ -31,12 +32,12 @@ export default function SalesOrderPrint({ selection }: { selection: PrintSelecti
           .sales-orders-print tr { break-inside: avoid; }
           .sales-orders-print :is(th, td) { padding: 2mm 1.5mm; border-bottom: 1px solid #bbb; font-size: 9pt; overflow-wrap: anywhere; }
           .sales-orders-print thead th { border-block: 1px solid #555; }
+          .sales-orders-print .sales-print-prepared-by { position: fixed; right: 0; bottom: 4mm; left: 0; display: flex; justify-content: flex-end; gap: 2mm; border-top: 1px solid #555; padding-top: 2mm; font-size: 8pt; }
         }
       `}</style>
       <header>
         <SalesLetterhead />
         <h1 className="elettro-document-title">{order ? 'Client Order Details' : 'Client Orders Register'}</h1>
-        <p className="break-words"><strong>Prepared by</strong> {selection.preparedBy}</p>
         {selection.kind === 'list' && (
           <p className="break-words">{selection.orders.length.toLocaleString()} orders. {selection.criteria.join(' / ')}</p>
         )}
@@ -56,6 +57,7 @@ export default function SalesOrderPrint({ selection }: { selection: PrintSelecti
           ))}</tbody>
         </table>
       ) : <OrderDetails order={selection.order} />}
+      <footer className="sales-print-prepared-by"><strong>Prepared by</strong> {selection.preparedBy}</footer>
     </section>
   )
 }

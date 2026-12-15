@@ -31,15 +31,12 @@ export default function DepartmentReportPrint({
       <h1 className="elettro-document-title">{title}</h1>
       <dl className="department-print-meta">
         <div>
-          <dt>Prepared by</dt>
-          <dd>{preparedBy.name}</dd>
-        </div>
-        <div>
           <dt>Reporting period</dt>
           <dd>{reportingPeriod(period)}</dd>
         </div>
       </dl>
       {filterNote && <p className="department-print-filter">{filterNote}</p>}
+      <div className="department-print-prepared-by"><span>Prepared by</span><strong>{preparedBy.name}</strong></div>
     </header>
   )
 }
@@ -53,6 +50,7 @@ export function DepartmentReportStyles() {
         .department-report-page .report-table td { border-top: 1px solid #eef2f7; color: #64748b; padding: 12px 16px; vertical-align: middle; }
 
         @media print {
+          @page { margin-bottom: 18mm; }
           html:has(.department-report-page),
           body:has(.department-report-page) { height: auto !important; overflow: visible !important; }
           body:has(.department-report-page),
@@ -71,6 +69,7 @@ export function DepartmentReportStyles() {
           .department-print-meta dt { font-size: 8pt; font-weight: 700; }
           .department-print-meta dd { margin: 0; overflow-wrap: anywhere; }
           .department-print-filter { margin-top: 2mm; overflow-wrap: anywhere; }
+          .department-print-prepared-by { position: fixed; right: 0; bottom: 4mm; left: 0; display: flex; justify-content: flex-end; gap: 2mm; border-top: 1px solid #555; padding-top: 2mm; font-size: 8pt; }
 
           .department-print-summary { display: grid; grid-template-columns: repeat(var(--report-summary-columns, 3), minmax(0, 1fr)); gap: 0; border-block: 1px solid #555; break-inside: avoid; }
           .department-report-page .reports-print-card { overflow: visible; border: 0; border-radius: 0; box-shadow: none; background: white; }
