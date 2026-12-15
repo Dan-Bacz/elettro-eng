@@ -17,7 +17,7 @@ type InventoryModalProps = {
 const ACCEPTED_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp']
 const MAX_FILE_BYTES = 8 * 1024 * 1024
 const MAX_EDGE = 1280
-const UNIT_OPTIONS = ['pcs', 'meters', 'rolls', 'boxes', 'sets', 'packs', 'pairs', 'kg', 'liters', 'units']
+const UNIT_OPTIONS = ['pcs', 'length', 'meters', 'rolls', 'boxes', 'sets', 'packs', 'pairs', 'kg', 'liters', 'units']
 
 const EMPTY_IMAGE = { url: '', dataUrl: '', preview: '' }
 

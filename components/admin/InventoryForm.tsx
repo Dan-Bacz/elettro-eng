@@ -162,10 +162,10 @@ export default function InventoryForm({ initial, onSubmit, submitting, error }: 
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Name *" value={form.name} onChange={(v) => setField('name', v)} required />
           <Field label="SKU" value={form.sku} onChange={(v) => setField('sku', v)} placeholder="e.g. WH-001" />
-          <Select label="Category" value={form.category} onChange={(v) => setField('category', v)} options={['', 'Electrical', 'Plumbing', 'Renovation', 'Lighting', 'Cable', 'Consumables', 'General']} />
+          <Select label="Category" value={form.category} onChange={(v) => setField('category', v)} options={['', 'Electrical', 'Electrical Equipment', 'Plumbing', 'Renovation', 'Lighting', 'Cable', 'Consumables', 'General']} />
           <Field label="Brand" value={form.brand} onChange={(v) => setField('brand', v)} placeholder="e.g. Philips" />
           <Field label="Model" value={form.model} onChange={(v) => setField('model', v)} placeholder="e.g. LED-12W" />
-          <Field label="Unit" value={form.unit} onChange={(v) => setField('unit', v)} placeholder="pcs, meters, liters…" />
+          <Field label="Unit" value={form.unit} onChange={(v) => setField('unit', v)} placeholder="pcs, length, meters, liters…" />
           <Field label="Quantity" type="number" value={String(form.quantity)} onChange={(v) => setField('quantity', Math.max(0, Number(v) || 0))} min={0} />
           <Field label="Reorder Level" type="number" value={String(form.reorderLevel)} onChange={(v) => setField('reorderLevel', Math.max(0, Number(v) || 0))} min={0} />
           <Field label="Buy Price (₱)" type="number" value={String(form.buyPrice)} onChange={(v) => setField('buyPrice', v)} placeholder="Cost per unit" min={0} step="0.01" />

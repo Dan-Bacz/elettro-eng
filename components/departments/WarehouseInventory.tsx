@@ -12,6 +12,7 @@ const addStockButton = 'inline-flex min-h-10 items-center justify-center gap-1.5
 
 const BASE_CATEGORIES = [
   'Lighting',
+  'Electrical Equipment',
   'Circuit Breakers',
   'Wires & Cables',
   'Panels & Boards',

@@ -31,6 +31,7 @@ const releaseQuantity = (item: ReleaseRecord['items'][number]) => `${item.quanti
 
 const BASE_CATEGORIES = [
   'Lighting',
+  'Electrical Equipment',
   'Circuit Breakers',
   'Wires & Cables',
   'Panels & Boards',

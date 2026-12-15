@@ -585,6 +585,7 @@ export default function InventoryPage(){
                     list="category-options"
                   />
                   <datalist id="category-options">
+                    <option value="Electrical Equipment" />
                     {categories.map((c) => <option key={c} value={c} />)}
                   </datalist>
                 </div>
@@ -634,9 +635,13 @@ export default function InventoryPage(){
                   <input
                     value={form.unit}
                     onChange={(e) => updateField("unit", e.target.value)}
-                    placeholder="pcs, meters, rolls"
+                    placeholder="pcs, length, meters, rolls"
                     className={inputClass}
+                    list="unit-options"
                   />
+                  <datalist id="unit-options">
+                    <option value="length" />
+                  </datalist>
                 </div>
               </div>
 
