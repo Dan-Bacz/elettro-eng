@@ -158,7 +158,7 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
     <div className="sales-receipts-page space-y-6">
       <style jsx global>{`
         @media print {
-          @page { margin-bottom: 18mm; }
+          @page { size: Letter; margin: 12mm 12mm 22mm; }
           html:has(.sales-receipt-print, .sales-receipt-list-print),
           body:has(.sales-receipt-print, .sales-receipt-list-print) { height: auto; overflow: visible; background: white; }
           div:has(> div > main > .sales-receipts-page :is(.sales-receipt-print, .sales-receipt-list-print)) { background: white; min-height: 0; }
@@ -193,7 +193,7 @@ export default function WarehouseReceipts({ pending = false, reference }: { pend
           .sales-receipt-items td { border-bottom: 1px solid #bbb; }
           .sales-receipt-items thead { display: table-header-group; background: white; }
           .sales-receipt-items tr { break-inside: avoid; overflow-wrap: anywhere; }
-          .sales-print-prepared-by { position: fixed; right: 0; bottom: 4mm; left: 0; display: flex; justify-content: flex-end; gap: 2mm; border-top: 1px solid #555; padding-top: 2mm; font-size: 8pt; }
+          .sales-print-prepared-by { position: fixed !important; right: 0 !important; bottom: 0 !important; left: 0 !important; z-index: 10; display: flex; justify-content: flex-end; gap: 2mm; background: white; border-top: 1px solid #555; padding: 2mm 0 2mm; font-size: 8pt; }
         }
       `}</style>
 

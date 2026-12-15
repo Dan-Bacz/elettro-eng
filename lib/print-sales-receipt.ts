@@ -56,8 +56,8 @@ export function printSalesReceipt(sale: PrintableSale, receipt: Window | null): 
   .totals { margin: 5mm 0 0 auto; max-width: 70mm; }
   .totals div { display: flex; justify-content: space-between; gap: 4mm; padding: 1mm 0; }
   .totals .total { border-bottom: 1px solid #555; font-weight: bold; }
-  .prepared-by { position: fixed; right: 0; bottom: 4mm; left: 0; border-top: 1px solid #555; padding-top: 2mm; text-align: right; font-size: 8pt; }
-  @page { margin-bottom: 18mm; }
+  .prepared-by { position: fixed !important; right: 0 !important; bottom: 0 !important; left: 0 !important; z-index: 10; background: white; border-top: 1px solid #555; padding: 2mm 0 2mm; text-align: right; font-size: 8pt; }
+  @page { size: Letter; margin: 12mm 12mm 22mm; }
   header, tr, .totals { break-inside: avoid; }
   @media screen {
     main { padding: 24px; }

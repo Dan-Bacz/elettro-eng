@@ -414,7 +414,8 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
           .warehouse-receipt-table td span { color: inherit; background: none; padding: 0; }
           .warehouse-receipt-paper thead th:first-child { width: 17%; }
           .warehouse-receipt-paper thead th:last-child { width: 18%; }
-          .warehouse-print-prepared-by { position: fixed; right: 0; bottom: 4mm; left: 0; display: flex; justify-content: flex-end; gap: 2mm; border-top: 1px solid #555; padding-top: 2mm; font-size: 8pt; }
+          @page { size: Letter; margin: 12mm 12mm 22mm; }
+          .warehouse-print-prepared-by { position: fixed !important; right: 0 !important; bottom: 0 !important; left: 0 !important; z-index: 10; display: flex; justify-content: flex-end; gap: 2mm; background: white; border-top: 1px solid #555; padding: 2mm 0 2mm; font-size: 8pt; }
         }
       `}</style>
     </div>

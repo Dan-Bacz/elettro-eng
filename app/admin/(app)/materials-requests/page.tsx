@@ -220,7 +220,7 @@ export default function AdminMaterialsRequestsPage() {
     <div className="admin-material-requests space-y-5">
       <style jsx global>{`
         @media print {
-          @page { margin-bottom: 18mm; }
+          @page { size: Letter; margin: 12mm 12mm 22mm; }
           html:has(.admin-material-print), body:has(.admin-material-print) { height: auto; overflow: visible; background: white; }
           div:has(> div > main > .admin-material-requests .admin-material-print) { min-height: 0; background: white; }
           div:has(> div > main > .admin-material-requests .admin-material-print) > aside,
@@ -238,7 +238,7 @@ export default function AdminMaterialsRequestsPage() {
           .admin-material-print tr { break-inside: avoid; }
           .admin-material-print :is(th, td) { background: white; border-bottom: 1px solid #aaa; padding: 2mm; font-size: 9pt; overflow-wrap: anywhere; }
           .admin-material-print thead th { border-block: 1px solid #555; }
-          .admin-material-print .admin-print-prepared-by { position: fixed; right: 0; bottom: 4mm; left: 0; display: flex; justify-content: flex-end; gap: 2mm; border-top: 1px solid #555; padding-top: 2mm; font-size: 8pt; }
+          .admin-material-print .admin-print-prepared-by { position: fixed !important; right: 0 !important; bottom: 0 !important; left: 0 !important; z-index: 10; display: flex; justify-content: flex-end; gap: 2mm; background: white; border-top: 1px solid #555; padding: 2mm 0 2mm; font-size: 8pt; }
         }
       `}</style>
       <section className="rounded-3xl bg-gradient-to-br from-slate-950 via-[#172c3c] to-[#08727f] px-5 py-6 text-white sm:px-8">
