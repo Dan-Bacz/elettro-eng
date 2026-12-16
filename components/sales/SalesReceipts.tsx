@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { DocumentIcon, SearchIcon } from '../admin/icons'
 
-import { openSalesReceiptWindow, printSalesReceipt, type PrintableSale } from '../../lib/print-sales-receipt'
+import { openSalesReceiptWindow, printSalesReceipt, printSalesReceipts, type PrintableSale } from '../../lib/print-sales-receipt'
 
 type Sale = PrintableSale & { id: string }
 const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format
@@ -47,7 +47,12 @@ export default function SalesReceipts() {
     setNotice(printSalesReceipt(sale, openSalesReceiptWindow()) ? `Receipt ${sale.reference} is ready to print.` : 'Please allow pop-ups to print the receipt.')
   }
 
+  function handlePrintAll() {
+    setNotice(printSalesReceipts(visibleSales, openSalesReceiptWindow()) ? `${visibleSales.length} receipts are ready to print in A4 format.` : 'Please allow pop-ups to print the receipts.')
+  }
+
   return <div className="space-y-7">
+    <div className="flex justify-end"><button type="button" onClick={handlePrintAll} disabled={loading || visibleSales.length === 0} className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40">Print all receipts (A4)</button></div>
     <section className="relative overflow-hidden rounded-3xl bg-slate-950 px-6 py-7 text-white shadow-xl sm:px-8"><div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-yellow-400/20 blur-3xl" /><div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"><div><div className="mb-3 inline-flex items-center gap-2 rounded-full border border-yellow-400/30 bg-yellow-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-yellow-300"><span className="h-1.5 w-1.5 rounded-full bg-yellow-300" /> Receipt archive</div><h1 className="text-3xl font-black tracking-tight sm:text-4xl">Sales receipts</h1><p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">Professional records of every completed counter sale, ready to search, review, and print.</p></div><Link href="/sales/pos" className="inline-flex items-center justify-center rounded-xl bg-yellow-400 px-5 py-3 text-xs font-black text-slate-900 transition hover:bg-yellow-300">New counter sale <span className="ml-2 text-base">→</span></Link></div></section>
     {error && <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-bold text-red-700">{error}</div>}
     {notice && <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-700">{notice}</div>}
