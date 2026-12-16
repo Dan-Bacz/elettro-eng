@@ -38,8 +38,17 @@ export function printSalesReceipts(sales: PrintableSale[], receipt: Window | nul
   receipt.document.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${sales.length === 1 ? `Sales Receipt ${escapeHtml(sales[0].reference)}` : `Sales Receipts (${sales.length})`}</title><link rel="stylesheet" href="${stylesheet}"><style>
 body{margin:0;background:white;color:#111;font:10pt/1.4 Arial,sans-serif}main{max-width:186mm;margin:auto}.receipt-page{break-after:page;min-height:260mm}.receipt-page:last-child{break-after:auto}.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm 5mm;margin:0 0 5mm}dt{font-size:8pt;font-weight:bold}dd{margin:0;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt}thead{display:table-header-group}th,td{border-bottom:1px solid #bbb;padding:2mm 1.5mm;text-align:left;overflow-wrap:anywhere}thead th{border-block:1px solid #555}thead th:first-child{width:40%}.amount{text-align:right}.totals{margin:5mm 0 0 auto;max-width:70mm}.totals div{display:flex;justify-content:space-between;gap:4mm;padding:1mm 0}.totals .total{border-bottom:1px solid #555;font-weight:bold}.prepared-by{position:static;display:flex;justify-content:flex-end;gap:2mm;margin-top:12mm;border-top:1px solid #555;padding-top:2mm;text-align:right;font-size:8pt}@page{size:A4;margin:12mm}header,tr,.totals{break-inside:avoid}@media screen{main{padding:24px}.elettro-letterhead{display:flex;align-items:center;gap:12px;border-bottom:2px solid #222}.elettro-letterhead-company{font-weight:bold}}
 </style></head><body><main>${pages}</main></body></html>`)
-  receipt.addEventListener('load', () => { receipt.focus(); receipt.print() }, { once: true })
+  let printed = false
+  const printNow = () => {
+    if (printed || receipt.closed) return
+    printed = true
+    receipt.focus()
+    receipt.print()
+  }
+  receipt.addEventListener('load', printNow, { once: true })
   receipt.document.close()
+  // Some browsers do not dispatch `load` after document.write() on an about:blank popup.
+  receipt.setTimeout(printNow, 800)
   return true
 }
 
