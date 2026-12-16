@@ -239,6 +239,7 @@ export type DashboardData = {
     releasedUnits: number
     soldUnits: number
     value: number
+    totalAmount: number
   }
   eventTimeline: {
     id: string

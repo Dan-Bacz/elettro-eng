@@ -10,6 +10,7 @@ import BookingTrendChart from '../../../../components/admin/dashboard/BookingTre
 import AnimatedDonut from '../../../../components/admin/dashboard/AnimatedDonut'
 import ProgressBar from '../../../../components/admin/dashboard/ProgressBar'
 import OperationsPulse from '../../../../components/admin/dashboard/OperationsPulse'
+import SystemEvents from '../../../../components/admin/dashboard/SystemEvents'
 import { InboxIcon, ClockIcon, GearIcon, CheckCircleIcon, CalendarIcon, BarChartIcon, BellIcon, PackageIcon, UserPlusIcon, AlertIcon, ArrowRightIcon, HammerIcon, CartIcon } from '../../../../components/admin/icons'
 import type { DashboardData } from '../../../../components/admin/types'
 import { formatDate } from '../../../../components/admin/types'
@@ -228,8 +229,7 @@ export default function AdminDashboardPage() {
         <OperationsPulse
           warehouseStock={data.warehouseStock || []}
           salesStock={data.salesStock || []}
-          salesStockSummary={data.salesStockSummary || { products: 0, availableUnits: 0, releasedUnits: 0, soldUnits: 0, value: 0 }}
-          eventTimeline={data.eventTimeline || []}
+          salesStockSummary={data.salesStockSummary || { products: 0, availableUnits: 0, releasedUnits: 0, soldUnits: 0, value: 0, totalAmount: 0 }}
         />
       </div>
 
@@ -457,6 +457,7 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </div>
+      <SystemEvents events={data.eventTimeline || []} />
     </div>
   )
 }

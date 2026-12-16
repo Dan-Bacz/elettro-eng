@@ -51,7 +51,7 @@ export default async function handler(req, res) {
   if (session.role !== 'ADMIN' || session.status !== 'ACTIVE') return res.status(403).json({ error: 'Forbidden' })
 
   try {
-    const [bookings, inventory, users, projects, admin, recentNotifications, pendingLeaves, activeLeaves, activities, orders, allNotifications, recentSales, recentWarehouseRequests, recentWarehouseReleases, recentMovements, recentUsers, stockThreshold] = await Promise.all([
+    const [bookings, inventory, users, projects, admin, recentNotifications, pendingLeaves, activeLeaves, activities, orders, allNotifications, recentSales, salesTotal, recentWarehouseRequests, recentWarehouseReleases, recentMovements, recentUsers, stockThreshold] = await Promise.all([
       prisma.booking.findMany({
         where: visibleBookingFilter,
         orderBy: { createdAt: 'desc' },
@@ -99,6 +99,7 @@ export default async function handler(req, res) {
         include: {
           items: { orderBy: { createdAt: 'asc' } },
           client: { select: { id: true, name: true, email: true, phone: true } },
+          warehouseRequest: { select: { status: true } },
         },
       }),
       prisma.notification.findMany({
@@ -111,6 +112,7 @@ export default async function handler(req, res) {
         take: 20,
         include: { createdBy: { select: { name: true } }, items: { select: { name: true, quantity: true } } },
       }),
+      prisma.salesSale.aggregate({ _sum: { total: true } }),
       prisma.warehouseRequest.findMany({
         orderBy: { createdAt: 'desc' },
         take: 20,
@@ -256,6 +258,8 @@ export default async function handler(req, res) {
       soldQuantity: item.soldQuantity,
       availableQuantity: item.availableQuantity,
     })).sort((a, b) => a.availableQuantity - b.availableQuantity)
+    const successfulOrderRevenue = orders.reduce((sum, order) => order.status === 'COMPLETED' && (!order.warehouseRequest || order.warehouseRequest.status === 'FULFILLED') ? sum + Number(order.total || 0) : sum, 0)
+    const totalSalesAmount = Number(salesTotal._sum.total || 0) + successfulOrderRevenue
 
     const eventTimeline = [
       ...allNotifications.map((item) => ({ id: `notification-${item.id}`, type: item.type || 'INFO', title: item.title, description: item.message || 'System notification', createdAt: item.createdAt, actor: item.user?.name || 'System', href: item.link || '/admin/notifications' })),
@@ -386,6 +390,7 @@ export default async function handler(req, res) {
         releasedUnits: salesStock.reduce((sum, item) => sum + item.releasedQuantity, 0),
         soldUnits: salesStock.reduce((sum, item) => sum + item.soldQuantity, 0),
         value: salesStock.reduce((sum, item) => sum + item.availableQuantity * Number(item.sellPrice || 0), 0),
+        totalAmount: totalSalesAmount,
       },
       eventTimeline,
       flow: ['PENDING', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'].map((status) => ({
