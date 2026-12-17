@@ -82,8 +82,10 @@ function SalesReceiptsPrintAll({ sales }: { sales: Sale[] }) {
       @page { size: A4; margin: 12mm; }
       html:has(.sales-receipts-print-all), body:has(.sales-receipts-print-all) { height: auto; overflow: visible; background: white; }
       body:has(.sales-receipts-print-all) .sales-receipts-page { display: none !important; }
-      div:has(> main > .sales-receipts-page) > aside,
-      div:has(> main > .sales-receipts-page) > :is(header, footer) { display: none !important; }
+      div:has(> div > main > .sales-receipts-page) { display: block; margin: 0 !important; min-height: 0; background: white; }
+      div:has(> div > main > .sales-receipts-page) > aside { display: none !important; }
+      div:has(> div > main > .sales-receipts-page) > div { display: block; margin: 0 !important; min-height: 0; }
+      div:has(> div > main > .sales-receipts-page) > div > :is(header, footer) { display: none !important; }
       main:has(> .sales-receipts-page) { padding: 0 !important; }
       .sales-receipts-print-all { display: block !important; position: absolute; inset: 0; width: 100%; color: #111; background: white; font: 10pt/1.4 Arial, sans-serif; }
       .sales-receipts-print-page { display: block; min-height: 260mm; break-after: page; page-break-after: always; break-inside: avoid; page-break-inside: avoid; }
