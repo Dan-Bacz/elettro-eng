@@ -183,8 +183,6 @@ export type DashboardData = {
     admins: number
     sales: number
     warehouse: number
-    pendingLeaves: number
-    onLeave: number
   }
   statusBreakdown: { status: string; value: number }[]
   recentBookings: { id: string; title: string; status: string; clientName: string; createdAt: string }[]
@@ -251,7 +249,7 @@ export type DashboardData = {
     href: string
   }[]
   flow: { status: string; label: string; count: number; latestAt: string | null }[]
-  technicianStatus: { active: number; onLeave: number; suspended: number; inactive: number }
+  technicianStatus: { active: number; suspended: number; inactive: number }
   recentProjects: {
     id: string
     title: string
@@ -281,7 +279,6 @@ export type DashboardData = {
     read: boolean
     createdAt: string
   }[]
-  pendingLeaves: number
 }
 
 export const BOOKING_STATUSES: BookingStatusValue[] = ['PENDING', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']

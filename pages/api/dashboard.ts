@@ -51,7 +51,7 @@ export default async function handler(req, res) {
   if (session.role !== 'ADMIN' || session.status !== 'ACTIVE') return res.status(403).json({ error: 'Forbidden' })
 
   try {
-    const [bookings, allInventory, users, projects, admin, recentNotifications, pendingLeaves, activeLeaves, activities, orders, allNotifications, recentSales, salesTotal, recentWarehouseRequests, recentWarehouseReleases, recentMovements, recentUsers, stockThreshold] = await Promise.all([
+    const [bookings, allInventory, users, projects, admin, recentNotifications, activities, orders, allNotifications, recentSales, salesTotal, recentWarehouseRequests, recentWarehouseReleases, recentMovements, recentUsers, stockThreshold] = await Promise.all([
       prisma.booking.findMany({
         where: visibleBookingFilter,
         orderBy: { createdAt: 'desc' },
@@ -89,9 +89,7 @@ export default async function handler(req, res) {
         }
       }),
       prisma.user.findUnique({ where: { id: session.id }, select: { name: true, email: true } }),
-      prisma.notification.findMany({ where: { userId: session.id }, orderBy: { createdAt: 'desc' }, take: 10 }),
-      prisma.leaveRequest.count({ where: { status: 'PENDING' } }),
-      prisma.leaveRequest.findMany({ where: { status: 'APPROVED' }, select: { techId: true, fromDate: true, toDate: true } }),
+      prisma.notification.findMany({ where: { userId: session.id, type: { not: 'LEAVE' } }, orderBy: { createdAt: 'desc' }, take: 10 }),
       prisma.technicianActivity.findMany({ where: { createdAt: { gte: new Date(Date.now() - 6 * 86400000) } }, select: { createdAt: true } }),
       prisma.order.findMany({
         where: { paymentStatus: { notIn: SIKATPAY_UNPLACED_STATUSES } },
@@ -103,6 +101,7 @@ export default async function handler(req, res) {
         },
       }),
       prisma.notification.findMany({
+        where: { type: { not: 'LEAVE' } },
         orderBy: { createdAt: 'desc' },
         take: 30,
         include: { user: { select: { name: true, role: true } } },
@@ -145,14 +144,6 @@ export default async function handler(req, res) {
     const suspendedTechs = techUsers.filter((user) => user.status === 'SUSPENDED')
     const rejectedTechs = techUsers.filter((user) => user.status === 'REJECTED')
 
-    // Technicians currently on approved leave (leave spans today).
-    const today = new Date()
-    const onLeaveTechIds = new Set(
-      activeLeaves
-        .filter((l) => l.fromDate <= today && l.toDate >= today)
-        .map((l) => l.techId)
-    )
-
     // A converted request and its project represent one job. Use the same
     // status as the Projects page, retaining legacy bookings without a project.
     const jobs = bookings.map(b => ({ ...b, status: b.project?.status ?? b.status }))
@@ -172,7 +163,7 @@ export default async function handler(req, res) {
       completed: byStatus('COMPLETED').length,
       totalInventory: inventory.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
       lowStock: inventory.filter((item) => stockStatus(item) !== 'In Stock').length,
-      technicians: activeTechs.length,
+      technicians: techUsers.length,
       pendingRegistrations: pendingRegs.length,
       suspendedTechnicians: suspendedTechs.length,
       rejectedTechnicians: rejectedTechs.length,
@@ -180,8 +171,6 @@ export default async function handler(req, res) {
       admins: users.filter((user) => user.role === 'ADMIN').length,
       sales: users.filter((user) => user.role === 'SALES' && user.status === 'ACTIVE').length,
       warehouse: users.filter((user) => user.role === 'WAREHOUSE' && user.status === 'ACTIVE').length,
-      pendingLeaves,
-      onLeave: activeTechs.filter(t => onLeaveTechIds.has(t.id)).length,
     }
 
     const statusBreakdown = [
@@ -283,10 +272,9 @@ export default async function handler(req, res) {
 
     // Technician status distribution.
     const technicianStatus = {
-      active: activeTechs.filter((t) => t.available !== false && !onLeaveTechIds.has(t.id)).length,
-      onLeave: onLeaveTechIds.size,
+      active: activeTechs.filter((t) => t.available !== false).length,
       suspended: suspendedTechs.length,
-      inactive: rejectedTechs.length + pendingRegs.length + activeTechs.filter(t => !onLeaveTechIds.has(t.id) && t.available === false).length,
+      inactive: rejectedTechs.length + pendingRegs.length + activeTechs.filter(t => t.available === false).length,
     }
 
     // Only show progress recorded by a technician or a completed project.
@@ -412,7 +400,6 @@ export default async function handler(req, res) {
       recentProjects,
       recentBookingsAll,
       notifications: recentNotifications,
-      pendingLeaves,
       flowLabels: FLOW_LABELS,
     })
   } catch (error) {

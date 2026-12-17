@@ -17,7 +17,7 @@ import { formatDate } from '../../../../components/admin/types'
 
 const SERVICE_COLORS = ['#facc15', '#3b82f6', '#22c55e', '#ef4444', '#8b5cf6']
 const STOCK_COLORS: Record<string, string> = { 'In Stock': '#22c55e', 'Low Stock': '#facc15', 'Out of Stock': '#ef4444' }
-const TECH_COLORS: Record<string, string> = { active: '#22c55e', onLeave: '#facc15', suspended: '#ef4444', inactive: '#94a3b8' }
+const TECH_COLORS: Record<string, string> = { active: '#22c55e', suspended: '#ef4444', inactive: '#94a3b8' }
 
 function greeting() {
   const h = new Date().getHours()
@@ -382,7 +382,7 @@ export default function AdminDashboardPage() {
               ))}
               <div className="mt-1 flex items-center justify-between rounded-lg bg-black px-3 py-2 text-xs font-bold text-white">
                 <span>Total Technicians</span>
-                <span className="text-yellow-400">{data.technicians?.length || 0}</span>
+                <span className="text-yellow-400">{data.stats.technicians}</span>
               </div>
             </div>
           </div>
@@ -467,7 +467,6 @@ export default function AdminDashboardPage() {
 
 function notificationIcon(type: string) {
   switch (type) {
-    case 'LEAVE': return <CalendarIcon className="h-3.5 w-3.5" />
     case 'BOOKING': return <InboxIcon className="h-3.5 w-3.5" />
     case 'PROJECT': return <HammerIcon className="h-3.5 w-3.5" />
     case 'REPORT': return <BarChartIcon className="h-3.5 w-3.5" />
