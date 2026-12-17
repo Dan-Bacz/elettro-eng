@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { formatManilaSchedule } from '../../lib/site-visit'
 import { flushSync } from 'react-dom'
 import SalesLetterhead from '../sales/SalesLetterhead'
 
@@ -66,6 +67,25 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [searchFilter, setSearchFilter] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [cursor, setCursor] = useState('')
+  const [nextCursor, setNextCursor] = useState('')
+  const [retry, setRetry] = useState(0)
+  const invalidRange = Boolean(from && to && from > to)
+  const dates = new URLSearchParams()
+  if (from) dates.set('from', from)
+  if (to) dates.set('to', to)
+  const dateQuery = dates.toString()
+
+  function changeDates(start: string, end: string) {
+    setFrom(start)
+    setTo(end)
+    setCursor('')
+    setNextCursor('')
+    setRegisterError('')
+    setManagedReceiptId(null)
+  }
   const [managedReceiptId, setManagedReceiptId] = useState<string | null>(null)
   const [register, setRegister] = useState<ReceiptRegister | null>(null)
   const [printingRegister, setPrintingRegister] = useState(false)
@@ -90,7 +110,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
     setPrintingRegister(true)
     setRegisterError('')
     try {
-      const response = await fetch('/api/warehouse-receipts?register=1', { cache: 'no-store' })
+      const response = await fetch('/api/warehouse-receipts?register=1&' + dateQuery, { cache: 'no-store' })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Could not load the receipt register.')
       flushSync(() => setRegister(data))
@@ -103,23 +123,36 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
     }
   }
 
-  const load = useCallback(async () => {
-    try {
-      const reference = new URLSearchParams(window.location.search).get('reference')
-      const response = await fetch(`/api/warehouse-receipts${reference ? `?reference=${encodeURIComponent(reference)}` : ''}`)
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.error || 'Could not load release receipts.')
-      setReceipts(data.receipts || [])
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Could not load release receipts.')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
   useEffect(() => {
+    setError('')
+    if (!cursor) setReceipts([])
+    if (invalidRange) {
+      setLoading(false)
+      return
+    }
+    const controller = new AbortController()
+    const query = new URLSearchParams(dateQuery)
+    const reference = new URLSearchParams(window.location.search).get('reference')
+    if (reference && !dateQuery) query.set('reference', reference)
+    if (cursor) query.set('cursor', cursor)
+    setLoading(true)
+    async function load() {
+      try {
+        const response = await fetch('/api/warehouse-receipts?' + query, { signal: controller.signal })
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'Could not load release receipts.')
+        if (controller.signal.aborted) return
+        setReceipts(previous => cursor ? [...previous, ...data.receipts] : data.receipts)
+        setNextCursor(data.nextCursor || '')
+      } catch (loadError) {
+        if (!controller.signal.aborted) setError(loadError instanceof Error ? loadError.message : 'Could not load release receipts.')
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }
     void load()
-  }, [load])
+    return () => controller.abort()
+  }, [dateQuery, cursor, invalidRange, retry])
 
   const filteredReceipts = receipts.filter((r) => {
     if (!searchFilter.trim()) return true
@@ -144,7 +177,19 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
             Immutable release receipts generated from database transactions. Hard copies can be printed or saved.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-end gap-2">
+          {canPrintRegister && <>
+            <label className="grid gap-1 text-xs font-bold text-slate-700">From
+              <input type="date" value={from} disabled={printingRegister} onChange={e => changeDates(e.target.value, to)}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 font-medium" />
+            </label>
+            <label className="grid gap-1 text-xs font-bold text-slate-700">To
+              <input type="date" value={to} disabled={printingRegister} onChange={e => changeDates(from, e.target.value)}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 font-medium" />
+            </label>
+            {dateQuery && <button type="button" disabled={printingRegister} onClick={() => changeDates('', '')}
+              className="px-2 py-2 text-xs font-bold text-slate-600 underline">Clear dates</button>}
+          </>}
           <input
             type="text"
             value={searchFilter}
@@ -156,10 +201,10 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
             <button
               type="button"
               onClick={() => void printRegister()}
-              disabled={printingRegister}
+              disabled={printingRegister || invalidRange}
               className="rounded-xl bg-yellow-400 px-4 py-2 text-xs font-black text-slate-900 shadow-sm hover:bg-yellow-300 disabled:opacity-50"
             >
-              {printingRegister ? 'Preparing register...' : 'Print all receipts'}
+              {printingRegister ? 'Preparing register...' : dateQuery ? 'Print date range' : 'Print all receipts'}
             </button>
           )}
         </div>
@@ -168,7 +213,9 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
       {registerError && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700 print:hidden">{registerError}</p>}
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700 print:hidden">{error}</div>}
 
-      {loading ? (
+      {invalidRange ? (
+        <p role="alert" className="text-sm font-semibold text-red-700">The To date must be on or after the From date.</p>
+      ) : loading && !cursor ? (
         <div className="space-y-4 print:hidden">
           {[...Array(2)].map((_, i) => (
             <div key={i} className="h-64 animate-pulse rounded-2xl bg-slate-200/60" />
@@ -183,7 +230,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
           {filteredReceipts.map((receipt) => {
             const snap = receipt.snapshot
             const isTech = snap.requestSource === 'TECHNICIAN'
-            const formattedDate = snap.releaseDate ? new Date(snap.releaseDate).toLocaleString() : new Date(receipt.createdAt).toLocaleString()
+            const formattedDate = formatManilaSchedule(receipt.createdAt)
 
             return (
               <article
@@ -350,6 +397,13 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
         </div>
       )}
 
+      {error && <button type="button" className="text-sm font-bold underline print:hidden" onClick={() => setRetry(value => value + 1)}>Retry</button>}
+      {canPrintRegister && nextCursor && !error && (
+        <button type="button" disabled={loading} onClick={() => setCursor(nextCursor)}
+          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold print:hidden">
+          {loading ? 'Loading…' : 'Load older receipts'}
+        </button>
+      )}
       {register && (
         <section className="warehouse-receipt-register hidden">
           <header className="warehouse-receipt-heading">
@@ -357,6 +411,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
             <h2 className="elettro-document-title">Warehouse Receipt Register</h2>
             <div className="warehouse-receipt-meta">
               <div><strong>Receipts on record</strong><div>{register.receipts.length.toLocaleString()}</div></div>
+              {dateQuery && <div><strong>Issue dates (PH time)</strong><div>{from || 'Earliest'} – {to || 'Latest'}</div></div>}
             </div>
           </header>
           <div className="warehouse-receipt-table mt-5">
@@ -368,7 +423,7 @@ export default function WarehouseReceipts({ canPrintRegister = false }: { canPri
                     <th scope="row">{receipt.reference}</th>
                     <td>{receipt.release.request.reference}</td>
                     <td>{sourceLabel(receipt.release.request.source)}</td>
-                    <td>{new Date(receipt.createdAt).toLocaleString()}</td>
+                    <td>{formatManilaSchedule(receipt.createdAt)}</td>
                   </tr>
                 ))}
                 {register.receipts.length === 0 && <tr><td colSpan={4}>No receipts on record.</td></tr>}
