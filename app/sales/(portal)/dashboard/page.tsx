@@ -7,6 +7,8 @@ import { BarChartIcon, CartIcon, DocumentIcon, InboxIcon, PackageIcon } from '..
 
 type SalesReportData = {
   summary: {
+    availableStockItems: number
+    availableStockUnits: number
     totalOrders: number
     receivedOrders: number
     pendingOrders: number
@@ -114,11 +116,12 @@ export default function SalesDashboardPage() {
       {error && <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-bold text-red-700">{error}</div>}
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[1, 2, 3, 4, 5, 6, 7, 8].map((item) => <div key={item} className="h-32 animate-pulse rounded-3xl bg-slate-200/70" />)}</div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">{[1, 2, 3, 4, 5].map((item) => <div key={item} className="h-32 animate-pulse rounded-3xl bg-slate-200/70" />)}</div>
       ) : (
         <>
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {[
+              { label: 'Available sales stock', value: summary?.availableStockItems ?? 0, detail: `Products with ${(summary?.availableStockUnits ?? 0).toLocaleString()} units available`, icon: PackageIcon, tone: 'from-cyan-500 to-teal-700', href: '/sales/stock' },
               { label: 'Completed sales today', value: (summary?.completedSalesCount || 0) + (summary?.dailySuccessfulOrdersCount || 0), detail: `${money(summary?.dailyTotalIncome || 0)} gross income today`, icon: CartIcon, tone: 'from-emerald-500 to-teal-600', href: '/sales/receipts' },
               { label: 'Pending orders', value: summary?.pendingOrders || 0, detail: 'Awaiting confirmation', icon: InboxIcon, tone: 'from-amber-400 to-orange-500', href: '/sales/orders' },
               { label: 'Warehouse queue', value: summary?.ordersAwaitingFulfillment || 0, detail: 'Needs material release', icon: PackageIcon, tone: 'from-blue-500 to-indigo-600', href: '/sales/requests' },

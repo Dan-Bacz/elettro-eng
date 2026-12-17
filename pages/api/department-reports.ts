@@ -3,6 +3,7 @@ import { SIKATPAY_UNPLACED_STATUSES } from '../../lib/sikatpay-test-status'
 import type { NextApiRequest, NextApiResponse } from 'next'
 import { requireActiveRole } from '../../lib/department-auth'
 import { isFullyReceivedSale } from '../../lib/sales-metrics'
+import { getSalesStock } from '../../lib/sales-stock'
 
 const prisma = new PrismaClient()
 
@@ -34,6 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
 
       const inventoryItems = await prisma.inventoryItem.findMany({
+        where: { deletedAt: null },
         orderBy: { name: 'asc' },
         select: {
           id: true,
@@ -49,7 +51,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         },
       })
 
-      const lowStockItems = inventoryItems.filter((it) => it.quantity <= it.reorderLevel)
+      const lowStockItems = inventoryItems.filter(it => it.quantity > 0 && it.quantity <= it.reorderLevel)
 
       const requests = await prisma.warehouseRequest.findMany({
         where: hasDateFilter ? { createdAt: dateFilter } : undefined,
@@ -115,6 +117,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         summary: {
           totalProducts: inventoryItems.length,
           availableStockItems: inventoryItems.filter((i) => i.quantity > 0).length,
+          outOfStockCount: inventoryItems.filter(i => i.quantity <= 0).length,
           lowStockCount: lowStockItems.length,
           totalRequests: requests.length,
           salesRequestsCount: salesRequests.length,
@@ -218,11 +221,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const totalIncome = reportGrossSalesIncome + successfulOrderIncome
       const dailyTotalIncome = grossSalesIncome + dailySuccessfulOrderIncome
       const salesStockReleases = releases.filter((release) => release.request?.source === 'INTERNAL_SALES')
+      const salesStock = await getSalesStock(prisma)
 
       return res.status(200).json({
         department: 'SALES',
         preparedBy: { name: user.name, role: user.role },
         summary: {
+          availableStockItems: salesStock.filter(item => item.availableQuantity > 0).length,
+          availableStockUnits: salesStock.reduce((total, item) => total + item.availableQuantity, 0),
           totalOrders: orders.length,
           receivedOrders: receivedSalesOrders.length,
           pendingOrders: pendingOrders.length,

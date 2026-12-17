@@ -10,6 +10,7 @@ type WarehouseStats = {
   totalProducts: number
   availableStockItems: number
   lowStockCount: number
+  outOfStockCount: number
   totalRequests: number
   salesRequestsCount: number
   technicianRequestsCount: number
@@ -18,6 +19,18 @@ type WarehouseStats = {
   totalMovements: number
   totalReceipts: number
 }
+
+type StockItem = { id: string; name: string; sku: string | null; quantity: number; reorderLevel: number }
+type Movement = {
+  id: string
+  inventoryItem: Pick<StockItem, 'name' | 'sku'> & { unit: string | null }
+  stockBefore: number
+  stockAfter: number
+  reason: string | null
+  createdAt: string
+}
+
+const manilaTime = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' })
 
 export default function WarehouseDashboardPage() {
   const router = useRouter()
@@ -28,7 +41,8 @@ export default function WarehouseDashboardPage() {
   const [salesRequests, setSalesRequests] = useState<any[]>([])
   const [technicianRequests, setTechnicianRequests] = useState<any[]>([])
   const [recentMovements, setRecentMovements] = useState<any[]>([])
-  const [inventoryItems, setInventoryItems] = useState<any[]>([])
+  const [inventoryItems, setInventoryItems] = useState<StockItem[]>([])
+  const [stockouts, setStockouts] = useState<Movement[]>([])
   const [releasedTodayCount, setReleasedTodayCount] = useState(0)
 
   useEffect(() => {
@@ -46,6 +60,7 @@ export default function WarehouseDashboardPage() {
         setSalesRequests(data.salesRequests || [])
         setTechnicianRequests(data.technicianRequests || [])
         setRecentMovements(data.movements?.slice(0, 6) || [])
+        setStockouts(data.movements.filter((m: Movement) => m.stockBefore > 0 && m.stockAfter <= 0))
         setInventoryItems(data.inventory || [])
 
         const day = new Intl.DateTimeFormat('en-PH', { dateStyle: 'short', timeZone: 'Asia/Manila' })
@@ -91,7 +106,7 @@ export default function WarehouseDashboardPage() {
       <h2 className="text-lg font-black text-slate-950">Warehouse overview</h2>
       {loading ? (
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[...Array(7)].map((_, i) => (
+          {[...Array(8)].map((_, i) => (
             <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
           ))}
         </div>
@@ -130,6 +145,15 @@ export default function WarehouseDashboardPage() {
             <div className="mt-3 text-3xl font-black text-amber-800">{summary?.lowStockCount ?? 0}</div>
             <div className="mt-1 text-xs text-amber-700">At or below reorder level</div>
           </div>
+
+          <a href="#out-of-stock" className="rounded-2xl border border-red-200 bg-red-50/60 p-5 shadow-sm hover:border-red-400">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-red-700">Out of stock</span>
+              <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+            </div>
+            <div className="mt-3 text-3xl font-black text-red-800">{summary.outOfStockCount}</div>
+            <div className="mt-1 text-xs text-red-700">View products and history →</div>
+          </a>
 
           {/* Pending Sales Requests */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -179,6 +203,38 @@ export default function WarehouseDashboardPage() {
 
       {!loading && summary && <>
       <StockHealthPanel items={inventoryItems} />
+
+      {summary && (
+        <section id="out-of-stock" className="grid scroll-mt-24 gap-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:grid-cols-2">
+          <div>
+            <h2 className="text-base font-black text-slate-900">Currently out of stock ({summary.outOfStockCount})</h2>
+            {!summary.outOfStockCount && <p className="mt-3 text-sm text-emerald-700">All products have stock.</p>}
+            <ul className="mt-2 max-h-72 divide-y divide-slate-100 overflow-y-auto">
+              {inventoryItems.filter(item => item.quantity <= 0).map(item => (
+                <li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <div><strong>{item.name}</strong><p className="text-xs text-slate-500">{item.sku || 'No SKU'}</p></div>
+                  <Link href="/warehouse/inventory" className="font-bold text-red-700 hover:underline">Restock →</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2 className="text-base font-black text-slate-900">Out-of-stock history</h2>
+            {!stockouts.length && <p className="mt-3 text-sm text-slate-500">No stock movements to zero recorded.</p>}
+            <ul className="mt-2 max-h-72 divide-y divide-slate-100 overflow-y-auto">
+              {stockouts.map(m => (
+                <li key={m.id} className="py-3 text-sm">
+                  <div className="flex justify-between gap-3">
+                    <strong>{m.inventoryItem.name} {m.inventoryItem.sku && `(${m.inventoryItem.sku})`}</strong>
+                    <span className="shrink-0 font-bold text-red-700">{m.stockBefore} → {m.stockAfter} {m.inventoryItem.unit}</span>
+                  </div>
+                  <p className="text-xs text-slate-500">{manilaTime.format(new Date(m.createdAt))} PHT · {m.reason || 'Inventory movement'}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
       <h2 className="text-lg font-black text-slate-950">Material requests</h2>
       <div className="grid gap-4 lg:grid-cols-2">
         {/* Sales requests */}
@@ -284,7 +340,7 @@ export default function WarehouseDashboardPage() {
 
           {lowStockItems.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-emerald-600 font-semibold">
-              All inventory levels are healthy above reorder thresholds.
+              No products with remaining stock are at or below their reorder level.
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
