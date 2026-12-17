@@ -3,6 +3,7 @@ import { requireActiveRole } from '@/lib/department-auth'
 import { prisma } from '@/lib/prisma'
 import { parseManilaVisitTime } from '@/lib/site-visit'
 import { LEGACY_SITE_VISIT_FEE_PHP } from '@/lib/site-visit-fee'
+import { sendTextbeeSms } from '@/lib/textbee'
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const user = await requireActiveRole(req, res, ['ADMIN', 'TECH'])
@@ -35,6 +36,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (user.role !== (action === 'submit' ? 'TECH' : 'ADMIN')) return res.status(403).end()
 
   try {
+    let assignmentSms: { phone: string | null; title: string; when: string } | null = null
     const error = await prisma.$transaction(async tx => {
       const visit = await tx.siteVisit.findUnique({
         where: { bookingId }, include: { booking: { select: { title: true, status: true, clientId: true } } },
@@ -80,6 +82,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           { userId: technicianId, type: 'ASSIGNMENT', title: 'Site visit assigned', message: visit.booking.title + ' on ' + when, link: '/technician/site-visits' },
           { userId: visit.booking.clientId, type: 'BOOKING', title: 'Site visit confirmed', message: visit.booking.title + ' on ' + when, link: '/client/bookings#booking-' + bookingId },
         ] })
+        assignmentSms = { phone: technician.phone, title: visit.booking.title, when }
       } else {
         const findings = typeof req.body.findings === 'string' ? req.body.findings.trim() : ''
         const materials = typeof req.body.materials === 'string' ? req.body.materials.trim() : ''
@@ -100,6 +103,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
       return null
     }, { isolationLevel: 'Serializable' })
+    if (!error && assignmentSms) {
+      const smsResult = await sendTextbeeSms(
+        assignmentSms.phone,
+        `Elettro Engineering: Site visit assigned for "${assignmentSms.title}" on ${assignmentSms.when}. Open Site Visits in the Elettro app.`,
+      )
+      if (!smsResult.ok) console.error('Site visit assignment SMS failed', { bookingId, error: smsResult.error })
+    }
     return error ? res.status(409).json({ error }) : res.json({ ok: true })
   } catch (error) {
     if (['P2025', 'P2034'].includes((error as { code?: string }).code ?? '')) return res.status(409).json({ error: 'The site visit changed. Refresh and try again.' })
