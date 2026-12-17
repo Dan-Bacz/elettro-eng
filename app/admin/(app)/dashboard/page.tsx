@@ -59,7 +59,10 @@ export default function AdminDashboardPage() {
           throw new Error('Failed to load dashboard')
         }
         const payload = await res.json()
-        if (!cancelled) setData(payload)
+        if (!cancelled) {
+          setError('')
+          setData(payload)
+        }
       } catch (e: any) {
         if (!cancelled) setError(e.message || 'Failed to load dashboard')
       } finally {
@@ -80,10 +83,10 @@ export default function AdminDashboardPage() {
     const change = pctChange(data.bookingTrend || [])
     return [
       { label: 'Total Bookings', value: data.stats.totalBookings, icon: <InboxIcon className="h-5 w-5" />, accent: 'yellow' as const, spark, change, description: 'All booking requests received', href: '/admin/bookings' },
-      { label: 'Pending', value: data.stats.pending, icon: <ClockIcon className="h-5 w-5" />, accent: 'blue' as const, spark: spark.slice(-7), change: null, description: 'Awaiting approval', href: '/admin/bookings' },
-      { label: 'In Progress', value: data.stats.inProgress, icon: <GearIcon className="h-5 w-5" />, accent: 'green' as const, spark, change: null, description: 'Active projects being worked on', href: '/admin/projects' },
-      { label: 'Completed', value: data.stats.completed, icon: <CheckCircleIcon className="h-5 w-5" />, accent: 'purple' as const, spark, change: null, description: 'Delivered & closed projects', href: '/admin/projects' },
-      { label: 'Sales', value: data.stats.sales, icon: <CartIcon className="h-5 w-5" />, accent: 'yellow' as const, spark: spark.slice(-7), change: null, description: 'Active sales staff', href: '/admin/sales' },
+      { label: 'Pending', value: data.stats.pending, icon: <ClockIcon className="h-5 w-5" />, accent: 'blue' as const, change: null, description: 'Awaiting approval', href: '/admin/bookings' },
+      { label: 'In Progress', value: data.stats.inProgress, icon: <GearIcon className="h-5 w-5" />, accent: 'green' as const, change: null, description: 'Active projects being worked on', href: '/admin/projects' },
+      { label: 'Completed', value: data.stats.completed, icon: <CheckCircleIcon className="h-5 w-5" />, accent: 'purple' as const, change: null, description: 'Delivered & closed projects', href: '/admin/projects' },
+      { label: 'Sales', value: data.stats.sales, icon: <CartIcon className="h-5 w-5" />, accent: 'yellow' as const, change: null, description: 'Active sales staff', href: '/admin/sales' },
     ]
   }, [data])
 
@@ -144,7 +147,7 @@ export default function AdminDashboardPage() {
             <div className="mt-6 flex flex-wrap gap-3"><Link href="/admin/reports" className="rounded-xl bg-yellow-400 px-4 py-3 text-xs font-black text-slate-950 shadow-lg shadow-yellow-500/20 transition hover:-translate-y-0.5 hover:bg-yellow-300">Open reports <span className="ml-2">→</span></Link><Link href="/admin/operations" className="rounded-xl border border-white/20 bg-white/10 px-4 py-3 text-xs font-black text-white transition hover:bg-white/20">View operations</Link></div>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
-            {[['Bookings', data.stats.totalBookings, 'total requests'], ['In progress', data.stats.inProgress, 'active projects'], ['Completed', data.stats.completed, 'closed projects'], ['Stock alerts', topLow.length, 'items to review']].map(([label, value, caption], index) => <div key={label} className="dashboard-depth rounded-2xl border border-white/10 bg-white/10 p-4 shadow-[0_18px_35px_-18px_rgba(0,0,0,.35)] backdrop-blur" style={{ animation: `dashboard-float 5s ease-in-out ${index * .25}s infinite` }}><p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-300">{label}</p><p className="mt-2 text-3xl font-black text-white">{value}</p><p className="mt-1 text-[10px] text-slate-400">{caption}</p></div>)}
+            {[['Bookings', data.stats.totalBookings, 'total requests'], ['In progress', data.stats.inProgress, 'active projects'], ['Completed', data.stats.completed, 'closed projects'], ['Stock alerts', data.stats.lowStock, 'items to review']].map(([label, value, caption], index) => <div key={label} className="dashboard-depth rounded-2xl border border-white/10 bg-white/10 p-4 shadow-[0_18px_35px_-18px_rgba(0,0,0,.35)] backdrop-blur" style={{ animation: `dashboard-float 5s ease-in-out ${index * .25}s infinite` }}><p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-300">{label}</p><p className="mt-2 text-3xl font-black text-white">{value}</p><p className="mt-1 text-[10px] text-slate-400">{caption}</p></div>)}
           </div>
         </div>
       </section>

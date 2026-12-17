@@ -32,9 +32,9 @@ function classifyService(title: string): string {
   return 'Other'
 }
 
-function stockStatus(item: { quantity: number; reorderLevel?: number | null }) {
+function classifyStock(item: { quantity: number; reorderLevel?: number | null }, threshold?: number) {
   const qty = Number(item.quantity || 0)
-  const level = item.reorderLevel != null ? Number(item.reorderLevel) : 10
+  const level = threshold ?? item.reorderLevel ?? 10
   if (qty <= 0) return 'Out of Stock'
   if (qty <= level) return 'Low Stock'
   return 'In Stock'
@@ -51,7 +51,7 @@ export default async function handler(req, res) {
   if (session.role !== 'ADMIN' || session.status !== 'ACTIVE') return res.status(403).json({ error: 'Forbidden' })
 
   try {
-    const [bookings, inventory, users, projects, admin, recentNotifications, pendingLeaves, activeLeaves, activities, orders, allNotifications, recentSales, salesTotal, recentWarehouseRequests, recentWarehouseReleases, recentMovements, recentUsers, stockThreshold] = await Promise.all([
+    const [bookings, allInventory, users, projects, admin, recentNotifications, pendingLeaves, activeLeaves, activities, orders, allNotifications, recentSales, salesTotal, recentWarehouseRequests, recentWarehouseReleases, recentMovements, recentUsers, stockThreshold] = await Promise.all([
       prisma.booking.findMany({
         where: visibleBookingFilter,
         orderBy: { createdAt: 'desc' },
@@ -136,10 +136,12 @@ export default async function handler(req, res) {
       prisma.setting.findUnique({ where: { key: 'lowStockThreshold' }, select: { value: true } }),
     ])
 
-    const lowStockThreshold = dashboardStockThreshold(stockThreshold?.value)
+    const lowStockThreshold = stockThreshold?.value ? dashboardStockThreshold(stockThreshold.value) : undefined
+    const stockStatus = (item: (typeof allInventory)[number]) => classifyStock(item, lowStockThreshold)
+    const inventory = allInventory.filter(item => !item.deletedAt)
     const techUsers = users.filter((user) => user.role === 'TECH')
-    const activeTechs = techUsers.filter((user) => user.status === 'ACTIVE' || (user as any).approved)
-    const pendingRegs = techUsers.filter((user) => user.status === 'PENDING' || (!(user as any).approved && user.status !== 'REJECTED' && user.status !== 'SUSPENDED'))
+    const activeTechs = techUsers.filter((user) => user.status === 'ACTIVE')
+    const pendingRegs = techUsers.filter((user) => user.status === 'PENDING')
     const suspendedTechs = techUsers.filter((user) => user.status === 'SUSPENDED')
     const rejectedTechs = techUsers.filter((user) => user.status === 'REJECTED')
 
@@ -151,18 +153,25 @@ export default async function handler(req, res) {
         .map((l) => l.techId)
     )
 
-    // Approved requests are now represented in Projects. Keep booking metrics
-    // focused on requests that have not yet entered the project lifecycle.
-    const bookingRequests = bookings.filter((booking) => !booking.project)
+    // A converted request and its project represent one job. Use the same
+    // status as the Projects page, retaining legacy bookings without a project.
+    const jobs = bookings.map(b => ({ ...b, status: b.project?.status ?? b.status }))
+    const statusGroups = new Map<string, typeof jobs>()
+    for (const job of jobs) {
+      const group = statusGroups.get(job.status)
+      if (group) group.push(job)
+      else statusGroups.set(job.status, [job])
+    }
+    const byStatus = (status: string) => statusGroups.get(status) ?? []
     const stats = {
-      totalBookings: bookingRequests.length,
-      pending: bookingRequests.filter((b) => b.status === 'PENDING').length,
-      approved: bookingRequests.filter((b) => b.status === 'APPROVED').length,
-      assigned: bookingRequests.filter((b) => b.status === 'ASSIGNED').length,
-      inProgress: bookingRequests.filter((b) => b.status === 'IN_PROGRESS').length,
-      completed: bookingRequests.filter((b) => b.status === 'COMPLETED').length,
+      totalBookings: jobs.length,
+      pending: byStatus('PENDING').length,
+      approved: byStatus('APPROVED').length,
+      assigned: byStatus('ASSIGNED').length,
+      inProgress: byStatus('IN_PROGRESS').length,
+      completed: byStatus('COMPLETED').length,
       totalInventory: inventory.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
-      lowStock: inventory.filter((item) => Number(item.quantity || 0) <= lowStockThreshold).length,
+      lowStock: inventory.filter((item) => stockStatus(item) !== 'In Stock').length,
       technicians: activeTechs.length,
       pendingRegistrations: pendingRegs.length,
       suspendedTechnicians: suspendedTechs.length,
@@ -172,7 +181,7 @@ export default async function handler(req, res) {
       sales: users.filter((user) => user.role === 'SALES' && user.status === 'ACTIVE').length,
       warehouse: users.filter((user) => user.role === 'WAREHOUSE' && user.status === 'ACTIVE').length,
       pendingLeaves,
-      onLeave: onLeaveTechIds.size,
+      onLeave: activeTechs.filter(t => onLeaveTechIds.has(t.id)).length,
     }
 
     const statusBreakdown = [
@@ -184,7 +193,7 @@ export default async function handler(req, res) {
       'CANCELLED'
     ].map((status) => ({
       status,
-      value: bookingRequests.filter((b) => b.status === status).length
+      value: byStatus(status).length
     }))
 
     // Booking trend: bookings created per day for the last 30 days.
@@ -236,7 +245,7 @@ export default async function handler(req, res) {
       { status: 'Out of Stock', value: stockOut.length },
     ]
 
-    const warehouseStock = inventory.filter((item) => !item.deletedAt).map((item) => ({
+    const warehouseStock = inventory.map((item) => ({
       id: item.id,
       name: item.name,
       sku: item.sku,
@@ -277,7 +286,7 @@ export default async function handler(req, res) {
       active: activeTechs.filter((t) => t.available !== false && !onLeaveTechIds.has(t.id)).length,
       onLeave: onLeaveTechIds.size,
       suspended: suspendedTechs.length,
-      inactive: rejectedTechs.length + pendingRegs.filter((t) => !t.approved && t.status === 'PENDING').length + activeTechs.filter((t) => t.available === false).length,
+      inactive: rejectedTechs.length + pendingRegs.length + activeTechs.filter(t => !onLeaveTechIds.has(t.id) && t.available === false).length,
     }
 
     // Only show progress recorded by a technician or a completed project.
@@ -298,7 +307,7 @@ export default async function handler(req, res) {
     })
 
     // Recent bookings (all statuses) enriched with technician + service.
-    const recentBookingsAll = bookings.slice(0, 8).map((b) => ({
+    const recentBookingsAll = jobs.slice(0, 8).map((b) => ({
       id: b.id,
       title: b.title,
       service: classifyService(b.title || ''),
@@ -306,14 +315,14 @@ export default async function handler(req, res) {
       clientName: b.client?.name || 'Unknown client',
       technicianName: b.assignedTo?.name || b.project?.assignments?.[0]?.tech?.name || null,
       createdAt: b.createdAt,
-      progress: b.reports?.[0]?.progress != null
+      progress: b.status === 'COMPLETED' ? 100 : b.reports?.[0]?.progress != null
         ? Math.max(0, Math.min(100, Number(b.reports[0].progress) || 0))
-        : b.status === 'COMPLETED' ? 100 : b.status === 'IN_PROGRESS' ? 0 : b.status === 'ASSIGNED' ? 0 : b.status === 'APPROVED' ? 15 : 5,
+        : b.status === 'IN_PROGRESS' ? 0 : b.status === 'ASSIGNED' ? 0 : b.status === 'APPROVED' ? 15 : 5,
     }))
 
     // Approved bookings become projects, so the "recent bookings" widget on the
     // dashboard only surfaces incoming (pending) requests.
-    const recentBookings = bookings
+    const recentBookings = jobs
       .filter((b) => b.status === 'PENDING')
       .slice(0, 5)
       .map((booking) => ({
@@ -325,7 +334,7 @@ export default async function handler(req, res) {
     }))
 
     const inventoryAlerts = inventory
-      .filter((item) => Number(item.quantity || 0) <= lowStockThreshold)
+      .filter((item) => stockStatus(item) !== 'In Stock')
       .slice(0, 5)
       .map((item) => ({
         id: item.id,
@@ -396,8 +405,8 @@ export default async function handler(req, res) {
       flow: ['PENDING', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED'].map((status) => ({
         status,
         label: FLOW_LABELS[status],
-        count: bookings.filter((b) => b.status === status).length,
-        latestAt: bookings.filter((b) => b.status === status)[0]?.createdAt || null,
+        count: byStatus(status).length,
+        latestAt: byStatus(status)[0]?.createdAt || null,
       })),
       technicianStatus,
       recentProjects,

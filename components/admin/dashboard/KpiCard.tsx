@@ -58,9 +58,9 @@ export default function KpiCard({ label, value, icon, accent, description, spark
             <div className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">{label}</div>
             <div className="mt-1 text-3xl font-black tracking-tight text-slate-950 tabular-nums">{animated.toLocaleString()}</div>
           </div>
-          <div className={`shrink-0 rounded-xl ${a.tint} px-1.5 py-1 opacity-90`}>
-            <Sparkline data={spark.length ? spark : [0]} color={a.chart} width={88} height={34} />
-          </div>
+          {spark.length > 0 && <div className={`shrink-0 rounded-xl ${a.tint} px-1.5 py-1 opacity-90`}>
+            <Sparkline data={spark} color={a.chart} width={88} height={34} />
+          </div>}
         </div>
         <div className={`mt-1.5 text-[11px] font-medium ${a.text}`}>{description}</div>
       </div>
