@@ -44,6 +44,7 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
   const [workItems, setWorkItems] = useState<string[]>([])
   const [workItemText, setWorkItemText] = useState("")
   const [clientMaterials, setClientMaterials] = useState<string[]>([])
+  const [hasMaterials, setHasMaterials] = useState<boolean | null>(null)
   const [materialName, setMaterialName] = useState("")
   const direct = bookingMode === "direct"
   const [selectedOfferings, setSelectedOfferings] = useState<string[]>([])
@@ -171,9 +172,12 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
       if (!form.description.trim()) next.description = "Describe what needs to be done and where the work is needed."
       if (workItemText.trim()) next.workItems = "Add the work item you typed before submitting."
       else if (!workItems.length) next.workItems = "Add at least one work item."
-      if (materialName.trim()) next.clientMaterials = "Add the material you typed before submitting."
-      else if (!clientMaterials.length) next.clientMaterials = "Add at least one material you already have."
-      else if (clientMaterials.join("\n").length > 3000) next.clientMaterials = "Shorten the materials list to 3,000 characters or fewer."
+      if (hasMaterials === null) next.hasMaterials = "Choose whether you already have materials."
+      if (hasMaterials) {
+        if (materialName.trim()) next.clientMaterials = "Add the material you typed before submitting."
+        else if (!clientMaterials.length) next.clientMaterials = "Add at least one material you already have."
+        else if (clientMaterials.join("\n").length > 3000) next.clientMaterials = "Shorten the materials list to 3,000 characters or fewer."
+      }
     }
     if (!form.preferredDate) next.preferredDate = "Please choose a preferred date."
     if (form.preferredDate) {
@@ -216,7 +220,8 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
           service: service.title,
           bookingMode,
           ...(direct ? {
-            clientMaterials: clientMaterials.join("\n"),
+            hasMaterials,
+            clientMaterials: hasMaterials ? clientMaterials.join("\n") : undefined,
             workItems,
           } : {}),
           province: form.province,
@@ -254,7 +259,7 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {([
             ["site-visit", "Request a site visit", "A technician assesses the work before the project is approved."],
-            ["direct", "Book the service directly", "You have the materials and want to request a date for the work."],
+            ["direct", "Book the service directly", "Request a work date with or without your own materials."],
           ] as const).map(([mode, title, detail]) => (
             <label key={mode} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-4 has-[:checked]:border-yellow-500 has-[:checked]:bg-yellow-50">
               <input type="radio" name="bookingMode" value={mode} checked={bookingMode === mode} onChange={() => setBookingMode(mode)} className="mt-1 size-4 shrink-0 accent-yellow-500" />
@@ -517,7 +522,25 @@ function ServiceBookingForm({ service, siteVisitPaymentAvailable }: { service: S
           <p className="text-xs text-slate-600">{workItems.length} of 50 work items added</p>
           {errors.workItems && <p role="alert" className="text-sm text-red-700">{errors.workItems}</p>}
         </fieldset>}
-        {direct && <BookingMaterialsEditor title="Materials you already have (required)" items={clientMaterials}
+        {direct && <fieldset disabled={sending} className="space-y-3 rounded-xl border border-slate-200 p-4">
+          <legend className="px-1 text-sm font-bold">Do you already have materials? (required)</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[true, false].map(value => (
+              <label key={String(value)} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-4 text-sm font-semibold has-[:checked]:border-yellow-500 has-[:checked]:bg-yellow-50">
+                <input type="radio" name="hasMaterials" value={String(value)} checked={hasMaterials === value}
+                  className="size-4 shrink-0 accent-yellow-500"
+                  onChange={() => {
+                    setHasMaterials(value)
+                    setErrors(current => ({ ...current, hasMaterials: "", clientMaterials: "" }))
+                  }} />
+                {value ? "I already have some or all materials" : "I don’t have any materials"}
+              </label>
+            ))}
+          </div>
+          {errors.hasMaterials && <p role="alert" className="text-xs text-red-600">{errors.hasMaterials}</p>}
+          {hasMaterials === false && <p className="text-sm text-slate-600">You can continue without adding materials.</p>}
+        </fieldset>}
+        {direct && hasMaterials && <BookingMaterialsEditor title="Materials you already have (required)" items={clientMaterials}
           onChange={items => { setClientMaterials(items); setErrors(current => ({ ...current, clientMaterials: "" })) }}
           draftName={materialName} onDraftNameChange={setMaterialName} disabled={sending} error={errors.clientMaterials} />}
 

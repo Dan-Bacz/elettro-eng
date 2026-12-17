@@ -38,6 +38,7 @@ export default async function handler(req: any, res: any) {
     attachment,
     bookingMode = 'site-visit',
     clientMaterials,
+    hasMaterials: materialChoice,
     workItems,
   } = req.body || {}
 
@@ -47,6 +48,7 @@ export default async function handler(req: any, res: any) {
   const direct = bookingMode === 'direct'
   const scope = typeof description === 'string' ? description.trim() : ''
   const materials = typeof clientMaterials === 'string' ? clientMaterials.trim() : ''
+  const hasMaterials = materialChoice === undefined && materials ? true : materialChoice
   const directWorkItems: string[] = Array.isArray(workItems)
     ? workItems.map((item: unknown) => typeof item === 'string' ? item.trim() : '')
     : []
@@ -55,8 +57,14 @@ export default async function handler(req: any, res: any) {
     new Set(directWorkItems).size !== directWorkItems.length)) {
     return res.status(400).json({ error: 'Add 1 to 50 distinct work items, with up to 300 characters per item.' })
   }
-  if (direct && (!scope || scope.length > 3000 || !materials || materials.length > 3000)) {
-    return res.status(400).json({ error: 'Enter the project scope and the materials you already have. Each field supports up to 3,000 characters.' })
+  if (direct && (!scope || scope.length > 3000)) {
+    return res.status(400).json({ error: 'Enter the project scope in up to 3,000 characters.' })
+  }
+  if (direct && typeof hasMaterials !== 'boolean') {
+    return res.status(400).json({ error: 'Choose whether you already have materials.' })
+  }
+  if (direct && hasMaterials && (!materials || materials.length > 3000)) {
+    return res.status(400).json({ error: 'List the materials you already have in up to 3,000 characters.' })
   }
 
   if (!service || !String(service).trim()) {
@@ -137,14 +145,14 @@ export default async function handler(req: any, res: any) {
       cleanName ? `Client name: ${cleanName}` : '',
       cleanEmail ? `Client email: ${cleanEmail}` : '',
       phone ? `Client phone: ${String(phone).trim()}` : '',
-      direct ? 'Booking type: Direct service (client-supplied materials)' : '',
+      direct ? 'Booking type: Direct service' : '',
       selectedOffers.length ? `Selected offerings: ${selectedOffers.join(', ')}` : '',
       buildingType ? `Building type: ${String(buildingType).trim()}` : '',
       `Location: ${cleanProjectLocation}`,
       preferredDate ? `Preferred date: ${String(preferredDate).trim()}` : '',
       preferredTime ? `Preferred time: ${String(preferredTime).trim()}` : '',
       cleanQuestions.length ? `Booking questions:\n${cleanQuestions.map((item: { offering: string; question: string; answer: string }) => `- ${item.offering}: ${item.question}\n  Answer: ${item.answer}`).join('\n')}` : '',
-      direct ? `Project scope:\n${scope}\nClient-supplied materials:\n${materials}` : scope,
+      direct ? `Project scope:\n${scope}\nClient-supplied materials:\n${hasMaterials ? materials : 'None'}` : scope,
       attachmentUrl ? `Attachment: ${attachmentUrl}` : '',
     ]
       .filter(Boolean)

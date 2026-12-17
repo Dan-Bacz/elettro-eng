@@ -180,7 +180,7 @@ export default function AdminBookingDetailPage() {
               } />
               <Detail label="Allocated Budget" value={booking.budget != null ? formatPeso(booking.budget, 2) : 'Not allocated'} />
               {booking.requestedWorkAt && <>
-                <Detail label="Booking type" value="Direct service with client-supplied materials" />
+                <Detail label="Booking type" value="Direct service" />
                 <Detail label="Requested project start" value={formatManilaSchedule(booking.requestedWorkAt)} />
               </>}
               {booking.preferredProjectStartDate && <Detail label="Preferred project start date" value={formatBookingDate(booking.preferredProjectStartDate)} />}
@@ -246,7 +246,7 @@ export default function AdminBookingDetailPage() {
               <h2 className="text-sm font-black text-slate-900">Budget review</h2>
               <p className="mt-1 text-xs leading-5 text-slate-500">{visit
                 ? visit.submittedAt ? 'Review the submitted audit and allocate a budget.' : 'The technician must submit the site visit audit before you can send a budget.'
-                : booking.requestedWorkAt ? 'Review the scope and client-supplied materials, then propose a work schedule and budget.'
+                : booking.requestedWorkAt ? 'Review the scope and material needs, then propose a work schedule and budget.'
                   : 'Review the request and allocate a budget.'} The client receives an SMS and decides whether to continue.</p>
               {booking.requestedWorkAt && <label className="mt-4 block text-xs font-bold text-slate-500">
                 Proposed work date and time (PH time)

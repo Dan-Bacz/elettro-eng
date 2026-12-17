@@ -29,7 +29,7 @@ export default async function BookServicePage({ params }: { params: Promise<{ sl
           <div className="p-6 sm:p-9 xl:p-11">
             <p className="text-sm font-semibold text-yellow-300">{service.title}</p>
             <h1 className="mt-3 text-balance text-4xl font-black tracking-[-0.04em] lg:text-5xl">Book a service</h1>
-            <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-slate-200 sm:text-base">Request a site visit or book work directly if you already have the materials.</p>
+            <p className="mt-3 max-w-md text-pretty text-sm leading-relaxed text-slate-200 sm:text-base">Request a site visit or book work directly with or without your own materials.</p>
           </div>
           <div className="relative aspect-[3/1] bg-[#1d3630] sm:aspect-auto sm:min-h-52">
             <Image src={service.image} alt="" fill loading="eager" sizes="(min-width: 1280px) 530px, (min-width: 640px) 45vw, 100vw" className="object-cover" />
