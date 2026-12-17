@@ -229,7 +229,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           `Elettro Engineering: Order ${withOrderDetails(order).reference} is now ${riderDeliveryLabel(nextStatus)}.`,
           reason ? `Reason: ${String(reason).trim()}` : '',
         ].filter(Boolean).join(' ')
-        void sendTextbeeSms(order.phone || order.client?.phone, smsMessage)
+        const smsResult = await sendTextbeeSms(order.phone || order.client?.phone, smsMessage)
+        if (!smsResult.ok) console.error('Delivery status SMS failed', { orderId: order.id, error: smsResult.error })
       }
 
       return res.status(200).json({ ok: true, order: withOrderDetails(updated) })
@@ -355,10 +356,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return { order: updatedOrder, proof }
       })
 
-      void sendTextbeeSms(
+      const smsResult = await sendTextbeeSms(
         order.phone || order.client?.phone,
         `Elettro Engineering: Order ${withOrderDetails(order).reference} is now Delivered.`,
       )
+      if (!smsResult.ok) console.error('Delivery completion SMS failed', { orderId: order.id, error: smsResult.error })
 
       return res.status(200).json({
         ok: true,

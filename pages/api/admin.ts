@@ -429,10 +429,11 @@ export default async function handler(req: any, res: any) {
 
         if (booking.clientId) {
           await notifyUser(booking.clientId, 'BOOKING', 'Booking Declined', `Your booking "${booking.title}" was declined by our team. Please contact us for details.`, '/client')
-          void sendTextbeeSms(
+          const smsResult = await sendTextbeeSms(
             booking.client?.phone,
             `Elettro Engineering: Your booking "${booking.title}" was rejected after review. Please contact us for more information.`,
           )
+          if (!smsResult.ok) console.error('Booking rejection SMS failed', { bookingId, error: smsResult.error })
         }
         return res.json(b)
       }

@@ -199,8 +199,9 @@ export default async function handler(req: any, res: any) {
       address: cleanProjectLocation,
     })
 
-    // Notify the client by SMS via the TextBee Android gateway (non-blocking failure)
-    void sendTextbeeSms(phone ? String(phone).trim() : null, BOOKING_SUBMITTED_SMS_MESSAGE)
+    // Await the gateway request so serverless execution cannot end before TextBee receives it.
+    const smsResult = await sendTextbeeSms(phone ? String(phone).trim() : null, BOOKING_SUBMITTED_SMS_MESSAGE)
+    if (!smsResult.ok) console.error('Booking submission SMS failed', { phone: smsResult.phone, error: smsResult.error })
 
     return res.status(201).json({
       ok: true,
