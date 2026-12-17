@@ -126,6 +126,7 @@ function SalesReceiptsPrintAllTable({ sales }: { sales: Sale[] }) {
       div:has(> div > main > .sales-receipts-page) > div { display: block; margin: 0 !important; min-height: 0; }
       div:has(> div > main > .sales-receipts-page) > div > :is(header, footer) { display: none !important; }
       main:has(> .sales-receipts-page) { padding: 0 !important; }
+      .sales-receipts-print-all { display: block !important; }
       .sales-receipts-print-table { display: block !important; position: absolute; inset: 0; width: 100%; color: #111; background: white; font: 9pt/1.35 Arial, sans-serif; }
       .sales-receipts-print-table .letterhead { display: flex; align-items: center; gap: 12px; border-bottom: 2px solid #222; }
       .sales-receipts-print-table .letterhead img { width: 48px; height: 48px; object-fit: contain; }
