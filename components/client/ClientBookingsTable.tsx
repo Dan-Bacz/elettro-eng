@@ -5,6 +5,7 @@ import StaffRatingForm, { type StaffRating } from "./StaffRatingForm"
 import { formatBookingDate, formatManilaSchedule } from "@/lib/site-visit"
 import { LEGACY_SITE_VISIT_FEE_PHP, openSiteVisitCheckout } from "@/lib/site-visit-fee"
 import { formatPeso } from "./store/storeUtils"
+import ProjectPaymentsPanel from "@/components/ProjectPaymentsPanel"
 
 export type ClientBooking = {
   id: string
@@ -295,6 +296,7 @@ export default function ClientBookingsTable({ bookings, emptyMessage, onRatingSa
               {selected.preferredProjectStartDate && <div><dt className="font-bold">Preferred project start date</dt><dd>{formatBookingDate(selected.preferredProjectStartDate)}</dd></div>}
             </dl>
             </section>
+            {selected.project && <ProjectPaymentsPanel key={selected.id} bookingId={selected.id} viewer="CLIENT" />}
             {submittedDetails && <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"><h3 className="text-base font-black">Submitted details</h3><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{submittedDetails}</p></section>}
             {!!selected.directWorkItems?.length && <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
               <h3 className="text-base font-black">Work checklist</h3>

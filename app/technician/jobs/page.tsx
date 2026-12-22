@@ -7,6 +7,7 @@ import type { BookingObj, UserObj } from '../../../components/admin/types'
 import { formatDate, formatDateTime } from '../../../components/admin/types'
 import { formatPeso } from '@/components/client/store/storeUtils'
 import ReportPhotoPicker, { ReportPhotoGallery } from '@/components/ReportPhotoPicker'
+import ProjectPaymentsPanel from '@/components/ProjectPaymentsPanel'
 import { MAX_REPORT_PHOTOS, readReportPhotos } from '@/lib/report-photos'
 import { checklistProgress, completedSiteTasks, formatManilaSchedule, siteWorkChecklist } from '@/lib/site-visit'
 
@@ -281,6 +282,8 @@ export default function TechnicianJobsPage() {
               {notice && <p role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm font-semibold text-slate-800">{notice}</p>}
               {/* Description */}
               {b.description && <p className="rounded-xl bg-white p-3 text-xs text-slate-600">{b.description}</p>}
+
+              <ProjectPaymentsPanel key={b.id} bookingId={b.id} viewer="TECH" currentUserId={data?.tech.id} />
 
 
               {/* Structured progress report */}

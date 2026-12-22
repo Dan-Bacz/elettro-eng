@@ -48,6 +48,8 @@ model User {
   salesReceivedReleases   WarehouseRelease[]       @relation("WarehouseReleaseSalesRecipient")
   salesCreated             SalesSale[]             @relation("SalesSaleCreator")
   performanceRatings      StaffRating[]
+  projectPaymentsMade     ProjectPayment[]         @relation("ProjectPaymentClient")
+  projectPaymentsReceived ProjectPayment[]         @relation("ProjectPaymentTechnician")
 }
 
 model EmailVerificationToken {
@@ -158,6 +160,42 @@ model Project {
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
   assignments ProjectAssignment[]
+  payments    ProjectPayment[]
+}
+
+enum ProjectPaymentType {
+  PARTIAL
+  FULL
+}
+
+enum ProjectPaymentStatus {
+  PENDING
+  RECEIVED
+}
+
+// A payment the client hands to an assigned technician. The client records it
+// (choosing partial or full), and the receiving technician confirms receipt.
+model ProjectPayment {
+  id           String               @id @default(uuid())
+  projectId    String
+  project      Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  clientId     String
+  client       User                 @relation("ProjectPaymentClient", fields: [clientId], references: [id], onDelete: Restrict)
+  technicianId String
+  technician   User                 @relation("ProjectPaymentTechnician", fields: [technicianId], references: [id], onDelete: Restrict)
+  amount       Float
+  type         ProjectPaymentType
+  method       String               @default("CASH")
+  reference    String?
+  note         String?
+  status       ProjectPaymentStatus @default(PENDING)
+  receivedAt   DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([projectId, createdAt])
+  @@index([technicianId, status])
+  @@index([clientId, createdAt])
 }
 
 model ProjectAssignment {

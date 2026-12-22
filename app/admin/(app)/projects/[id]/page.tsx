@@ -10,6 +10,7 @@ import type { BookingObj, UserObj } from '../../../../../components/admin/types'
 import { formatPeso } from '@/components/client/store/storeUtils'
 import ProjectProgressReports from '@/components/admin/ProjectProgressReports'
 import MaterialUsageEvidence from '@/components/MaterialUsageEvidence'
+import ProjectPaymentsPanel from '@/components/ProjectPaymentsPanel'
 import DepartmentReportPrint, { DepartmentReportStyles } from '@/components/sales/DepartmentReportPrint'
 
 const STEPS = [
@@ -248,6 +249,7 @@ export default function AdminProjectDetailPage() {
             ['project-overview', 'Overview'],
             ...(auditDetails || directChecklist ? [['project-scope', auditDetails ? 'Site-visit audit' : 'Work checklist']] : []),
             ['project-team', 'Team'],
+            ['project-payments', 'Client payments'],
             ['progress-reports', 'Progress reports'],
             ['project-materials', 'Materials'],
             ['project-activity', 'Activity log'],
@@ -271,6 +273,7 @@ export default function AdminProjectDetailPage() {
                 <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{booking.description}</p>
               </details>}
             </section>
+            <ProjectPaymentsPanel id="project-payments" bookingId={booking.id} viewer="ADMIN" />
           </div>
         <aside className="min-w-0">
           <section id="project-team" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
